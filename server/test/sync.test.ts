@@ -268,3 +268,14 @@ test('deux appareils se rencontrent par un code, une seule fois', async () => {
     reason: 'unknown',
   })
 })
+
+test("l'état résumé ne se lit qu'avec le code", async () => {
+  const get = (key: string) => fetch(`${URL}/etat`, { headers: { authorization: `Bearer ${key}` } })
+  const desktop = join_('desktop')
+  await desktop.next()
+  const creatures = [{ id: 1, xp: 100, gauges: { hunger: 5, play: 90 } }]
+  await desktop.push(JSON.stringify({ state: { creatures } }))
+  expect(await (await get(KEY)).json()).toEqual({ id: 1, stage: 1, need: 'hunger', count: 1 })
+  expect((await get('un-code-que-personne-n-a-ouvert')).status).toBe(404)
+  expect((await get('court')).status).toBe(404)
+})

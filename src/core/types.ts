@@ -77,7 +77,11 @@ export interface GameState {
   friends: string[]
 }
 
+/** Notifications du téléphone, au plus par jour. */
+export type Alerts = 'off' | 'rare' | 'often'
+
 export interface Settings {
+  alerts: Alerts
   demand: Demand
   /** Noms d'exécutables à compter comme des jeux. */
   games: string[]

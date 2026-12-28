@@ -2,10 +2,15 @@
 import { computed, ref } from 'vue'
 import { bridge } from '../bridge'
 import { splitSyncLink } from '../core/link'
-import type { Demand, Settings } from '../core/types'
+import type { Alerts, Demand, Settings } from '../core/types'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 
-const props = defineProps<{ settings: Settings; syncStatus: SyncStatus; version: string }>()
+const props = defineProps<{
+  settings: Settings
+  syncStatus: SyncStatus
+  version: string
+  alertsRefused: boolean
+}>()
 const emit = defineEmits<{ update: [patch: Partial<Settings>] }>()
 
 const STATUS: Record<SyncStatus, string> = {
@@ -86,6 +91,21 @@ function saveSync() {
   <template v-if="bridge.widget">
     <button @click="pinWidget">Ajouter le widget à l'accueil</button>
     <p v-if="pinned" class="note">{{ pinned }}</p>
+    <label>
+      Notifications
+      <select
+        :value="settings.alerts"
+        @change="emit('update', { alerts: ($event.target as HTMLSelectElement).value as Alerts })"
+      >
+        <option value="off">Aucune</option>
+        <option value="rare">Au plus 1 par jour</option>
+        <option value="often">Au plus 3 par jour</option>
+      </select>
+    </label>
+    <p v-if="alertsRefused" class="note">Android les bloque : autorise-les dans les réglages du téléphone.</p>
+    <p v-else-if="settings.alerts !== 'off' && !settings.sync.key" class="note">
+      Elles ont besoin de la synchro : appli fermée, rien ne change sans le PC.
+    </p>
   </template>
 
   <h3>Synchro entre appareils</h3>
