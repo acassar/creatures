@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import * as server from '../server/src/summary'
-import { newCreature, newGame } from '../src/core/game'
-import { REQUEST_BELOW, STAGES, STAGE_XP } from '../src/core/rules'
+import * as server from '../src/summary'
+import { newCreature, newGame } from '../../src/core/game'
+import { REQUEST_BELOW, STAGES, STAGE_XP } from '../../src/core/rules'
 
 const cat = (id: number, xp: number, hunger = 100) => ({
   ...newCreature(id, 'cat', () => 0),
