@@ -20,6 +20,9 @@ pas signée : Windows affiche un avertissement au premier lancement
 - Les créatures passent par cinq âges et portent les accessoires de ce qu'elles
   ont vécu avec toi : lunettes (code), casque (jeu), béret (création), notes
   (musique).
+- « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
+  le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
+  de l'horloge, ou en relançant l'application.
 - L'icône près de l'horloge donne les réglages, la pause et le **mode triche**
   (présent jusqu'à la version 1.0).
 

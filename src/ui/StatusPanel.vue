@@ -5,6 +5,8 @@ import { STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/r
 import { SPECIES } from '../core/species'
 import type { Creature, Need } from '../core/types'
 import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
+import Portrait from './Portrait.vue'
+import { iconUrl } from './sprites'
 
 const props = defineProps<{ creature: Creature; away: boolean; paused: boolean }>()
 const emit = defineEmits<{ care: [need: Need]; pet: [] }>()
@@ -13,32 +15,69 @@ const stage = computed(() => stageFor(props.creature.xp))
 const next = computed(() => ORDER[ORDER.indexOf(stage.value) + 1])
 const goal = computed(() => (next.value ? STAGE_XP[next.value] : null))
 const aptitudes = computed(() => visibleAptitudes(props.creature).map((a) => APTITUDES[a]))
+const status = computed(() => {
+  if (props.paused) return 'Détection en pause'
+  if (stage.value === 'egg') return "L'œuf éclot avec ton activité"
+  return MOODS[mood(props.creature, props.away)]
+})
+const xp = computed(() => Math.floor(props.creature.xp))
+const percent = (value: number, max = 100) => `${Math.min(100, Math.max(0, (value / max) * 100))}%`
+const gauges = computed(() => [
+  { label: 'Faim', value: props.creature.gauges.hunger },
+  { label: 'Envie de jouer', value: props.creature.gauges.play },
+])
 </script>
 
 <template>
-  <h2 v-if="stage === 'egg'">Un œuf mystérieux</h2>
-  <h2 v-else>
-    {{ SPECIES[creature.species].name }} · {{ STAGES[stage] }}
-    <small>· variante {{ VARIANTS[creature.variant] }}</small>
-  </h2>
-  <p v-if="paused">Détection en pause.</p>
-  <p v-else-if="stage === 'egg'">L'œuf éclot avec ton activité.</p>
-  <p v-else>{{ MOODS[mood(creature, away)] }}</p>
-  <p v-if="aptitudes.length">{{ aptitudes.join(' · ') }}</p>
+  <div class="hero" :class="stage !== 'egg' && `rarity-${creature.variant}`">
+    <div class="frame">
+      <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" />
+    </div>
+    <div>
+      <h2>{{ stage === 'egg' ? 'Un œuf mystérieux' : SPECIES[creature.species].name }}</h2>
+      <p v-if="stage !== 'egg'" class="chips">
+        <span class="chip">{{ STAGES[stage] }}</span>
+        <span class="chip tint">Variante {{ VARIANTS[creature.variant] }}</span>
+        <span v-for="a in aptitudes" :key="a" class="chip">{{ a }}</span>
+      </p>
+      <p class="status">{{ status }}</p>
+    </div>
+  </div>
 
-  <label>
-    XP {{ Math.floor(creature.xp) }}<template v-if="goal"> / {{ goal }}</template>
-    <meter v-if="goal" :value="Math.min(creature.xp, goal)" :max="goal" />
-  </label>
+  <div class="gauge xp">
+    <span>XP</span>
+    <span>{{ xp }}<template v-if="goal"> / {{ goal }}</template></span>
+    <div
+      v-if="goal"
+      class="track"
+      role="meter"
+      aria-label="XP"
+      :aria-valuenow="xp"
+      :aria-valuemax="goal"
+    >
+      <i :style="{ width: percent(creature.xp, goal) }" />
+    </div>
+  </div>
   <template v-if="stage !== 'egg'">
-    <label>Faim <meter :value="creature.gauges.hunger" max="100" low="30" optimum="100" /></label>
-    <label
-      >Envie de jouer <meter :value="creature.gauges.play" max="100" low="30" optimum="100"
-    /></label>
-    <div class="row">
-      <button @click="emit('care', 'hunger')">Nourrir</button>
-      <button @click="emit('care', 'play')">Lancer la balle</button>
-      <button @click="emit('pet')">Caresser</button>
+    <div v-for="g in gauges" :key="g.label" class="gauge" :class="{ low: g.value < 30 }">
+      <span>{{ g.label }}</span>
+      <span>{{ Math.round(g.value) }} %</span>
+      <div
+        class="track"
+        role="meter"
+        :aria-label="g.label"
+        :aria-valuenow="Math.round(g.value)"
+        aria-valuemax="100"
+      >
+        <i :style="{ width: percent(g.value) }" />
+      </div>
+    </div>
+    <div class="care">
+      <button @click="emit('care', 'hunger')"><img :src="iconUrl('apple')" alt="" />Nourrir</button>
+      <button @click="emit('care', 'play')">
+        <img :src="iconUrl('ball')" alt="" />Lancer la balle
+      </button>
+      <button @click="emit('pet')"><img :src="iconUrl('heart')" alt="" />Caresser</button>
     </div>
   </template>
 </template>

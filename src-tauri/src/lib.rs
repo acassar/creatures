@@ -112,6 +112,7 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
     let handle = app.handle();
     let item = |id: &str, label: &str| MenuItem::with_id(handle, id, label, true, None::<&str>);
     let menu = Menu::new(handle)?;
+    menu.append(&item("toggle", "Afficher / cacher")?)?;
     menu.append(&item("settings", "Réglages")?)?;
     // Le mode triche disparaît avec la version 1.0.
     if app.package_info().version.major == 0 {
@@ -147,7 +148,10 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
 pub fn run() {
     tauri::Builder::default()
         // Deux créatures sur la même sauvegarde s'écraseraient : une seule instance.
-        .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
+        // La relancer fait revenir les créatures cachées.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            let _ = app.emit("tray", "show");
+        }))
         .manage(HitRegions::default())
         .invoke_handler(tauri::generate_handler![
             activity::activity,

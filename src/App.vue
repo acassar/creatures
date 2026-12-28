@@ -24,6 +24,22 @@ const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus, frie
 const panel = ref<Panel | null>(new URLSearchParams(location.search).get('panel') as Panel | null)
 const selected = ref(0)
 const dragging = ref(false)
+/** Créatures cachées du bureau : elles continuent de vivre. Au lancement, elles sont là. */
+const hidden = ref(false)
+/** Juste après les avoir cachées : où les retrouver. */
+const farewell = ref(false)
+let farewellTimer: number | undefined
+function setHidden(next: boolean) {
+  hidden.value = next
+  farewell.value = next
+  window.clearTimeout(farewellTimer)
+  if (next) {
+    panel.value = null
+    farewellTimer = window.setTimeout(() => (farewell.value = false), 6000)
+  }
+}
+/** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
+const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
 const actions = reactive<Record<number, { name: AnimationName | null; turn: number }>>({})
 const positions = reactive<Record<number, number>>({})
@@ -87,7 +103,15 @@ async function onTray(tray: TrayAction) {
     }
   } else if (!ready.value) return
   else if (tray === 'pause') game.updateSettings({ paused: !settings.value.paused })
-  else if (tray === 'settings' || cheats.value.enabled) panel.value = tray
+  else if (tray === 'toggle') setHidden(!hidden.value)
+  else if (tray === 'show') setHidden(false)
+  else if (tray === 'settings' || cheats.value.enabled) {
+    setHidden(false)
+    panel.value = tray
+  }
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') panel.value = null
 }
 function select(c: CreatureState) {
   if (panel.value === 'status' && current.value?.id === c.id) panel.value = null
@@ -122,9 +146,14 @@ function onDrag(active: boolean) {
 }
 onMounted(() => {
   void bridge.onTray(onTray)
+  window.addEventListener('keydown', onKey)
   regionTimer = window.setInterval(sendRegions, 100)
 })
-onUnmounted(() => window.clearInterval(regionTimer))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKey)
+  window.clearInterval(regionTimer)
+  window.clearTimeout(farewellTimer)
+})
 </script>
 
 <template>
@@ -132,8 +161,11 @@ onUnmounted(() => window.clearInterval(regionTimer))
     Impossible de lire la sauvegarde. Rien n'a été modifié : quitte depuis l'icône près de
     l'horloge, puis relance.
   </div>
-  <!-- v-show : les créatures gardent leur place pendant le plein écran. -->
-  <main v-if="ready" v-show="!fullscreen">
+  <div v-if="farewell && !fullscreen" class="toast" role="status">
+    À tout à l'heure ! Pour les faire revenir : icône près de l'horloge, « Afficher / cacher ».
+  </div>
+  <!-- v-show : les créatures gardent leur place pendant le plein écran, ou cachées. -->
+  <main v-if="ready" v-show="!fullscreen && !hidden">
     <Creature
       v-for="(c, i) in shown"
       :key="c.id"
@@ -163,15 +195,25 @@ onUnmounted(() => window.clearInterval(regionTimer))
       <StarterPanel @choose="game.choose" @join="panel = 'settings'" />
     </section>
     <section v-else-if="panel && !fullscreen" class="panel hit" :style="{ left: `${panelLeft}px` }">
-      <button class="close" aria-label="Fermer" @click="panel = null">×</button>
-      <nav class="row">
-        <button :aria-pressed="panel === 'status'" @click="panel = 'status'">Compagnon</button>
-        <button :aria-pressed="panel === 'collection'" @click="panel = 'collection'">
-          Collection
+      <header class="bar">
+        <nav class="tabs">
+          <button :aria-pressed="panel === 'status'" @click="panel = 'status'">
+            Compagnon
+          </button>
+          <button :aria-pressed="panel === 'collection'" @click="panel = 'collection'">
+            Collection
+          </button>
+          <button :aria-pressed="panel === 'friends'" @click="panel = 'friends'">
+            Amis
+          </button>
+          <button :aria-pressed="panel === 'settings'" @click="panel = 'settings'">
+            Réglages
+          </button>
+        </nav>
+        <button class="close" aria-label="Fermer le menu" title="Fermer" @click="panel = null">
+          ×
         </button>
-        <button :aria-pressed="panel === 'friends'" @click="panel = 'friends'">Amis</button>
-        <button :aria-pressed="panel === 'settings'" @click="panel = 'settings'">Réglages</button>
-      </nav>
+      </header>
       <template v-if="panel === 'status' && current">
         <StatusPanel
           :creature="current"
@@ -200,6 +242,7 @@ onUnmounted(() => window.clearInterval(regionTimer))
         :game="game"
         :target="current?.id ?? 0"
       />
+      <button v-if="canHide" class="hide" @click="setHidden(true)">Cacher les créatures</button>
     </section>
   </main>
 </template>
