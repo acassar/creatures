@@ -50,7 +50,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         # Petite tête perchée sur un long cou ; les oreilles restent dans l'image.
         hr *= .76
         hx += .8
-        hy = max(hy - 1.4, hr * 1.9 + .8)
+        hy = max(hy - 1.4, hr * (.8 + 1.04 * ear_flap) + 1)
         lw *= .85
     up = trunk == 'up'
     parts = []
