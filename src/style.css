@@ -1,0 +1,92 @@
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  font: 13px/1.4 'Segoe UI', system-ui, sans-serif;
+}
+.creature {
+  position: absolute;
+}
+.sprite {
+  image-rendering: pixelated;
+  cursor: grab;
+  touch-action: none;
+}
+.bubble {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, 30px);
+  padding: 2px 10px;
+  border: 2px solid #211c38;
+  border-radius: 10px;
+  background: #fff;
+  color: #211c38;
+  font-size: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.panel {
+  position: absolute;
+  bottom: 160px;
+  box-sizing: border-box;
+  width: 340px;
+  max-height: calc(100% - 168px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 2px solid #211c38;
+  border-radius: 10px;
+  background: #fbfaff;
+  color: #211c38;
+}
+.panel > * {
+  flex-shrink: 0;
+  margin: 0;
+}
+.panel h2 {
+  font-size: 16px;
+}
+.panel small {
+  font-weight: normal;
+}
+.panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.panel label.check {
+  flex-direction: row;
+  align-items: center;
+}
+.panel meter {
+  width: 100%;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.row > span {
+  width: 62px;
+}
+.panel.error {
+  right: 8px;
+  bottom: 8px;
+}
+.close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}
+.note {
+  color: #5d6288;
+  font-size: 12px;
+}
