@@ -1,0 +1,67 @@
+/**
+ * Lien avec le côté Rust. Hors de Tauri (navigateur, `npm run dev`), un
+ * remplaçant permet de travailler sur l'interface : activité constante et
+ * sauvegarde dans le localStorage.
+ */
+import { getVersion } from '@tauri-apps/api/app'
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import type { Activity } from './core/types'
+
+export interface Snapshot extends Activity {
+  fullscreen: boolean
+}
+
+export interface Region {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export type TrayAction = 'settings' | 'cheats' | 'pause'
+
+export interface Bridge {
+  version(): Promise<string>
+  activity(games: string[], paused: boolean): Promise<Snapshot>
+  load(): Promise<string | null>
+  save(json: string): Promise<void>
+  /** Met de côté une sauvegarde illisible avant qu'elle soit écrasée. */
+  backup(): Promise<void>
+  /** Zones cliquables (pixels CSS) ; ailleurs, les clics traversent la fenêtre. */
+  setHitRegions(regions: Region[]): Promise<void>
+  onTray(handler: (action: TrayAction) => void): Promise<unknown>
+  /**
+   * Un battement par seconde. Il vient de Rust dans l'application : la vue web
+   * peut brider ses propres minuteries quand un plein écran la recouvre.
+   */
+  onTick(handler: () => void): Promise<() => void>
+}
+
+const tauri: Bridge = {
+  version: getVersion,
+  activity: (games, paused) => invoke('activity', { games, paused }),
+  load: () => invoke('load_save'),
+  save: (json) => invoke('write_save', { json }),
+  backup: () => invoke('backup_save'),
+  setHitRegions: (regions) => invoke('set_hit_regions', { regions }),
+  onTray: (handler) => listen<TrayAction>('tray', (e) => handler(e.payload)),
+  onTick: (handler) => listen('tick', () => handler()),
+}
+
+const KEY = 'creatures-save'
+const browser: Bridge = {
+  version: async () => '0.1.0',
+  activity: async () => ({ idleSeconds: 0, category: 'other', music: false, fullscreen: false }),
+  load: async () => localStorage.getItem(KEY),
+  save: async (json) => localStorage.setItem(KEY, json),
+  backup: async () => {},
+  setHitRegions: async () => {},
+  onTray: async () => {},
+  onTick: async (handler) => {
+    const timer = window.setInterval(handler, 1000)
+    return () => window.clearInterval(timer)
+  },
+}
+
+export const bridge: Bridge = isTauri() ? tauri : browser

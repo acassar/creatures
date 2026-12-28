@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "La fenêtre de la créature : commandes de l'application et événements.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
