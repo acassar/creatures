@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Pour publier sans nouveau commit (première fois, après avoir posé les clés).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -49,8 +51,18 @@ jobs:
             package-lock.json
             vscode/package-lock.json
       - run: npm ci && npm run build:vscode
-      - run: npm ci && npm run package
+      - run: npm ci
         working-directory: vscode
+      - name: Numéroter et empaqueter
+        working-directory: vscode
+        env:
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          npm run build
+          node test.mjs
+          if [ -n "$PUBKEY" ]; then npm pkg set updaterPublicKey="$PUBKEY"; fi
+          npm version "$(node ../tools/version.mjs)" --no-git-tag-version --allow-same-version
+          npm run package
       - uses: actions/upload-artifact@v4
         with:
           name: creature-vscode
@@ -80,7 +92,26 @@ jobs:
         working-directory: src-tauri
       - run: cargo test
         working-directory: src-tauri
-      - run: npm run tauri build
+      # Version numérotée et installeur signé pour la mise à jour automatique. La
+      # vraie clé ne sert que sur main ; ailleurs, une clé jetable vérifie que la
+      # signature fonctionne.
+      - name: Construire l'installeur
+        shell: bash
+        env:
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ] || [ -z "$PUBKEY" ]; then
+            npx tauri signer generate --ci -p '' -w "$RUNNER_TEMP/essai.key" > /dev/null
+            PUBKEY=$(cat "$RUNNER_TEMP/essai.key.pub")
+            export TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/essai.key")"
+            export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=''
+          fi
+          jq -n --arg version "$(node tools/version.mjs)" --arg pubkey "$PUBKEY" \
+            '{version: $version, bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: $pubkey}}}' \
+            > "$RUNNER_TEMP/publication.json"
+          npm run tauri build -- --config "$RUNNER_TEMP/publication.json"
       # Vérifie que l'installeur fonctionne sur un Windows vierge. Les résultats
       # sont écrits en annotations, lisibles sans ouvrir le journal.
       - name: Essayer l'installeur
@@ -102,5 +133,56 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: creature-installeur-windows
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.exe.sig
           if-no-files-found: error
+
+  # Publie la version que l'application et l'extension viennent chercher.
+  publication:
+    needs: [interface, serveur, vscode, windows]
+    if: github.ref == 'refs/heads/main' && vars.TAURI_UPDATER_PUBKEY != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: publication
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Le CLI Tauri signe l'extension.
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: creature-installeur-windows
+          path: publication
+      - uses: actions/download-artifact@v4
+        with:
+          name: creature-vscode
+          path: publication
+      - name: Signer l'extension
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri signer sign -p "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" publication/creature.vsix
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node tools/version.mjs)
+          setup=$(ls publication/*-setup.exe)
+          jq -n --arg version "$version" --rawfile signature "$setup.sig" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$(basename "$setup")" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version: $version, pub_date: $date, platforms: {"windows-x86_64": {signature: $signature, url: $url}}}' \
+            > publication/latest.json
+          # Une exécution plus ancienne qui finit en retard ne doit pas repasser devant.
+          latest=true
+          current=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          if [ -n "$current" ] && [ "$(printf '%s\n' "${current#v}" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+            latest=false
+          fi
+          gh release create "v$version" publication/* --target "$GITHUB_SHA" --latest="$latest" \
+            --title "Créature $version" --generate-notes

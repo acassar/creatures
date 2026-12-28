@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { Demand, Settings } from '../core/types'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 
-const props = defineProps<{ settings: Settings; syncStatus: SyncStatus }>()
+const props = defineProps<{ settings: Settings; syncStatus: SyncStatus; version: string }>()
 const emit = defineEmits<{ update: [patch: Partial<Settings>] }>()
 
 const STATUS: Record<SyncStatus, string> = {
@@ -83,4 +83,5 @@ function saveSync() {
     Seul le nom du programme au premier plan est lu, puis oublié. La synchro n'envoie que l'état des
     créatures et une catégorie d'activité.
   </p>
+  <p class="note">Version {{ version }}</p>
 </template>

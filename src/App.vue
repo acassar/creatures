@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { SPECIES } from './core/species'
@@ -46,6 +46,7 @@ function setHidden(next: boolean) {
     farewellTimer = window.setTimeout(() => (farewell.value = false), 6000)
   }
 }
+watchEffect(() => (game.held.value = hidden.value || panel.value !== null))
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
 const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
@@ -274,6 +275,7 @@ onUnmounted(() => {
         <SettingsPanel
           :settings="settings"
           :sync-status="syncStatus"
+          :version="game.version.value"
           @update="game.updateSettings"
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />

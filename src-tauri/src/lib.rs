@@ -186,6 +186,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             let _ = app.emit("tray", "show");
         }))
+        // Vérification et installation sont demandées par l'interface.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(HitRegions::default())
         .invoke_handler(tauri::generate_handler![
             activity::activity,
