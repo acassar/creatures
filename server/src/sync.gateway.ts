@@ -5,12 +5,15 @@ import type { Server, Socket } from 'socket.io'
 import { config } from './config.js'
 import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
 import { chooseLeader, type Member } from './leader.js'
+import { Meetings, isGift, type Gift } from './meetings.js'
 import {
   MAX_DATA_BYTES,
   MAX_RELAY_BYTES,
   MIN_KEY_LENGTH,
   RANK,
   type Device,
+  type MeetReply,
+  type Met,
   type PushReply,
   type SpaceMessage,
 } from './protocol.js'
@@ -58,6 +61,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private readonly spaces = new Map<string, Promise<Space>>()
 
   private server: Server | undefined
+  private readonly meetings = new Meetings()
   private readonly clock = setInterval(() => void this.expireAll(), 1000)
 
   onModuleDestroy() {
@@ -259,6 +263,33 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     member.present = body
     if (!body) this.leave(space, member.screen)
     this.tell(space)
+  }
+
+  /** « Voici mon code » : à montrer à la personne à côté. */
+  @SubscribeMessage('meet-open')
+  meetOpen(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): MeetReply {
+    const gift = (body as { gift?: unknown } | null)?.gift
+    if (!isGift(gift)) return { ok: false, reason: 'unknown' }
+    return { ok: true, code: this.meetings.open(socket.data.id as string, socket.id, gift, Date.now()) }
+  }
+
+  /** Le code de l'autre : chacun reçoit le code d'ami et le cadeau de l'autre. */
+  @SubscribeMessage('meet-join')
+  async meetJoin(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<MeetReply> {
+    const { code, gift } = (body ?? {}) as { code?: unknown; gift?: unknown }
+    if (typeof code !== 'string' || !isGift(gift)) return { ok: false, reason: 'unknown' }
+    const id = socket.data.id as string
+    const offer = this.meetings.join(id, code, Date.now())
+    if (typeof offer === 'string') return { ok: false, reason: offer }
+    const host = this.server?.sockets.sockets.get(offer.socket)
+    if (!host) return { ok: false, reason: 'gone' }
+    host.emit('met', await this.met(id, gift))
+    return { ok: true, met: await this.met(offer.space, offer.gift) }
+  }
+
+  private async met(id: string, gift: Gift): Promise<Met> {
+    const space = await this.space(id)
+    return { code: friendCode(id), name: space.stored.profile?.name ?? '', gift }
   }
 
   private async prune(space: Space): Promise<boolean> {

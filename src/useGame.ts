@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import type { GameState, Need, Settings } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
-import { createSync, type SyncStatus } from './sync'
+import { createSync, type Met, type SyncStatus } from './sync'
 import { autoUpdate } from './update'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
@@ -56,12 +56,19 @@ export function useGame() {
     status: (next) => (syncStatus.value = next),
     friendCode: (code) => (friendCode.value = code),
     visitors: (list) => (friends.value = list),
+    met: (met) => greeted(met),
     // Le téléphone coupé du serveur garde ce qu'il montrait.
     world: (next) => {
       const { url, key } = settings.value.sync
       if (next || bridge.device !== 'phone' || !url || !key) world.value = next
     },
   })
+  /** La dernière rencontre en vrai, pour l'annoncer. */
+  const meeting = ref<Met | null>(null)
+  function greeted(met: Met) {
+    meeting.value = met
+    act({ kind: 'encounter', code: met.code, gift: met.gift })
+  }
   let last = performance.now()
   let stopTicking: (() => void) | undefined
   let stopSuccess: (() => void) | undefined
@@ -250,6 +257,8 @@ export function useGame() {
     sync,
     friendCode,
     friends,
+    meeting,
+    greeted,
     act,
     persist,
     apply,

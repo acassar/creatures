@@ -118,6 +118,11 @@ une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus
 voit ton pseudo et l'apparence de tes créatures affichées, rien d'autre. Il faut
 être sur le même serveur.
 
+**Rencontre côte à côte** (même onglet) : l'un montre un code à quatre chiffres,
+l'autre le tape. Chacun choisit un salut, une friandise ou une balle pour l'autre :
+vous devenez amis, c'est la fête et 20 XP (une fois par jour et par ami), même PC
+éteint. Aucune position n'est utilisée. Le serveur doit être à jour.
+
 ## Vie privée
 
 Le programme au premier plan est classé (code, jeu, création, autre) puis oublié.

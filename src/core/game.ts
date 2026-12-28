@@ -261,6 +261,24 @@ export function meet(state: GameState, code: string, today: string): GameState {
   return { ...state, creatures, day }
 }
 
+export type Gift = 'hello' | 'treat' | 'ball'
+
+/**
+ * Rencontre en vrai, côte à côte : on devient amis, la fête, et le cadeau reçu.
+ * Contrairement à la rencontre à distance, elle compte même PC inactif.
+ */
+export function encounter(state: GameState, code: string, gift: Gift, today: string): GameState {
+  const friended = setFriend(state, code, true)
+  const met = meet({ ...friended, away: false }, code, today)
+  const need = gift === 'treat' ? 'hunger' : gift === 'ball' ? 'play' : null
+  const creatures = met.creatures.map((c) =>
+    need && c.shown && stageFor(c.xp) !== 'egg'
+      ? { ...c, gauges: { ...c.gauges, [need]: 100 }, ignoredSeconds: 0 }
+      : c,
+  )
+  return { ...met, creatures, away: state.away }
+}
+
 export function mood(c: Creature, away: boolean): Mood {
   if (away) return 'sleep'
   if (c.celebrateSeconds > 0) return 'celebrate'

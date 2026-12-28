@@ -34,3 +34,15 @@ export interface WorldMessage {
   /** Ordres en cours ; `left` en millisecondes, `null` jusqu'à nouvel ordre. */
   pins: Record<string, { to: string; left: number | null }>
 }
+
+/** Ce qu'on apprend de la personne rencontrée. */
+export interface Met {
+  code: string
+  name: string
+  /** Ce qu'elle offre : voir meetings.ts. */
+  gift: 'hello' | 'treat' | 'ball'
+}
+
+export type MeetReply =
+  | { ok: true; code?: string; met?: Met }
+  | { ok: false; reason: 'unknown' | 'slow-down' | 'gone' }

@@ -2,10 +2,20 @@
 import { computed, ref } from 'vue'
 import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
+import type { Gift } from '../core/game'
 import type { GameState } from '../core/types'
+import type { Met, MeetReply } from '../sync'
+import MeetPanel from './MeetPanel.vue'
 
-const props = defineProps<{ state: GameState; code: string; friends: Friend[] }>()
-const emit = defineEmits<{ act: [action: Action] }>()
+const props = defineProps<{
+  state: GameState
+  code: string
+  friends: Friend[]
+  meeting: Met | null
+  open: (gift: Gift) => Promise<MeetReply>
+  join: (code: string, gift: Gift) => Promise<MeetReply>
+}>()
+const emit = defineEmits<{ act: [action: Action]; met: [met: Met] }>()
 
 const added = ref('')
 const valid = computed(() => /^[0-9a-f]{12}$/.test(added.value.trim()))
@@ -31,6 +41,7 @@ const nameOf = (code: string) => props.friends.find((f) => f.code === code)
         @change="emit('act', { kind: 'name', name: ($event.target as HTMLInputElement).value })"
       />
     </label>
+    <MeetPanel :meeting="meeting" :open="open" :join="join" @met="emit('met', $event)" />
     <label>
       Mon code d'ami, à leur donner
       <input :value="code" readonly @focus="($event.target as HTMLInputElement).select()" />
