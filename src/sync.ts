@@ -134,6 +134,7 @@ export function createSync(game: Game, open: typeof io = io) {
       socket = undefined
       fresh = true
       activities.clear()
+      game.friendCode?.('')
       game.visitors?.([])
       set('off')
     },

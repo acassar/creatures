@@ -2,7 +2,7 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway } from
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets'
 import type { Server, Socket } from 'socket.io'
 import { config } from './config.js'
-import { friendCode, parseProfile, type FriendView } from './friends.js'
+import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
 import { chooseLeader, type Member } from './leader.js'
 import {
   MAX_DATA_BYTES,
@@ -112,9 +112,9 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const profile = parseProfile(body)
     // Rien avant la première sauvegarde : un profil seul ne crée pas d'espace.
     if (!profile || space.leader !== socket.id) return
-    const written = space.writing.then(async () => {
+    const written = space.writing.then(async (): Promise<Profile | null | undefined> => {
       if (!space.stored.revision) return
-      const before = space.stored.profile
+      const before = space.stored.profile ?? null
       if (JSON.stringify(before) === JSON.stringify(profile)) return
       const next = { ...space.stored, profile }
       try {
@@ -124,6 +124,13 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         return
       }
       space.stored = next
+      return before
+    })
+    space.writing = written
+    const before = await written
+    if (before === undefined) return
+    // Hors de la file d'écriture : un ami illisible ne doit pas bloquer les envois.
+    try {
       // Cet espace et ses amis connectés, anciens comme nouveaux.
       const codes = new Set([...(before?.friends ?? []), ...profile.friends, friendCode(space.id)])
       for (const other of this.spaces.values()) {
@@ -131,9 +138,9 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         if (!target.members.size || !codes.has(friendCode(target.id))) continue
         this.server?.to(target.id).emit('visitors', await this.visitors(target))
       }
-    })
-    space.writing = written
-    await written
+    } catch (error) {
+      console.error('Amis illisibles', error)
+    }
   }
 
   /** Gestes et activité d'un suiveur, remis au meneur sans être lus ni gardés. */

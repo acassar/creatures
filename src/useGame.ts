@@ -45,10 +45,26 @@ export function useGame() {
   let busy = false
   let sinceSave = 0
 
+  /** Une autre fenêtre VS Code tient la partie : on ne fait que la relire. */
+  let passive = false
+  async function reload() {
+    const json = await bridge.load()
+    const save = json === null ? null : parseSave(json, today())
+    if (!save) return
+    state.value = save.state
+    settings.value = save.settings
+  }
+  async function setOwner(owner: boolean) {
+    passive = !owner
+    if (passive) return sync.disconnect()
+    await reload()
+    connect()
+  }
+
   function persist() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
-    if (!ready.value) return Promise.resolve()
+    if (!ready.value || passive) return Promise.resolve()
     sync.push()
     return bridge.save(JSON.stringify({ state: state.value, settings: settings.value }))
   }
@@ -60,6 +76,7 @@ export function useGame() {
       const now = performance.now()
       const elapsed = Math.min((now - last) / 1000, MAX_STEP_SECONDS)
       last = now
+      if (passive) return await reload()
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
       fullscreen.value = snapshot.fullscreen
       if (!settings.value.paused) {
@@ -146,6 +163,7 @@ export function useGame() {
     connect()
     last = performance.now()
     stopTicking = await bridge.onTick(() => void step())
+    await bridge.onOwner?.((owner) => void setOwner(owner))
     stopSuccess = await bridge.onSuccess?.(() => {
       if (!settings.value.paused) act({ kind: 'success' })
     })

@@ -26,6 +26,8 @@ export interface Bridge {
   device: Device
   /** Réussites (commit, tâche) signalées par l'hôte : VS Code seulement. */
   onSuccess?(handler: () => void): Promise<() => void>
+  /** VS Code : vrai si cette fenêtre fait vivre et écrit la partie. */
+  onOwner?(handler: (owner: boolean) => void): Promise<() => void>
   version(): Promise<string>
   activity(games: string[], paused: boolean): Promise<Snapshot>
   load(): Promise<string | null>
@@ -112,6 +114,7 @@ function vscodeBridge(): Bridge {
     onTray: (handler) => on('tray', handler),
     onTick: (handler) => on('tick', handler),
     onSuccess: (handler) => on('success', handler),
+    onOwner: (handler) => on('owner', handler),
   }
 }
 

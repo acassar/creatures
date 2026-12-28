@@ -30,17 +30,22 @@ const positions = reactive<Record<number, number>>({})
 const timers = new Map<number, number>()
 const STARTS = [0.75, 0.55, 0.35]
 
+const met = (code: string) => state.value.day.met.includes(code)
 /** La première créature de chaque ami vient en visite. */
 const visitors = computed(() =>
-  friends.value.slice(0, 3).flatMap((f, i) => {
-    const creature = f.creatures[0] && visitorCreature(-1 - i, f.creatures[0])
-    return creature ? [{ code: f.code, name: f.name || 'Ami', creature }] : []
-  }),
+  friends.value
+    .flatMap((f, i) => {
+      const creature = f.creatures[0] && visitorCreature(-1 - i, f.creatures[0])
+      return creature ? [{ code: f.code, name: f.name || 'Ami', creature }] : []
+    })
+    // Trois à la fois : d'abord les amis pas encore rencontrés aujourd'hui.
+    .sort((a, b) => Number(met(a.code)) - Number(met(b.code)))
+    .slice(0, 3),
 )
 // Une rencontre par jour et par ami : la règle du jeu refuse les suivantes.
 const meeting = window.setInterval(() => {
   const { away, day, creatures } = state.value
-  if (away || !creatures.some((c) => c.shown && stageFor(c.xp) !== 'egg')) return
+  if (settings.value.paused || away || !creatures.some((c) => c.shown && stageFor(c.xp) !== 'egg')) return
   const next = visitors.value.find((v) => !day.met.includes(v.code))
   if (next && day.met.length < DAILY_MEETINGS) game.act({ kind: 'meet', code: next.code })
 }, 20_000)

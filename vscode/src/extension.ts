@@ -3,10 +3,10 @@
  * l'application ; l'extension lui fournit l'activité, la sauvegarde, le battement
  * et les réussites (commits, tâches de build ou de test).
  */
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import * as vscode from 'vscode'
-
-const SAVE = 'save'
 
 export function activate(context: vscode.ExtensionContext) {
   let view: vscode.WebviewView | undefined
@@ -15,6 +15,35 @@ export function activate(context: vscode.ExtensionContext) {
   const post = (message: unknown) => void view?.webview.postMessage(message)
   const event = (name: string, payload?: unknown) => ready && post({ event: name, payload })
   const touched = () => (lastInput = Date.now())
+
+  // Plusieurs fenêtres partagent la sauvegarde : seule la dernière utilisée fait
+  // vivre les créatures et l'écrit, les autres la relisent.
+  const dir = context.globalStorageUri.fsPath
+  mkdirSync(dir, { recursive: true })
+  const me = randomUUID()
+  const read = (name: string): string | null => {
+    try {
+      return readFileSync(join(dir, name), 'utf8')
+    } catch {
+      return null
+    }
+  }
+  const write = (name: string, content: string) => {
+    const tmp = join(dir, `${name}.${me}.tmp`)
+    writeFileSync(tmp, content)
+    renameSync(tmp, join(dir, name))
+  }
+  const claim = () => write('owner', me)
+  const owns = () => read('owner') === me
+  if (vscode.window.state.focused || read('owner') === null) claim()
+  let owner: boolean | undefined
+  let beats = 0
+  const beat = () => {
+    if (!ready) return
+    const mine = owns()
+    if (mine !== owner) event('owner', (owner = mine))
+    if (mine || ++beats % 5 === 0) event('tick')
+  }
 
   function handle(method: string, args: unknown[]): unknown {
     switch (method) {
@@ -26,11 +55,12 @@ export function activate(context: vscode.ExtensionContext) {
         return { idleSeconds: Math.floor(idle), category: 'code', music: false, fullscreen: false }
       }
       case 'load':
-        return context.globalState.get<string>(SAVE) ?? null
+        return read('save.json')
       case 'save':
-        return context.globalState.update(SAVE, args[0])
+        if (owns() && typeof args[0] === 'string') write('save.json', args[0])
+        return
       case 'backup':
-        return context.globalState.update(`${SAVE}.${Date.now()}`, context.globalState.get(SAVE))
+        return write(`save.${Date.now()}.bak`, read('save.json') ?? '')
     }
   }
 
@@ -41,6 +71,7 @@ export function activate(context: vscode.ExtensionContext) {
         resolveWebviewView(resolved) {
           view = resolved
           ready = false
+          owner = undefined
           const root = vscode.Uri.joinPath(context.extensionUri, 'web')
           resolved.webview.options = { enableScripts: true, localResourceRoots: [root] }
           resolved.webview.onDidReceiveMessage(async (m: { id: number; method: string; args: unknown[] }) => {
@@ -60,15 +91,22 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.window.onDidChangeTextEditorSelection(touched),
     vscode.window.onDidChangeActiveTextEditor(touched),
     vscode.window.onDidChangeActiveTerminal(touched),
-    vscode.window.onDidChangeWindowState((s) => s.focused && touched()),
+    vscode.window.onDidChangeWindowState((s) => {
+      if (!s.focused) return
+      claim()
+      touched()
+    }),
+    // Taper dans un terminal ne se voit pas ; lancer une commande, si.
+    vscode.window.onDidStartTerminalShellExecution(touched),
     vscode.tasks.onDidEndTaskProcess((e) => {
-      const group = e.execution.task.group
-      const counts = group === vscode.TaskGroup.Build || group === vscode.TaskGroup.Test
+      // Par l'identifiant : une tâche « par défaut » porte un autre objet de groupe.
+      const group = e.execution.task.group?.id
+      const counts = group === vscode.TaskGroup.Build.id || group === vscode.TaskGroup.Test.id
       if (counts && e.exitCode === 0) event('success')
     }),
   )
 
-  const timer = setInterval(() => event('tick'), 1000)
+  const timer = setInterval(beat, 1000)
   context.subscriptions.push({ dispose: () => clearInterval(timer) })
   void watchCommits(context, () => event('success'))
 }
