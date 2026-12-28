@@ -57,7 +57,7 @@ describe('synchro', () => {
     const t = setup(withXp(900))
     t.receive('space', { data: packState(withXp(500)), leader: true })
     expect(t.state.playerXp).toBe(900)
-    expect(t.sent).toEqual([['push', { data: packState(withXp(900)) }]])
+    expect(t.sent[0]).toEqual(['push', { data: packState(withXp(900)) }])
   })
   it('suiveur plus avancé : il propose sa partie au meneur', () => {
     const t = setup(withXp(900))

@@ -2,9 +2,11 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
+import type { Friend } from './core/friends'
 import { localDate, newGame, tick } from './core/game'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import type { GameState, Need, Settings, Species } from './core/types'
+import { homeSync, isHome } from './home'
 import { createSync, type SyncStatus } from './sync'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
@@ -23,6 +25,8 @@ export function useGame() {
     ignoreDailyCap: false,
   })
   const syncStatus = ref<SyncStatus>('off')
+  const friendCode = ref('')
+  const friends = shallowRef<Friend[]>([])
   /** Un autre appareil fait vivre les créatures. */
   const following = computed(() => syncStatus.value === 'follower')
   const sync = createSync({
@@ -30,6 +34,8 @@ export function useGame() {
     replace: (next) => (state.value = next),
     today,
     status: (next) => (syncStatus.value = next),
+    friendCode: (code) => (friendCode.value = code),
+    visitors: (list) => (friends.value = list),
   })
   let last = performance.now()
   let stopTicking: (() => void) | undefined
@@ -39,10 +45,26 @@ export function useGame() {
   let busy = false
   let sinceSave = 0
 
+  /** Une autre fenêtre VS Code tient la partie : on ne fait que la relire. */
+  let passive = false
+  async function reload() {
+    const json = await bridge.load()
+    const save = json === null ? null : parseSave(json, today())
+    if (!save) return
+    state.value = save.state
+    settings.value = save.settings
+  }
+  async function setOwner(owner: boolean) {
+    passive = !owner
+    if (passive) return sync.disconnect()
+    await reload()
+    connect()
+  }
+
   function persist() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
-    if (!ready.value) return Promise.resolve()
+    if (!ready.value || passive) return Promise.resolve()
     sync.push()
     return bridge.save(JSON.stringify({ state: state.value, settings: settings.value }))
   }
@@ -54,6 +76,7 @@ export function useGame() {
       const now = performance.now()
       const elapsed = Math.min((now - last) / 1000, MAX_STEP_SECONDS)
       last = now
+      if (passive) return await reload()
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
       fullscreen.value = snapshot.fullscreen
       if (!settings.value.paused) {
@@ -136,9 +159,11 @@ export function useGame() {
       }
     }
     ready.value = true
+    if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
     connect()
     last = performance.now()
     stopTicking = await bridge.onTick(() => void step())
+    await bridge.onOwner?.((owner) => void setOwner(owner))
     stopSuccess = await bridge.onSuccess?.(() => {
       if (!settings.value.paused) act({ kind: 'success' })
     })
@@ -158,6 +183,9 @@ export function useGame() {
     loadFailed,
     syncStatus,
     following,
+    friendCode,
+    friends,
+    act,
     persist,
     apply,
     updateSettings,

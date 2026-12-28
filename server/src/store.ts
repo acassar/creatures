@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { Profile } from './friends.js'
 
 export interface Stored {
   revision: number
   /** Sauvegarde du client, jamais interprétée par le serveur. */
   data: string | null
+  profile?: Profile
 }
 
 /** Un fichier par espace, nommé d'après l'empreinte du code : le code n'est pas écrit. */
@@ -53,6 +55,10 @@ export class Store {
       throw error
     }
     return true
+  }
+
+  async ids(): Promise<string[]> {
+    return [...(await this.list())]
   }
 
   private list(): Promise<Set<string>> {

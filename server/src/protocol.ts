@@ -18,6 +18,8 @@ export interface SpaceMessage {
   revision: number
   data: string | null
   leader: boolean
+  /** Code à donner à un ami. */
+  friendCode: string
 }
 
 export type PushReply = { ok: true; revision: number } | { ok: false; reason: 'not-leader' | 'invalid' | 'full' | 'storage' }

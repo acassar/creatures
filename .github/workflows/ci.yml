@@ -34,7 +34,28 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npm test
-      - run: docker build -t creatures-server .
+      - run: docker build -f server/Dockerfile -t creatures-server .
+        working-directory: .
+
+  vscode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            vscode/package-lock.json
+      - run: npm ci && npm run build:vscode
+      - run: npm ci && npm run package
+        working-directory: vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: creature-vscode
+          path: vscode/creature.vsix
+          if-no-files-found: error
 
   windows:
     runs-on: windows-latest

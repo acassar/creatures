@@ -16,7 +16,7 @@ const sockets: Socket[] = []
 beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), 'creatures-'))
   server = spawn('node', ['dist/main.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, MAX_SPACES: '2' },
+    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, MAX_SPACES: '3' },
     stdio: ['ignore', 'ignore', 'inherit'],
   })
   for (let i = 0; i < 100; i++) {
@@ -62,23 +62,23 @@ const refused = (device: string, key: string) =>
 
 test('le meneur écrit, le suiveur reçoit, et le bureau reprend la main', async () => {
   const code = join_('vscode')
-  expect(await code.next()).toEqual({ revision: 0, data: null, leader: true })
+  expect(await code.next()).toMatchObject({ revision: 0, data: null, leader: true })
   expect(await code.push('a')).toEqual({ ok: true, revision: 1 })
 
   const desktop = join_('desktop')
-  expect(await desktop.next()).toEqual({ revision: 1, data: 'a', leader: true })
+  expect(await desktop.next()).toMatchObject({ revision: 1, data: 'a', leader: true })
   expect((await code.next()).leader).toBe(false)
   expect(await code.push('b')).toEqual({ ok: false, reason: 'not-leader' })
 
   await desktop.push('c')
-  expect(await code.next()).toEqual({ revision: 2, data: 'c', leader: false })
+  expect(await code.next()).toMatchObject({ revision: 2, data: 'c', leader: false })
 
   const relayed = new Promise((resolve) => desktop.socket.once('relay', resolve))
   code.socket.emit('relay', { kind: 'success' })
   expect(await relayed).toMatchObject({ body: { kind: 'success' } })
 
   desktop.socket.disconnect()
-  expect(await code.next()).toEqual({ revision: 2, data: 'c', leader: true })
+  expect(await code.next()).toMatchObject({ revision: 2, data: 'c', leader: true })
 })
 
 test("la sauvegarde survit et le code n'est pas écrit sur le disque", async () => {
@@ -99,8 +99,11 @@ test('refuse un code trop court, un appareil inconnu et les espaces en trop', as
   await second.next()
   // Se connecter sans rien enregistrer ne prend pas de place.
   expect(await second.push('z')).toMatchObject({ ok: true })
+  const third = join_('desktop', 'encore-un-code-assez-long-0000')
+  await third.next()
+  expect(await third.push('z')).toMatchObject({ ok: true })
   expect(await late.push('z')).toEqual({ ok: false, reason: 'full' })
-  expect(await refused('desktop', 'un-troisieme-code-assez-long-00')).toBe('full')
+  expect(await refused('desktop', 'un-quatrieme-code-assez-long-00')).toBe('full')
 })
 
 test('une sauvegarde trop grosse est refusée', async () => {
@@ -119,4 +122,33 @@ test('un meneur élu pendant une écriture le reste', async () => {
   await new Promise((r) => setTimeout(r, 100))
   const last = desktop.inbox.at(-1) ?? first
   expect(last.leader).toBe(true)
+})
+
+test("deux amis ne se voient qu'après s'être ajoutés l'un l'autre", async () => {
+  const open = async (key: string) => {
+    const device = join_('desktop', key)
+    const seen: unknown[][] = []
+    device.socket.on('visitors', (v: unknown[]) => seen.push(v))
+    const { friendCode } = await device.next()
+    await device.push('p')
+    const publish = async (name: string, friends: string[]) => {
+      const creatures = [{ species: 'cat', stage: 'child', variant: 'rare', aptitudes: ['code'], x: 1 }]
+      device.socket.emit('profile', { name, friends, creatures })
+      await new Promise((r) => setTimeout(r, 150))
+    }
+    return { device, seen, friendCode, publish }
+  }
+  const ana = await open(KEY)
+  const bob = await open('un-deuxieme-code-assez-long-000')
+  await ana.publish('Ana', [bob.friendCode])
+  expect(bob.seen.at(-1) ?? []).toEqual([])
+  await bob.publish('Bob', [ana.friendCode])
+  expect(ana.seen.at(-1)).toEqual([
+    {
+      code: bob.friendCode,
+      name: 'Bob',
+      creatures: [{ species: 'cat', stage: 'child', variant: 'rare', aptitudes: ['code'] }],
+    },
+  ])
+  expect(bob.seen.at(-1)).toMatchObject([{ name: 'Ana' }])
 })

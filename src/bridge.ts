@@ -26,6 +26,8 @@ export interface Bridge {
   device: Device
   /** Réussites (commit, tâche) signalées par l'hôte : VS Code seulement. */
   onSuccess?(handler: () => void): Promise<() => void>
+  /** VS Code : vrai si cette fenêtre fait vivre et écrit la partie. */
+  onOwner?(handler: (owner: boolean) => void): Promise<() => void>
   version(): Promise<string>
   activity(games: string[], paused: boolean): Promise<Snapshot>
   load(): Promise<string | null>
@@ -74,4 +76,47 @@ const browser: Bridge = {
   },
 }
 
-export const bridge: Bridge = isTauri() ? tauri : browser
+// Dans VS Code, l'extension répond à la place de Rust, par messages.
+declare const acquireVsCodeApi: undefined | (() => { postMessage(message: unknown): void })
+
+function vscodeBridge(): Bridge {
+  const host = acquireVsCodeApi!()
+  const waiting = new Map<number, (result: any) => void>()
+  const listeners: Record<string, ((payload: any) => void) | undefined> = {}
+  let calls = 0
+  window.addEventListener('message', ({ data }) => {
+    if (data.event) listeners[data.event]?.(data.payload)
+    else {
+      waiting.get(data.id)?.(data.result)
+      waiting.delete(data.id)
+    }
+  })
+  const call = <T>(method: string, ...args: unknown[]) =>
+    new Promise<T>((resolve) => {
+      waiting.set(++calls, resolve)
+      host.postMessage({ id: calls, method, args })
+    })
+  const on = async (name: string, handler: (payload: any) => void) => {
+    listeners[name] = handler
+    return () => {
+      delete listeners[name]
+    }
+  }
+  return {
+    device: 'vscode',
+    version: () => call('version'),
+    activity: () => call('activity'),
+    load: () => call('load'),
+    save: (json) => call('save', json),
+    backup: () => call('backup'),
+    quit: async () => {},
+    setHitRegions: async () => {},
+    onTray: (handler) => on('tray', handler),
+    onTick: (handler) => on('tick', handler),
+    onSuccess: (handler) => on('success', handler),
+    onOwner: (handler) => on('owner', handler),
+  }
+}
+
+export const bridge: Bridge =
+  typeof acquireVsCodeApi === 'function' ? vscodeBridge() : isTauri() ? tauri : browser

@@ -2,6 +2,7 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway } from
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets'
 import type { Server, Socket } from 'socket.io'
 import { config } from './config.js'
+import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
 import { chooseLeader, type Member } from './leader.js'
 import {
   MAX_DATA_BYTES,
@@ -15,6 +16,7 @@ import {
 import { Store, type Stored } from './store.js'
 
 interface Space {
+  id: string
   stored: Stored
   members: Map<string, Member>
   leader: string | null
@@ -63,6 +65,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     await socket.join(socket.data.id as string)
     this.elect(space, socket)
     socket.emit('space', this.message(space, socket.id))
+    socket.emit('visitors', await this.visitors(space))
   }
 
   async handleDisconnect(socket: Socket) {
@@ -84,7 +87,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const id = socket.data.id as string
     // Les envois d'un espace passent un par un ; rien n'est publié avant le disque.
     const written = space.writing.then(async (): Promise<PushReply> => {
-      const next = { revision: space.stored.revision + 1, data }
+      const next = { ...space.stored, revision: space.stored.revision + 1, data }
       try {
         if (!(await this.store.write(id, next))) return { ok: false, reason: 'full' }
       } catch (error) {
@@ -102,6 +105,44 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     return written
   }
 
+  /** Le meneur publie ce que ses amis peuvent voir. */
+  @SubscribeMessage('profile')
+  async profile(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const profile = parseProfile(body)
+    // Rien avant la première sauvegarde : un profil seul ne crée pas d'espace.
+    if (!profile || space.leader !== socket.id) return
+    const written = space.writing.then(async (): Promise<Profile | null | undefined> => {
+      if (!space.stored.revision) return
+      const before = space.stored.profile ?? null
+      if (JSON.stringify(before) === JSON.stringify(profile)) return
+      const next = { ...space.stored, profile }
+      try {
+        await this.store.write(space.id, next)
+      } catch (error) {
+        console.error('Écriture impossible', error)
+        return
+      }
+      space.stored = next
+      return before
+    })
+    space.writing = written
+    const before = await written
+    if (before === undefined) return
+    // Hors de la file d'écriture : un ami illisible ne doit pas bloquer les envois.
+    try {
+      // Cet espace et ses amis connectés, anciens comme nouveaux.
+      const codes = new Set([...(before?.friends ?? []), ...profile.friends, friendCode(space.id)])
+      for (const other of this.spaces.values()) {
+        const target = await other
+        if (!target.members.size || !codes.has(friendCode(target.id))) continue
+        this.server?.to(target.id).emit('visitors', await this.visitors(target))
+      }
+    } catch (error) {
+      console.error('Amis illisibles', error)
+    }
+  }
+
   /** Gestes et activité d'un suiveur, remis au meneur sans être lus ni gardés. */
   @SubscribeMessage('relay')
   async relay(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
@@ -115,6 +156,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     let space = this.spaces.get(id)
     if (!space) {
       space = this.store.read(id).then((stored) => ({
+        id,
         stored,
         members: new Map(),
         leader: null,
@@ -127,7 +169,26 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   private message(space: Space, to: string): SpaceMessage {
-    return { ...space.stored, leader: space.leader === to }
+    const { revision, data } = space.stored
+    return { revision, data, leader: space.leader === to, friendCode: friendCode(space.id) }
+  }
+
+  /** Les amis réciproques de cet espace. */
+  private async visitors(space: Space): Promise<FriendView[]> {
+    const wanted = new Set(space.stored.profile?.friends)
+    const own = friendCode(space.id)
+    if (!wanted.size) return []
+    const found: FriendView[] = []
+    for (const id of await this.store.ids()) {
+      const code = friendCode(id)
+      if (id === space.id || !wanted.has(code)) continue
+      const open = this.spaces.get(id)
+      const profile = open ? (await open).stored.profile : (await this.store.read(id)).profile
+      if (profile?.friends.includes(own)) {
+        found.push({ code, name: profile.name, creatures: profile.creatures })
+      }
+    }
+    return found
   }
 
   /** Prévient les appareils dont le rôle change (sauf `joining`, servi ensuite). */

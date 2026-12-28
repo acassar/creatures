@@ -1,0 +1,50 @@
+/**
+ * Les amis. Chaque espace publie un profil (pseudo et apparence des créatures
+ * affichées) ; seuls deux espaces qui se sont ajoutés l'un l'autre le voient.
+ */
+import { createHash } from 'node:crypto'
+
+export interface Visitor {
+  species: string
+  stage: string
+  variant: string
+  aptitudes: string[]
+}
+
+export interface Profile {
+  name: string
+  /** Codes d'amis ajoutés. */
+  friends: string[]
+  creatures: Visitor[]
+}
+
+/** Ce qu'un ami reçoit : pas la liste des amis des autres. */
+export interface FriendView {
+  code: string
+  name: string
+  creatures: Visitor[]
+}
+
+/** Le code à donner à un ami. Il ne permet pas de retrouver le code de synchro. */
+export const friendCode = (spaceId: string): string =>
+  createHash('sha256').update(`ami:${spaceId}`).digest('hex').slice(0, 12)
+
+const word = (v: unknown): v is string => typeof v === 'string' && v.length <= 20
+
+/** Ne garde que les champs attendus, bornés ; `null` si la forme est mauvaise. */
+export function parseProfile(raw: any): Profile | null {
+  if (!word(raw?.name) || !Array.isArray(raw.friends) || !Array.isArray(raw.creatures)) return null
+  return {
+    name: raw.name,
+    friends: raw.friends.filter((f: unknown) => typeof f === 'string' && /^[0-9a-f]{12}$/.test(f)).slice(0, 20),
+    creatures: raw.creatures
+      .filter((c: any) => word(c?.species) && word(c.stage) && word(c.variant) && Array.isArray(c.aptitudes))
+      .slice(0, 3)
+      .map((c: any) => ({
+        species: c.species,
+        stage: c.stage,
+        variant: c.variant,
+        aptitudes: c.aptitudes.filter(word).slice(0, 4),
+      })),
+  }
+}

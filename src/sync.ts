@@ -13,6 +13,7 @@ import {
   unpackState,
   type Action,
 } from './core/actions'
+import { profileOf, type Friend } from './core/friends'
 import type { Activity, GameState } from './core/types'
 
 export type Device = 'desktop' | 'vscode' | 'phone'
@@ -35,6 +36,9 @@ export interface Game {
   replace(state: GameState): void
   today(): string
   status(status: SyncStatus): void
+  /** Code d'ami de cet espace, puis amis réciproques et leurs créatures. */
+  friendCode?(code: string): void
+  visitors?(friends: Friend[]): void
 }
 
 /** Une partie avec des créatures vaut mieux qu'une vide ; puis on compare l'XP. */
@@ -61,10 +65,14 @@ export function createSync(game: Game, open: typeof io = io) {
   }
 
   function push() {
-    if (status === 'leader') socket?.emit('push', { data: packState(game.state()) })
+    if (status !== 'leader') return
+    socket?.emit('push', { data: packState(game.state()) })
+    // Le serveur ignore un profil inchangé.
+    socket?.emit('profile', profileOf(game.state()))
   }
 
-  function onSpace(message: { data: string | null; leader: boolean }) {
+  function onSpace(message: { data: string | null; leader: boolean; friendCode?: string }) {
+    if (message.friendCode) game.friendCode?.(message.friendCode)
     const remote = message.data ? unpackState(message.data, game.today()) : null
     const local = game.state()
     set(message.leader ? 'leader' : 'follower')
@@ -106,6 +114,7 @@ export function createSync(game: Game, open: typeof io = io) {
       socket = open(url, { auth: { key, device }, transports: ['websocket'] })
       socket.on('space', onSpace)
       socket.on('relay', onRelay)
+      socket.on('visitors', (friends: Friend[]) => game.visitors?.(friends))
       // Coupure : chacun continue seul, puis on se réconcilie au retour.
       socket.on('disconnect', () => {
         fresh = true
@@ -125,6 +134,8 @@ export function createSync(game: Game, open: typeof io = io) {
       socket = undefined
       fresh = true
       activities.clear()
+      game.friendCode?.('')
+      game.visitors?.([])
       set('off')
     },
     push,

@@ -5,10 +5,13 @@ import {
   CELEBRATE_SECONDS,
   DAILY_ACTIVITY_XP,
   DAILY_CARE_BONUSES,
+  DAILY_MEETINGS,
   DAILY_SUCCESSES,
   IDLE_AFTER_SECONDS,
   MAX_CREATURES,
+  MAX_FRIENDS,
   MAX_SHOWN,
+  MEETING_XP,
   REQUEST_BELOW,
   SUCCESS_CODE_MINUTES,
   SUCCESS_XP,
@@ -31,8 +34,10 @@ export function newGame(today: string): GameState {
     version: 2,
     creatures: [],
     playerXp: 0,
-    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0 },
+    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
     away: false,
+    name: '',
+    friends: [],
   }
 }
 
@@ -110,7 +115,7 @@ export function requests(c: Creature): Need[] {
 const dayFor = (state: GameState, today: string) =>
   state.day.date === today
     ? { ...state.day }
-    : { date: today, activityXp: 0, careBonuses: 0, successes: 0 }
+    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] }
 
 export interface TickOptions {
   seconds: number
@@ -201,6 +206,31 @@ export function success(state: GameState, today: string, random?: () => number):
       : c,
   )
   return earnEggs({ ...state, creatures, day }, SUCCESS_XP, random)
+}
+
+export function setName(state: GameState, name: string): GameState {
+  return { ...state, name: name.trim().slice(0, 20) }
+}
+
+export function setFriend(state: GameState, code: string, friend: boolean): GameState {
+  const others = state.friends.filter((f) => f !== code)
+  if (!friend) return { ...state, friends: others }
+  if (!/^[0-9a-f]{12}$/.test(code) || others.length >= MAX_FRIENDS) return state
+  return { ...state, friends: [...others, code] }
+}
+
+/** Ses créatures croisent celles d'un ami : un peu d'XP et la fête. */
+export function meet(state: GameState, code: string, today: string): GameState {
+  const day = dayFor(state, today)
+  if (state.away || !state.friends.includes(code)) return state
+  if (day.met.includes(code) || day.met.length >= DAILY_MEETINGS) return state
+  day.met = [...day.met, code]
+  const creatures = state.creatures.map((c) =>
+    c.shown && stageFor(c.xp) !== 'egg'
+      ? { ...c, xp: c.xp + MEETING_XP, celebrateSeconds: CELEBRATE_SECONDS }
+      : c,
+  )
+  return { ...state, creatures, day }
 }
 
 export function mood(c: Creature, away: boolean): Mood {

@@ -421,3 +421,50 @@ body,
   display: inline-block;
   image-rendering: pixelated;
 }
+.embedded {
+  background: var(--vscode-sideBar-background);
+}
+.embedded body {
+  padding: 0;
+}
+.embedded .panel {
+  left: 8px !important;
+  right: 8px;
+  width: auto;
+}
+/* La maison sur le téléphone. */
+.home,
+.home body,
+.home #app {
+  background: linear-gradient(#1d1a33 0 70%, #3b6b4a 70% 100%) fixed;
+  height: 100dvh;
+}
+.home .creature {
+  margin-bottom: 8dvh;
+}
+@media (max-width: 500px) {
+  .home .panel {
+    left: 8px !important;
+    right: 8px;
+    width: auto;
+  }
+}
+.row > span.friend {
+  width: auto;
+  flex: 1;
+}
+.visitor-name {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #211c38cc;
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.panel nav {
+  padding-right: 28px;
+}

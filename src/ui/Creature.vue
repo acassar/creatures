@@ -24,6 +24,8 @@ const props = defineProps<{
   /** Change à chaque soin, pour rejouer ses effets. */
   turn: number
   paused: boolean
+  /** Pseudo de l'ami, pour une créature en visite. */
+  owner?: string
 }>()
 const emit = defineEmits<{ select: []; move: [x: number]; drag: [dragging: boolean] }>()
 
@@ -213,6 +215,7 @@ function up() {
 
 <template>
   <div class="creature" :style="{ left: `${x}px`, bottom: `${lift}px` }">
+    <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">{{ owner }}</div>
     <div v-if="paused" class="bubble">⏸</div>
     <div v-else-if="bubble" class="bubble" :class="`bubble-${scene}`">
       <img :src="iconUrl(bubble)" alt="" />

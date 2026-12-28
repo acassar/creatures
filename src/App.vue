@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
-import { stageFor } from './core/rules'
+import { visitorCreature } from './core/friends'
+import { DAILY_MEETINGS, stageFor } from './core/rules'
 import type { Creature as CreatureState, Need } from './core/types'
 import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
+import FriendsPanel from './ui/FriendsPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
 import type { AnimationName } from './ui/sprites'
 import { useGame } from './useGame'
 
-type Panel = 'status' | 'collection' | 'settings' | 'cheats'
+type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'cheats'
 
 const game = useGame()
-const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus } = game
+const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus, friendCode, friends } =
+  game
 
 // `?panel=cheats` ouvre un panneau directement pendant le développement.
 const panel = ref<Panel | null>(new URLSearchParams(location.search).get('panel') as Panel | null)
@@ -26,6 +29,27 @@ const actions = reactive<Record<number, { name: AnimationName | null; turn: numb
 const positions = reactive<Record<number, number>>({})
 const timers = new Map<number, number>()
 const STARTS = [0.75, 0.55, 0.35]
+
+const met = (code: string) => state.value.day.met.includes(code)
+/** La première créature de chaque ami vient en visite. */
+const visitors = computed(() =>
+  friends.value
+    .flatMap((f, i) => {
+      const creature = f.creatures[0] && visitorCreature(-1 - i, f.creatures[0])
+      return creature ? [{ code: f.code, name: f.name || 'Ami', creature }] : []
+    })
+    // Trois à la fois : d'abord les amis pas encore rencontrés aujourd'hui.
+    .sort((a, b) => Number(met(a.code)) - Number(met(b.code)))
+    .slice(0, 3),
+)
+// Une rencontre par jour et par ami : la règle du jeu refuse les suivantes.
+const meeting = window.setInterval(() => {
+  const { away, day, creatures } = state.value
+  if (settings.value.paused || away || !creatures.some((c) => c.shown && stageFor(c.xp) !== 'egg')) return
+  const next = visitors.value.find((v) => !day.met.includes(v.code))
+  if (next && day.met.length < DAILY_MEETINGS) game.act({ kind: 'meet', code: next.code })
+}, 20_000)
+onUnmounted(() => window.clearInterval(meeting))
 
 const shown = computed(() => state.value.creatures.filter((c) => c.shown))
 /** Celle dont on a ouvert le panneau, ou la première affichée. */
@@ -123,6 +147,18 @@ onUnmounted(() => window.clearInterval(regionTimer))
       @move="positions[c.id] = $event"
       @drag="onDrag"
     />
+    <Creature
+      v-for="(v, i) in visitors"
+      :key="v.code"
+      :creature="v.creature"
+      :away="false"
+      :start="0.15 + i * 0.12"
+      :action="null"
+      :turn="0"
+      :paused="false"
+      :owner="v.name"
+      @drag="onDrag"
+    />
     <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter">
       <StarterPanel @choose="game.choose" @join="panel = 'settings'" />
     </section>
@@ -133,6 +169,7 @@ onUnmounted(() => window.clearInterval(regionTimer))
         <button :aria-pressed="panel === 'collection'" @click="panel = 'collection'">
           Collection
         </button>
+        <button :aria-pressed="panel === 'friends'" @click="panel = 'friends'">Amis</button>
         <button :aria-pressed="panel === 'settings'" @click="panel = 'settings'">Réglages</button>
       </nav>
       <template v-if="panel === 'status' && current">
@@ -145,6 +182,13 @@ onUnmounted(() => window.clearInterval(regionTimer))
         />
       </template>
       <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />
+      <FriendsPanel
+        v-else-if="panel === 'friends'"
+        :state="state"
+        :code="friendCode"
+        :friends="friends"
+        @act="game.act"
+      />
       <SettingsPanel
         v-else-if="panel === 'settings'"
         :settings="settings"

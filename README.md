@@ -29,6 +29,19 @@ Pour partager les créatures entre appareils, installe le [serveur](server/READM
 puis dans **Réglages** donne son adresse, crée un code et reprends le même code sur
 chaque appareil.
 
+## Ailleurs que sur le bureau
+
+- **VS Code** : [l'extension](vscode/README.md).
+- **Téléphone** : la page servie par ton [serveur](server/README.md).
+
+## Amis
+
+Onglet **Amis** (la synchro doit être active) : échangez vos codes d'ami. Quand vous
+vous êtes ajoutés tous les deux, la première créature affichée de l'autre vient te
+voir, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus). Ton ami
+voit ton pseudo et l'apparence de tes créatures affichées, rien d'autre. Il faut
+être sur le même serveur.
+
 ## Vie privée
 
 Le programme au premier plan est classé (code, jeu, création, autre) puis oublié.
@@ -51,4 +64,6 @@ npm run sprites     # régénère les images (Python + Pillow)
 | `src/core` | règles du jeu, sans interface ni système (testées) |
 | `src/ui` | composants Vue |
 | `src-tauri` | fenêtre, icône, collecteur d'activité, sauvegarde |
-| `tools/sprites` | générateur de sprites |
+| `tools/sprites` | générateur de sprites (quelques minutes) |
+| `server` | synchro, amis, page du téléphone |
+| `vscode` | extension VS Code |

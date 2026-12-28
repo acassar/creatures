@@ -1,0 +1,9 @@
+{
+  "name": "Créature",
+  "short_name": "Créature",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#1d1a33",
+  "theme_color": "#1d1a33",
+  "icons": [{ "src": "/icone.png", "sizes": "256x256", "type": "image/png" }]
+}
