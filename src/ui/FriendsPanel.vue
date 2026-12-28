@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import type { Gift } from '../core/game'
@@ -17,6 +17,13 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ act: [action: Action]; met: [met: Met] }>()
 
+// Un brouillon local : lié à `state.name`, le champ serait réécrit à chaque
+// battement du jeu, pendant qu'on tape.
+const name = ref(props.state.name)
+watch(
+  () => props.state.name,
+  (next) => (name.value = next),
+)
 const added = ref('')
 const valid = computed(() => /^[0-9a-f]{12}$/.test(added.value.trim()))
 function add() {
@@ -35,11 +42,7 @@ const nameOf = (code: string) => props.friends.find((f) => f.code === code)
   <template v-else>
     <label>
       Mon pseudo
-      <input
-        :value="state.name"
-        maxlength="20"
-        @change="emit('act', { kind: 'name', name: ($event.target as HTMLInputElement).value })"
-      />
+      <input v-model="name" maxlength="20" @change="emit('act', { kind: 'name', name })" />
     </label>
     <MeetPanel :meeting="meeting" :open="open" :join="join" @met="emit('met', $event)" />
     <label>
