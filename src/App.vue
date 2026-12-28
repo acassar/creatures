@@ -274,6 +274,7 @@ onUnmounted(() => {
         <SettingsPanel
           :settings="settings"
           :sync-status="syncStatus"
+          :version="game.version.value"
           @update="game.updateSettings"
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />

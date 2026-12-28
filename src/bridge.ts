@@ -6,9 +6,11 @@
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { check } from '@tauri-apps/plugin-updater'
 import type { Activity } from './core/types'
 import type { Floor } from './core/world'
 import type { Device } from './sync'
+import type { PendingUpdate } from './update'
 
 export interface Snapshot extends Activity {
   fullscreen: boolean
@@ -34,6 +36,8 @@ export interface Bridge {
   /** VS Code : la vue est visible ou repliée. */
   onVisible?(handler: (visible: boolean) => void): Promise<unknown>
   version(): Promise<string>
+  /** Bureau : la version publiée plus récente, déjà téléchargée et vérifiée. */
+  findUpdate?(): Promise<PendingUpdate | null>
   activity(games: string[], paused: boolean): Promise<Snapshot>
   load(): Promise<string | null>
   save(json: string): Promise<void>
@@ -53,6 +57,13 @@ export interface Bridge {
 const tauri: Bridge = {
   device: 'desktop',
   version: getVersion,
+  findUpdate: async () => {
+    const update = await check({ timeout: 30_000 })
+    if (!update) return null
+    // Le délai de la recherche ne doit pas couper un téléchargement lent.
+    await update.download(undefined, { timeout: 10 * 60_000 })
+    return { install: () => update.install() }
+  },
   activity: (games, paused) => invoke('activity', { games, paused }),
   load: () => invoke('load_save'),
   save: (json) => invoke('write_save', { json }),

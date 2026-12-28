@@ -9,6 +9,7 @@ import type { GameState, Need, Settings } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
 import { createSync, type SyncStatus } from './sync'
+import { autoUpdate } from './update'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
 const MAX_STEP_SECONDS = 5
@@ -30,6 +31,7 @@ export function useGame() {
   const state = shallowRef<GameState>(newGame(today()))
   const settings = ref<Settings>({ ...DEFAULT_SETTINGS })
   const fullscreen = ref(false)
+  const version = ref('')
   const ready = ref(false)
   const cheats = ref({
     enabled: false,
@@ -61,6 +63,7 @@ export function useGame() {
   let last = performance.now()
   let stopTicking: (() => void) | undefined
   let stopSuccess: (() => void) | undefined
+  let stopUpdates: (() => void) | undefined
   /** La sauvegarde n'a pas pu être lue : ni partie, ni écriture. */
   const loadFailed = ref(false)
   let busy = false
@@ -162,7 +165,8 @@ export function useGame() {
   }
 
   onMounted(async () => {
-    cheats.value.enabled = cheatsEnabled(await bridge.version())
+    version.value = await bridge.version()
+    cheats.value.enabled = cheatsEnabled(version.value)
     // Un antivirus ou une sauvegarde peut verrouiller le fichier un instant.
     for (let attempt = 1; ; attempt++) {
       try {
@@ -205,10 +209,19 @@ export function useGame() {
     stopSuccess = await bridge.onSuccess?.(() => {
       if (!settings.value.paused) act({ kind: 'success' })
     })
+    if (bridge.findUpdate && !import.meta.env.DEV) {
+      stopUpdates = autoUpdate({
+        find: bridge.findUpdate,
+        // Pas de fenêtre d'installation par-dessus un jeu ou une vidéo.
+        busy: () => fullscreen.value || floors.value.some((f) => f.covered),
+        save: persist,
+      })
+    }
   })
   onUnmounted(() => {
     stopTicking?.()
     stopSuccess?.()
+    stopUpdates?.()
     sync.disconnect()
   })
 
@@ -217,6 +230,7 @@ export function useGame() {
     settings,
     cheats,
     fullscreen,
+    version,
     ready,
     loadFailed,
     syncStatus,

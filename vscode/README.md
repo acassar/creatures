@@ -9,11 +9,15 @@ VS Code garde ses propres créatures.
 
 ## Installer
 
-Télécharge `creature.vsix` (CI, artefact `creature-vscode`), puis :
+Télécharge `creature.vsix` dans la
+[dernière version](https://github.com/acassar/creatures/releases/latest), puis :
 
 ```sh
 code --install-extension creature.vsix
 ```
+
+Ensuite l'extension se met à jour toute seule : elle installe la nouvelle version
+et propose de recharger la fenêtre.
 
 ## Construire
 

@@ -6,10 +6,38 @@ grandit avec ton activité, réclame un peu d'attention et ne part jamais.
 
 ## Installer
 
-Chaque exécution de la CI produit l'installeur : onglet **Actions**, dernière
-exécution sur `main`, artefact `creature-installeur-windows`. L'application n'est
-pas signée : Windows affiche un avertissement au premier lancement
-(« Informations complémentaires » puis « Exécuter quand même »).
+Télécharge `Creature_…_x64-setup.exe` dans la
+[dernière version](https://github.com/acassar/creatures/releases/latest).
+L'application n'est pas signée par un éditeur : Windows affiche un avertissement au
+premier lancement (« Informations complémentaires » puis « Exécuter quand même »).
+
+## Mises à jour
+
+Chaque changement sur `main` publie une version. L'application la cherche au
+lancement puis toutes les heures, l'installe et se relance (jamais par-dessus un
+plein écran). La sauvegarde est conservée. Le numéro est en bas des **Réglages**.
+
+### Clé de signature (une seule fois)
+
+L'application n'accepte qu'une mise à jour signée avec ta clé. Dans PowerShell, sur
+ton PC :
+
+```powershell
+npx @tauri-apps/cli signer generate -w "$HOME\.tauri\creature.key"
+```
+
+Choisis un mot de passe, puis, dans les réglages du dépôt, **Secrets and variables →
+Actions** :
+
+| Onglet | Nom | Contenu |
+|---|---|---|
+| Secrets | `TAURI_SIGNING_PRIVATE_KEY` | tout le fichier `creature.key` |
+| Secrets | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | le mot de passe |
+| Variables | `TAURI_UPDATER_PUBKEY` | tout le fichier `creature.key.pub` |
+
+Puis **Actions → CI → Run workflow** sur `main`. Garde une copie de la clé privée et
+du mot de passe hors du dépôt : sans eux, les applications installées ne peuvent
+plus être mises à jour et il faut réinstaller à la main.
 
 ## Utiliser
 

@@ -42,6 +42,15 @@ L'écran reste allumé tant qu'elle est affichée. PC éteint, les créatures do
 git pull && docker compose up -d --build
 ```
 
+Pour que le VPS le fasse seul chaque nuit, ajoute avec `crontab -e` (adapte le
+chemin) :
+
+```cron
+0 4 * * * cd $HOME/creatures/server && git pull --ff-only && docker compose up -d --build > maj.log 2>&1
+```
+
+La page du téléphone prend la nouvelle version quand on la recharge.
+
 ## Amis
 
 Vos amis doivent utiliser ce serveur, chacun avec son propre code de synchro (20

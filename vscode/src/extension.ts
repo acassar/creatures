@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as vscode from 'vscode'
+import { watchUpdates } from './update'
 
 export function activate(context: vscode.ExtensionContext) {
   let view: vscode.WebviewView | undefined
@@ -111,6 +112,7 @@ export function activate(context: vscode.ExtensionContext) {
   const timer = setInterval(beat, 1000)
   context.subscriptions.push({ dispose: () => clearInterval(timer) })
   void watchCommits(context, () => event('success'))
+  watchUpdates(context)
 }
 
 /** Un commit : la tête avance d'un commit dont le parent était la tête précédente. */
