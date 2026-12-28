@@ -15,6 +15,7 @@ export const DAILY_STEP_XP = 200
 /** Rencontre avec les créatures d'un ami : une fois par jour et par ami. */
 export const MEETING_XP = 20
 export const DAILY_MEETINGS = 3
+export const MAX_NAME = 20
 export const MAX_FRIENDS = 20
 export const IDLE_AFTER_SECONDS = 300
 export const REQUEST_BELOW = 30

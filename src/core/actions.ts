@@ -3,6 +3,7 @@ import {
   care,
   encounter,
   meet,
+  rename,
   setFriend,
   setName,
   setPocket,
@@ -23,6 +24,7 @@ export type Action =
   | { kind: 'pocket'; id: number; pocket: boolean }
   | { kind: 'steps'; steps: number }
   | { kind: 'name'; name: string }
+  | { kind: 'rename'; id: number; nickname: string }
   | { kind: 'friend'; code: string; friend: boolean }
   | { kind: 'meet'; code: string }
   | { kind: 'encounter'; code: string; gift: Gift }
@@ -43,6 +45,8 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return walk(state, action.steps, today)
     case 'name':
       return setName(state, action.name)
+    case 'rename':
+      return rename(state, action.id, action.nickname)
     case 'friend':
       return setFriend(state, action.code, action.friend)
     case 'meet':
@@ -78,6 +82,10 @@ export function parseAction(raw: any): Action | null {
         : null
     case 'name':
       return typeof raw.name === 'string' ? { kind: 'name', name: raw.name } : null
+    case 'rename':
+      return id !== null && typeof raw.nickname === 'string'
+        ? { kind: 'rename', id, nickname: raw.nickname }
+        : null
     case 'friend':
       return typeof raw.code === 'string' && typeof raw.friend === 'boolean'
         ? { kind: 'friend', code: raw.code, friend: raw.friend }

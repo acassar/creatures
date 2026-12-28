@@ -1,15 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { mood } from '../core/game'
-import { STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
+import { MAX_NAME, STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import { SPECIES } from '../core/species'
+import { title } from '../core/widget'
 import type { Creature, Need } from '../core/types'
 import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
 import Portrait from './Portrait.vue'
 import { iconUrl } from './sprites'
 
 const props = defineProps<{ creature: Creature; away: boolean; paused: boolean }>()
-const emit = defineEmits<{ care: [need: Need]; pet: [] }>()
+const emit = defineEmits<{ care: [need: Need]; pet: []; rename: [id: number, nickname: string] }>()
+
+// Un brouillon local, comme le pseudo : lié à la partie, le champ serait réécrit
+// pendant qu'on tape.
+const draft = ref(props.creature.nickname)
+watch(
+  () => [props.creature.id, props.creature.nickname],
+  () => (draft.value = props.creature.nickname),
+)
 
 const stage = computed(() => stageFor(props.creature.xp))
 const next = computed(() => ORDER[ORDER.indexOf(stage.value) + 1])
@@ -34,8 +43,9 @@ const gauges = computed(() => [
       <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" />
     </div>
     <div>
-      <h2>{{ stage === 'egg' ? 'Un œuf mystérieux' : SPECIES[creature.species].name }}</h2>
+      <h2>{{ title(creature) }}</h2>
       <p v-if="stage !== 'egg'" class="chips">
+        <span v-if="creature.nickname" class="chip">{{ SPECIES[creature.species].name }}</span>
         <span class="chip">{{ STAGES[stage] }}</span>
         <span class="chip tint">Variante {{ VARIANTS[creature.variant] }}</span>
         <span v-for="a in aptitudes" :key="a" class="chip">{{ a }}</span>
@@ -43,6 +53,16 @@ const gauges = computed(() => [
       <p class="status">{{ status }}</p>
     </div>
   </div>
+
+  <label>
+    Son nom
+    <input
+      v-model="draft"
+      :maxlength="MAX_NAME"
+      :placeholder="stage === 'egg' ? 'Pas encore de nom' : SPECIES[creature.species].name"
+      @change="emit('rename', creature.id, draft)"
+    />
+  </label>
 
   <div class="gauge xp">
     <span>XP</span>

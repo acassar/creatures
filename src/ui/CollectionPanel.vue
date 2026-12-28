@@ -29,9 +29,9 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
       @change="emit('show', c.id, ($event.target as HTMLInputElement).checked)"
     />
     <Portrait :species="c.species" :stage="stageFor(c.xp)" :variant="c.variant" />
-    <span v-if="stageFor(c.xp) === 'egg'">Œuf mystérieux</span>
+    <span v-if="stageFor(c.xp) === 'egg'">{{ c.nickname ? `${c.nickname} · œuf` : 'Œuf mystérieux' }}</span>
     <span v-else>
-      {{ SPECIES[c.species].name }} · {{ STAGES[stageFor(c.xp)] }} · {{ VARIANTS[c.variant] }}
+      <template v-if="c.nickname">{{ c.nickname }} · </template>{{ SPECIES[c.species].name }} · {{ STAGES[stageFor(c.xp)] }} · {{ VARIANTS[c.variant] }}
     </span>
   </label>
 </template>

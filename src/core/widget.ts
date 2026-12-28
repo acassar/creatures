@@ -30,5 +30,6 @@ export function widgetCreature(creatures: Creature[]): Creature | undefined {
 }
 
 export function title(c: Creature): string {
+  if (c.nickname) return c.nickname
   return stageFor(c.xp) === 'egg' ? 'Un œuf mystérieux' : SPECIES[c.species].name
 }

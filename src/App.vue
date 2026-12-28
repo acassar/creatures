@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
-import { SPECIES } from './core/species'
+import { title } from './core/widget'
 import type { Creature as CreatureState, Need } from './core/types'
 import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
@@ -287,10 +287,12 @@ onUnmounted(() => {
       </header>
       <template v-if="panel === 'status' && current">
         <StatusPanel
+          :key="current.id"
           :creature="current"
           :away="!current.pocket && state.away"
           :paused="settings.paused"
           @care="onCare"
+          @rename="(id, nickname) => game.act({ kind: 'rename', id, nickname })"
           @pet="play(own(current.id), 'joy', 2000)"
         />
         <label v-if="shown.length > 1">
@@ -300,7 +302,7 @@ onUnmounted(() => {
             @change="selected = Number(($event.target as HTMLSelectElement).value)"
           >
             <option v-for="c in shown" :key="c.id" :value="c.id">
-              {{ stageFor(c.xp) === 'egg' ? 'Œuf' : SPECIES[c.species].name }} n° {{ c.id }} ·
+              {{ c.nickname || `${stageFor(c.xp) === 'egg' ? 'Œuf' : title(c)} n° ${c.id}` }} ·
               {{ travel.status(c.id).place }}
             </option>
           </select>

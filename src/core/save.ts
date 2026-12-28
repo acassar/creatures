@@ -1,4 +1,4 @@
-import { newCreature, newGame, shownCount } from './game'
+import { cleanName, newCreature, newGame, shownCount } from './game'
 import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
 import type { Creature, GameState, Settings } from './types'
@@ -31,6 +31,7 @@ function parseCreature(raw: any, id: number): Creature {
     id: num(raw?.id, id),
     species: Object.hasOwn(SPECIES, raw?.species) ? raw.species : 'elephant',
     variant: VARIANTS.includes(raw?.variant) ? raw.variant : 'common',
+    nickname: typeof raw?.nickname === 'string' ? cleanName(raw.nickname) : '',
     xp: num(raw?.xp, 0),
     gauges: { hunger: num(raw?.gauges?.hunger, 100), play: num(raw?.gauges?.play, 100) },
     ignoredSeconds: num(raw?.ignoredSeconds, 0),
