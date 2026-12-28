@@ -56,6 +56,11 @@ La page du téléphone prend la nouvelle version quand on la recharge.
 Vos amis doivent utiliser ce serveur, chacun avec son propre code de synchro (20
 espaces au plus). Ils peuvent installer l'application et y mettre ton adresse.
 
+Le premier qui enregistre un code prend une place, y compris un inconnu qui trouve
+l'adresse. Une fois tes appareils et ceux de tes amis connectés, mets `MAX_SPACES`
+au nombre exact d'espaces utilisés (dans `.env`, puis `docker compose up -d`) :
+plus aucun nouveau code n'est alors accepté.
+
 ## Ce qu'il garde
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
