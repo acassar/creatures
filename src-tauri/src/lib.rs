@@ -1,6 +1,7 @@
 mod activity;
 mod regions;
 mod storage;
+mod strip;
 
 use std::{
     sync::Mutex,
@@ -15,9 +16,6 @@ use tauri::{
 };
 
 use regions::Region;
-
-/// Hauteur de la bande, en pixels logiques, où vit la créature.
-const STRIP_HEIGHT: f64 = 640.0;
 
 #[derive(Default)]
 struct HitRegions(Mutex<Vec<Region>>);
@@ -34,30 +32,40 @@ fn quit(app: AppHandle) {
     app.exit(0);
 }
 
-/// Pose la fenêtre au bas de l'écran principal, au-dessus de la barre des tâches.
+/// Pose la fenêtre au bas de l'écran où elle se trouve (l'écran principal au
+/// lancement), au-dessus de la barre des tâches. Appelée chaque seconde : elle
+/// ne fait rien si la fenêtre est déjà à sa place.
 fn dock(window: &WebviewWindow) -> tauri::Result<()> {
-    let Some(monitor) = window.primary_monitor()? else {
-        return Ok(());
+    let monitor = match window.current_monitor()? {
+        Some(monitor) => monitor,
+        None => match window.primary_monitor()? {
+            Some(monitor) => monitor,
+            None => return Ok(()),
+        },
     };
     let area = monitor.work_area();
-    let height = ((STRIP_HEIGHT * monitor.scale_factor()) as u32).min(area.size.height);
-    let y = area.position.y + (area.size.height - height) as i32;
-    window.set_position(PhysicalPosition::new(area.position.x, y))?;
-    window.set_size(PhysicalSize::new(area.size.width, height))?;
+    let wanted = strip::place(
+        strip::Area {
+            x: area.position.x,
+            y: area.position.y,
+            width: area.size.width,
+            height: area.size.height,
+        },
+        monitor.scale_factor(),
+    );
+    let position = window.outer_position()?;
+    let size = window.inner_size()?;
+    let current = strip::Area {
+        x: position.x,
+        y: position.y,
+        width: size.width,
+        height: size.height,
+    };
+    if current != wanted {
+        window.set_position(PhysicalPosition::new(wanted.x, wanted.y))?;
+        window.set_size(PhysicalSize::new(wanted.width, wanted.height))?;
+    }
     Ok(())
-}
-
-/// Ce qui oblige à recaler la bande : zone de travail et mise à l'échelle.
-fn screen_layout(window: &WebviewWindow) -> Option<(i32, i32, u32, u32, u64)> {
-    let monitor = window.primary_monitor().ok()??;
-    let area = monitor.work_area();
-    Some((
-        area.position.x,
-        area.position.y,
-        area.size.width,
-        area.size.height,
-        monitor.scale_factor().to_bits(),
-    ))
 }
 
 /// Les clics traversent la fenêtre, sauf au-dessus des zones annoncées.
@@ -65,31 +73,19 @@ fn screen_layout(window: &WebviewWindow) -> Option<(i32, i32, u32, u32, u64)> {
 fn watch_window(app: AppHandle) {
     thread::spawn(move || {
         let mut ignoring = None;
-        // La fenêtre vient d'être posée par `setup`.
-        let mut layout = app
-            .get_webview_window("main")
-            .and_then(|w| screen_layout(&w));
         let mut last_tick = Instant::now();
         loop {
             thread::sleep(Duration::from_millis(40));
-            if last_tick.elapsed() >= Duration::from_secs(1) {
-                last_tick = Instant::now();
-                let _ = app.emit("tick", ());
-                // Résolution, écran principal ou barre des tâches modifiés.
-                let current = app
-                    .get_webview_window("main")
-                    .and_then(|w| screen_layout(&w));
-                if current.is_some() && current != layout {
-                    if let Some(window) = app.get_webview_window("main") {
-                        if dock(&window).is_ok() {
-                            layout = current;
-                        }
-                    }
-                }
-            }
             let Some(window) = app.get_webview_window("main") else {
                 break;
             };
+            if last_tick.elapsed() >= Duration::from_secs(1) {
+                last_tick = Instant::now();
+                let _ = app.emit("tick", ());
+                // Fenêtre déplacée (Win + Maj + flèche), résolution ou barre des
+                // tâches modifiée : la bande revient en bas de son écran.
+                let _ = dock(&window);
+            }
             let (Ok(cursor), Ok(origin), Ok(scale)) = (
                 app.cursor_position(),
                 window.inner_position(),

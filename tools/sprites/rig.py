@@ -13,10 +13,10 @@ STAGES=dict(
  adulte=dict(b=(12,18.6,8.6,7),h=(20.2,11.4,6.6),e=(5.4,6.6),t=(9.6,2.1),l=(7,2.3),k=2.4),
  senior=dict(b=(12,19.2,8.8,6.8),h=(20.2,12.6,6.6),e=(5.6,7.2),t=(10,2.1),l=(6.4,2.3),k=4),
 )
-def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=None,legs=(0,0,0,0),trunk='down',head_dy=0,ear_flap=1.0):
-    k=N/32; S=STAGES[stage]; R=[H(c) for c in ramp]; P=[H(c) for c in PINK]
+def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=None,legs=(0,0,0,0),trunk='down',head_dy=0,ear_flap=1.0,lie=0,accent=None,marks=None):
+    k=N/32; S=STAGES[stage]; R=[H(c) for c in ramp]; P=[H(c) for c in (accent or PINK)]
     bx,by,brx,bry=S['b']; hx,hy,hr=S['h']; erx,ery=S['e']; tl,tw=S['t']; lh,lw=S['l']
-    by+=bob*.5; hy+=bob+head_dy; erx*=ear_flap
+    by+=bob*.5+lie; hy+=bob+head_dy+lie; erx*=ear_flap
     G=30.4; parts=[]
     E=lambda g,x,y,rx,ry,r,sh=0:parts.append((g,'e',x,y,rx,ry,r,sh))
     # far legs
@@ -85,6 +85,8 @@ def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=Non
         for j in range(N-1):
             for i in range(N):
                 if gid[j][i]=='b' and any(0<=i+d<N and gid[j-1][i+d] in('h','e') for d in(-1,0,1)): put(i,j,R[1])
+    # motifs propres à la variante : suivent le corps et la tête
+    if marks: marks(put,gid,R,dict(b=(bx*k,by*k,brx*k,bry*k),h=(hx*k,hy*k,hr*k)))
     # leg gaps + toenails
     if style!='doux' and stage in('adulte','senior','ado'):
         for x,up in zip((bx-brx*.66,bx+brx*.36),legs[2:]):
@@ -97,6 +99,20 @@ def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=Non
     if stage=='bebe' and k<1.4: eh=3
     if blink or mood=='dort':
         for q in range(ew+1): put(ex2+q,ey2+eh-1,dark)
+    elif mood=='surpris':
+        # Grand œil rond, petite bouche ouverte.
+        for q in range(-1,ew+1):
+            for w in range(-1,eh): 
+                if not ((q in(-1,ew)) and (w in(-1,eh-1))): put(ex2+q,ey2+w,W)
+        for q in range(1,ew-1):
+            for w in range(1,eh-2): put(ex2+q,ey2+w,dark)
+        for q in range(ew): put(ex2+q,ey2-2,dark); put(ex2+q,ey2+eh,dark)
+        for a in range(2):
+            for b in range(2): put(ex2+a,ey2+eh+3+b,H('#6b2b45'))
+    elif mood=='baille':
+        for q in range(ew+2): put(ex2-1+q,ey2+eh//2,dark)
+        for a in range(3):
+            for b in range(3): put(ex2+a-1,ey2+eh+2+b,H('#6b2b45'))
     elif mood=='joie':
         for q in range(ew+2): put(ex2-1+q,ey2+1+abs(q-(ew+1)//2),dark)
     elif mood=='boude':
@@ -109,7 +125,9 @@ def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=Non
         put(ex2,ey2,W) if k<1.4 else [put(ex2+a,ey2+b,W) for a,b in((0,0),(1,0),(0,1),(2,4))]
         if k>=1.4: put(ex2+1,ey2+4,H('#5a4a8c')); put(ex2+2,ey2+4,H('#5a4a8c'))
         if mood=='fache':
-            for q in range(ew+1): put(ex2-1+q,ey2-1+(q>0)*1,dark)
+            # Sourcil épais qui plonge vers la trompe.
+            for q in range(ew+4):
+                put(ex2-2+q,ey2-4+q//2,dark); put(ex2-2+q,ey2-3+q//2,dark)
     ck=P[2]; cx,cy=ex2-1-(k>1.4),ey2+eh
     for q in range(2 if k<1.4 else 3): put(cx+q,cy,ck)
     if k>1.4: put(cx,cy+1,ck);put(cx+1,cy+1,ck)

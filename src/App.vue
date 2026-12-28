@@ -21,13 +21,18 @@ const action = ref<AnimationName | null>(null)
 const creatureX = ref(0)
 const dragging = ref(false)
 let actionTimer: number | undefined
+const turn = ref(0)
 
-const panelLeft = computed(() =>
-  Math.min(Math.max(8, creatureX.value - 100), window.innerWidth - 348),
-)
+// À côté de la créature, pour ne pas cacher ses réactions.
+const panelLeft = computed(() => {
+  const before = creatureX.value - 372
+  const side = before >= 8 ? before : creatureX.value + 176
+  return Math.max(8, Math.min(side, window.innerWidth - 348))
+})
 
 function play(name: AnimationName, ms: number) {
   action.value = name
+  turn.value++
   window.clearTimeout(actionTimer)
   actionTimer = window.setTimeout(() => (action.value = null), ms)
 }
@@ -92,6 +97,7 @@ onUnmounted(() => window.clearInterval(regionTimer))
     <Creature
       :state="state"
       :action="action"
+      :turn="turn"
       :paused="settings.paused"
       @select="select"
       @move="creatureX = $event"

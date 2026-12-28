@@ -5,18 +5,31 @@ L'ordre des lignes doit rester celui de src/ui/sprites.ts.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
+import marks
 from rig import H, render, stroke
 
 OUT = Path(__file__).resolve().parents[2] / 'src' / 'assets' / 'sprites'
 N = 48
 COLS = 4
 
-# Rampes de couleurs, du sombre au clair.
+# Rampes de couleurs, du sombre au clair. `accent` : intérieur des oreilles et joues.
 VARIANTS = {
-    'common': ['#2f2a4f', '#4c4a78', '#6b7299', '#8c9dbc', '#b0c6d6', '#dcebea'],
-    'rare': ['#173a52', '#22647a', '#2f8f96', '#4fb8ad', '#8bdcc4', '#d6f7e4'],
-    'epic': ['#35163f', '#5e2a6e', '#8a3f96', '#b566b4', '#da97cd', '#f8d4ea'],
-    'legendary': ['#4a2410', '#8a4a14', '#bd7a1c', '#e3ab2e', '#f7d45c', '#fff3b8'],
+    'common': dict(ramp=['#2f2a4f', '#4c4a78', '#6b7299', '#8c9dbc', '#b0c6d6', '#dcebea']),
+    'rare': dict(
+        ramp=['#123a4a', '#1a6072', '#20909a', '#38bfae', '#7fe3c4', '#d9fbe9'],
+        accent=['#8a3a4a', '#d9606a', '#ff8f7a', '#ffc2a8'],
+        marks=marks.rare,
+    ),
+    'epic': dict(
+        ramp=['#1c1145', '#2f1d6b', '#4b2c96', '#7343bd', '#a46ade', '#e3b8ff'],
+        accent=['#155a78', '#2fb4d0', '#6ff0f5', '#c8ffff'],
+        marks=marks.epic,
+    ),
+    'legendary': dict(
+        ramp=['#5a2408', '#a2540c', '#dd8d12', '#ffc22e', '#ffe36a', '#fffbe0'],
+        accent=['#8a1f2f', '#c9303c', '#ff5a47', '#ff9a70'],
+        marks=marks.legendary,
+    ),
 }
 
 # Poses, dans le même ordre pour chaque stade.
@@ -28,30 +41,58 @@ ANIMATIONS = {
         {'legs': (0, 2, 2, 0)},
         {'bob': -1},
     ],
+    # Couchée, trompe repliée.
     'sleep': [
-        {'mood': 'dort', 'head_dy': 2.5},
-        {'mood': 'dort', 'head_dy': 2.5, 'bob': 1},
+        {'mood': 'dort', 'lie': 3.5, 'trunk': 'mouth'},
+        {'mood': 'dort', 'lie': 3.5, 'trunk': 'mouth', 'bob': 1},
     ],
     'eat': [
-        {},
+        {'head_dy': 2},
         {'trunk': 'mouth'},
         {'trunk': 'mouth', 'bob': 1, 'mood': 'joie'},
-        {'trunk': 'mouth', 'mood': 'joie'},
+        {'trunk': 'mouth', 'mood': 'joie', 'ear_flap': 1.2},
     ],
     'play': [
-        {'trunk': 'up'},
-        {'trunk': 'up', 'bob': -2, 'legs': (2, 2, 2, 2)},
-        {'trunk': 'up', 'ear_flap': 1.15},
-        {'bob': 1},
+        {'trunk': 'up', 'legs': (0, 0, 0, 4)},
+        {'trunk': 'up', 'bob': -4, 'legs': (3, 3, 3, 3), 'ear_flap': 1.3},
+        {'trunk': 'up', 'mood': 'joie', 'ear_flap': 1.15},
+        {'bob': 1, 'head_dy': 1},
     ],
     'joy': [
-        {'trunk': 'up', 'mood': 'joie'},
-        {'trunk': 'up', 'mood': 'joie', 'bob': -2, 'legs': (2, 2, 2, 2)},
-        {'trunk': 'up', 'mood': 'joie', 'ear_flap': 1.2},
-        {'mood': 'joie'},
+        {'trunk': 'up', 'mood': 'joie', 'legs': (0, 0, 0, 4)},
+        {'trunk': 'up', 'mood': 'joie', 'bob': -4, 'legs': (3, 3, 3, 3), 'ear_flap': 1.35},
+        {'trunk': 'up', 'mood': 'joie', 'legs': (0, 0, 4, 0), 'ear_flap': .8},
+        {'mood': 'joie', 'bob': 1, 'ear_flap': 1.35},
     ],
-    'sulk': [{'mood': 'boude', 'head_dy': 2}, {'mood': 'boude', 'head_dy': 2, 'bob': 1}],
-    'angry': [{'mood': 'fache'}, {'mood': 'fache', 'legs': (0, 0, 0, 2)}],
+    # Tête basse, assise sur ses pattes.
+    'sulk': [
+        {'mood': 'boude', 'head_dy': 4, 'lie': 2, 'ear_flap': .75},
+        {'mood': 'boude', 'head_dy': 4, 'lie': 2, 'ear_flap': .75, 'bob': 1},
+    ],
+    'angry': [
+        {'mood': 'fache', 'trunk': 'up', 'ear_flap': 1.4, 'legs': (0, 0, 0, 4)},
+        {'mood': 'fache', 'ear_flap': 1.4, 'head_dy': 2},
+    ],
+    'bored': [
+        {'mood': 'boude', 'head_dy': 2, 'lie': 2},
+        {'mood': 'boude', 'head_dy': 2, 'lie': 2, 'bob': 1},
+        {'mood': 'baille', 'trunk': 'up', 'lie': 2},
+        {'mood': 'baille', 'trunk': 'up', 'lie': 2, 'bob': -1},
+    ],
+    # Elle agite la trompe en regardant vers l'utilisateur.
+    'request': [
+        {'trunk': 'up'},
+        {'bob': -2, 'legs': (0, 0, 0, 3)},
+        {'trunk': 'up', 'ear_flap': 1.25},
+        {'bob': 1},
+    ],
+    # Soulevée par la souris : elle gigote.
+    'held': [
+        {'mood': 'surpris', 'legs': (4, 0, 0, 4), 'ear_flap': 1.4},
+        {'mood': 'surpris', 'legs': (2, 2, 2, 2), 'trunk': 'up', 'ear_flap': 1.1},
+        {'mood': 'surpris', 'legs': (0, 4, 4, 0), 'ear_flap': .75},
+        {'mood': 'surpris', 'legs': (2, 2, 2, 2), 'trunk': 'up', 'ear_flap': 1.1},
+    ],
 }
 
 # L'échelle de dessin du rig : le bébé et l'enfant gardent leurs proportions.
@@ -95,17 +136,62 @@ def egg(ramp, tilt=0, cracks=0):
     return stroke(img, R[0], selective=True)
 
 
+# Petits symboles affichés autour de la créature, dessinés pixel par pixel.
+ICON_COLORS = {
+    '#': '#211c38', 'r': '#e8344e', 'p': '#ff8fa8', 'y': '#ffd23f',
+    'w': '#ffffff', 'b': '#7aa7e8', 'g': '#4fae5c', 'c': '#8d93ad',
+}
+ICONS = {
+    'heart': [
+        '.##...##.', '#pp#.#rr#', '#pwr#rrr#', '#rrrrrrr#',
+        '.#rrrrr#.', '..#rrr#..', '...#r#...', '....#....',
+    ],
+    'sleep': ['#######', '#bbbbb#', '###bb##', '..#bb#.', '.#bb#..', '#bb####', '#bbbbb#', '#######'],
+    'anger': [
+        '..##.##..', '..#r.r#..', '###r.r###', '#rrr.rrr#', '.........',
+        '#rrr.rrr#', '###r.r###', '..#r.r#..', '..##.##..',
+    ],
+    'spark': ['....#....', '...#y#...', '...#y#...', '.##yyy##.', '#yyywyyy#',
+              '.##yyy##.', '...#y#...', '...#y#...', '....#....'],
+    'cloud': [
+        '.....####.......', '...##cccc##.....', '..#cccccccc###..', '.#ccccccccccccc#.',
+        '#cccccccccccccc#', '#cccccccccccccc#', '.##############.', '................',
+        '...b....b....b..', '..b....b....b...',
+    ],
+    'apple': [
+        '.....#g..', '....#gg..', '.###g###.', '#rrr#rrr#', '#rwrrrrr#',
+        '#rrrrrrr#', '#rrrrrrr#', '.#rrrrr#.', '..##.##..',
+    ],
+    'ball': [
+        '..#####..', '.#wwrrr#.', '#wwwrrrr#', '#wwwrrrr#', '#rrrywww#',
+        '#rrrrwww#', '#rrrrwww#', '.#rrrww#.', '..#####..',
+    ],
+}
+
+
+def icon(rows):
+    width = max(len(r) for r in rows)
+    img = Image.new('RGBA', (width, len(rows)))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != '.':
+                img.putpixel((x, y), H(ICON_COLORS[c]) + (255,))
+    return img
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for variant, ramp in VARIANTS.items():
+    for variant, colors in VARIANTS.items():
         for stage, pose in STAGES.items():
             rows = [
-                [render(N, pose, ramp=ramp, **frame) for frame in frames]
+                [render(N, pose, **colors, **frame) for frame in frames]
                 for frames in ANIMATIONS.values()
             ]
             sheet(rows).save(OUT / f'{stage}-{variant}.png')
+    for name, rows in ICONS.items():
+        icon(rows).save(OUT / f'fx-{name}.png')
     # La variante n'est tirée qu'à l'éclosion : un seul œuf.
-    shell = VARIANTS['common']
+    shell = VARIANTS['common']['ramp']
     sheet([
         [egg(shell), egg(shell, tilt=1), egg(shell), egg(shell, tilt=-1)],
         [egg(shell, 0, 1), egg(shell, 1, 2), egg(shell, -1, 3), egg(shell, 0, 3)],
