@@ -1,4 +1,4 @@
-"""Les neuf autres espèces, avec les mêmes proportions par âge, la même lumière
+"""Les dix autres espèces, avec les mêmes proportions par âge, la même lumière
 et le même visage que l'éléphant (voir rig.py).
 
 Coordonnées sur une grille de 32 : le sol est à 30,4, la créature regarde à droite.
@@ -23,6 +23,7 @@ SPECIES = {
     'axolotl': dict(ramp=['#6b2a4f', '#a8486e', '#d96f8e', '#f399ab', '#fdc0c6', '#ffe6e4'],
                     accent=['#7a1f45', '#b02e5c', '#e04a74', '#ff7d99']),
     'owl': dict(ramp=['#2b1b12', '#4a3020', '#6e4a2e', '#946a42', '#bb9260', '#e3c592'], accent=CREAM),
+    'llama': dict(ramp=['#4a3326', '#8a6a4c', '#bd9c74', '#dcc199', '#f1dfbb', '#fff5de'], accent=PINK),
     'redpanda': dict(ramp=['#2a0f10', '#561d17', '#87301d', '#b44a24', '#d66e34', '#f0a058'], accent=CREAM),
     'octopus': dict(ramp=['#2c1246', '#4e2170', '#733598', '#9a50b9', '#c079d4', '#e7b4ee'], accent=PINK),
     'dragon': dict(ramp=['#0c2f33', '#12514f', '#1c7a68', '#2ea57c', '#58cd90', '#b5f0b4'],
@@ -45,6 +46,12 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
     hx -= .6
     by += bob * .5 + lie
     hy += bob + head_dy + lie
+    if name == 'llama':
+        # Petite tête perchée sur un long cou ; les oreilles restent dans l'image.
+        hr *= .76
+        hx += .8
+        hy = max(hy - 1.4, hr * (.8 + 1.04 * ear_flap) + 1)
+        lw *= .85
     up = trunk == 'up'
     parts = []
     E = lambda g, x, y, rx, ry, r=R, sh=0: parts.append((g, 'e', x, y, rx, ry, r, sh))
@@ -73,13 +80,17 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
                 E('ei', x + lean * u + .25, y - h * u - .2, max(.3, w * (.6 - u * .7)), max(.3, w * (.6 - u * .7)), A)
 
     back, rear = bx - brx, bx + brx
-    four = name in ('cat', 'fox', 'redpanda', 'axolotl', 'dragon', 'frog')
+    four = name in ('cat', 'fox', 'redpanda', 'axolotl', 'dragon', 'frog', 'llama')
     tail_end = -3 if up else 0
 
     # --- Derrière le corps ---
     if four:
         for x, lift in zip((bx - brx * .32, bx + brx * .72), legs[:2]):
             leg('fl', x, by, lw * .9, lift, -1.1)
+    if name == 'llama':
+        # Queue en pompon.
+        for x, y, w in ((back - .3, by - 1.4, 1.9), (back - 1.2, by - .2, 1.6)):
+            E('tail', x, y + tail_end, w, w, R, -.2)
     if name == 'cat':
         chain('tail', ((back + 1, by), (back - 5, by + 1), (back - 2.5, by - 7 + tail_end)), 1.25, 1.05, sh=-.3)
     if name == 'fox':
@@ -115,6 +126,11 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         E('b', bx, by, brx * (1.05 if name == 'duck' else 1), bry)
     if name in ('duck', 'owl', 'frog'):
         E('ei', bx + brx * .3, by + bry * .3, brx * .6, bry * .6, A if name != 'duck' else [R[2], R[3], R[4], R[5]])
+    if name == 'llama':
+        # Toison : des boucles tout autour du dos.
+        for i in range(8):
+            a = math.radians(160 + i * 27)
+            E('b', bx + math.cos(a) * brx * .86, by + math.sin(a) * bry * .84, brx * .24, brx * .24)
     if four:
         for x, lift in zip((bx - brx * .66, bx + brx * .36), legs[2:]):
             leg('b', x, by + 1, lw, lift, -1.4 if name == 'redpanda' else 0)
@@ -138,9 +154,17 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         horn = [H('#8a6a4a'), H('#c9a878'), H('#ecd6a8'), H('#fff0d0')]
         for x in (hx - hr * .35, hx + hr * .3):
             chain('fe', ((x, hy - hr * .7), (x - .6, hy - hr - 2), (x - 2.6, hy - hr - 2.8)), 1.1, .4, horn)
+    if name == 'llama':
+        horn_h = 5.2 * hr / 5
+        ear('fe', hx + hr * .25, hy - hr * .65, 1.5 * hr / 5, horn_h, .9)
     if name == 'frog':
         for x in (hx - hr * .45, hx + hr * .42):
             E('h', x, hy - hr * .72, hr * .42, hr * .42)
+
+    # --- Cou ---
+    if name == 'llama':
+        chain('h', ((bx + brx * .55, by - bry * .1), (hx - hr * .45, (by + hy) / 2),
+                    (hx - hr * .15, hy + hr * .2)), hr * .68, hr * .6, R, .55)
 
     # --- Tête ---
     E('h', hx, hy, hr * (1.08 if name in ('frog', 'axolotl') else 1), hr * (.86 if name in ('frog', 'axolotl') else .94))
@@ -148,6 +172,12 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
     if name == 'cat':
         E('h', hx + hr * .5, hy + hr * .35, hr * .46, hr * .34, R, .7)
         ear('e', hx - hr * .5, hy - hr * .55, 2.4 * hr / 6, 4.4 * hr / 6, -1, inner=True)
+    if name == 'llama':
+        E('h', hx + hr * .7, hy + hr * .32, hr * .62, hr * .46, R, .75)
+        ear('e', hx - hr * .5, hy - hr * .7, 1.6 * hr / 5, 5.2 * hr / 5, -.5, inner=True)
+        # Houppette entre les oreilles.
+        for dx, dy, w in ((-.15, -.9, .36), (.2, -.95, .3), (.02, -1.15, .26)):
+            E('h', hx + hr * dx, hy + hr * dy, hr * w, hr * w, R, .5)
     if name == 'fox':
         cream = [A[1], A[2], A[3], A[3]]
         E('h', hx + hr * .42, hy + hr * .42, hr * .6, hr * .42, cream)
@@ -189,6 +219,13 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         for row, dy in ((0, .36), (1, .52)):
             for q in range(5):
                 spot(hx + hr * .82 + q * .7, hy + hr * dy + row * q * .25, R[1])
+    if name == 'llama':
+        nx, ny = at(hx + hr * 1.16, hy + hr * .14)
+        for a, b in ((0, 0), (1, 0)):
+            put(nx + a, ny + b, R[0])
+        # Lèvre fendue et petit sourire.
+        for a, b in ((0, 2), (0, 3), (-1, 4), (-2, 4), (1, 4)):
+            put(nx + a, ny + b, R[1])
     if name in ('fox', 'redpanda'):
         nx, ny = at(hx + hr * (1.34 if name == 'fox' else .9), hy + hr * (.27 if name == 'fox' else .28))
         for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
