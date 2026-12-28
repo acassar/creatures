@@ -16,9 +16,14 @@ const emit = defineEmits<{ care: [need: Need]; pet: []; rename: [id: number, nic
 // pendant qu'on tape.
 const draft = ref(props.creature.nickname)
 watch(
-  () => [props.creature.id, props.creature.nickname],
-  () => (draft.value = props.creature.nickname),
+  () => props.creature.nickname,
+  (next) => (draft.value = next),
 )
+function commit() {
+  emit('rename', props.creature.id, draft.value)
+  // Le nom est nettoyé : des espaces seuls ne changent rien, le champ doit le montrer.
+  draft.value = props.creature.nickname
+}
 
 const stage = computed(() => stageFor(props.creature.xp))
 const next = computed(() => ORDER[ORDER.indexOf(stage.value) + 1])
@@ -60,7 +65,7 @@ const gauges = computed(() => [
       v-model="draft"
       :maxlength="MAX_NAME"
       :placeholder="stage === 'egg' ? 'Pas encore de nom' : SPECIES[creature.species].name"
-      @change="emit('rename', creature.id, draft)"
+      @change="commit"
     />
   </label>
 

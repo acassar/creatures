@@ -162,6 +162,8 @@ async function onTray(tray: TrayAction) {
 }
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
+  // Un champ en cours de saisie est validé avant de disparaître.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   panel.value = null
   guest.value = null
 }
