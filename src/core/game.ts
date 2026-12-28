@@ -11,6 +11,7 @@ import {
   IDLE_AFTER_SECONDS,
   MAX_CREATURES,
   MAX_FRIENDS,
+  MAX_NAME,
   MAX_SHOWN,
   MEETING_XP,
   REQUEST_BELOW,
@@ -51,6 +52,7 @@ export function newCreature(
   return {
     id,
     species,
+    nickname: '',
     variant: drawVariant(random()),
     xp: 0,
     gauges: { hunger: 100, play: 100 },
@@ -236,8 +238,16 @@ export function walk(state: GameState, steps: number, today: string, random?: ()
   return earnEggs(next, gained, random)
 }
 
+/** Le pseudo du joueur, montré aux amis. */
 export function setName(state: GameState, name: string): GameState {
-  return { ...state, name: name.trim().slice(0, 20) }
+  return { ...state, name: cleanName(name) }
+}
+
+export const cleanName = (name: string) => name.trim().slice(0, MAX_NAME).trim()
+
+/** Nomme une créature ; un nom vide lui rend celui de son espèce. */
+export function rename(state: GameState, id: number, nickname: string): GameState {
+  return update(state, id, (c) => ({ ...c, nickname: cleanName(nickname) }))
 }
 
 export function setFriend(state: GameState, code: string, friend: boolean): GameState {

@@ -64,7 +64,7 @@ function force(m: Mood) {
   <p v-if="following">Un autre appareil mène : triche depuis celui-là.</p>
   <template v-else>
     <p v-if="creature" class="note">
-      Cible : {{ SPECIES[creature.species].name }} n° {{ creature.id }} (clique sur une autre pour
+      Cible : {{ creature.nickname || SPECIES[creature.species].name }} n° {{ creature.id }} (clique sur une autre pour
       changer).
     </p>
     <div class="row">

@@ -35,6 +35,8 @@ export interface Activity {
 export interface Creature {
   id: number
   species: Species
+  /** Nom donné par le joueur ; vide, elle porte celui de son espèce. */
+  nickname: string
   /** Tirée avec l'œuf, visible à l'éclosion. */
   variant: Variant
   /** XP propre, jamais diminuée par le jeu. */
