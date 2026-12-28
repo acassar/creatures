@@ -29,6 +29,14 @@ describe('sauvegarde', () => {
     const save = { state: setStage(newGame(today), 'child'), settings: DEFAULT_SETTINGS }
     expect(parseSave(JSON.stringify(save), today)).toEqual(save)
   })
+  it('remplace les compteurs abîmés au lieu de les propager', () => {
+    const save = parseSave(
+      '{"state":{"version":1,"xp":90,"day":{"activityXp":"abc"},"aptitudes":{"code":null}}}',
+      today,
+    )
+    expect(save?.state.day).toEqual({ date: today, activityXp: 0, careBonuses: 0 })
+    expect(save?.state.aptitudes.code).toBe(0)
+  })
   it('refuse un fichier abîmé', () => {
     expect(parseSave('{oups', today)).toBeNull()
     expect(parseSave('{}', today)).toBeNull()

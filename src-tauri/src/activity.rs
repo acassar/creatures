@@ -99,7 +99,9 @@ const GAME_DIRS: &[&str] = &[
 const LAUNCHERS: &[&str] = &[
     "epicgameslauncher",
     "epicwebhelper",
+    "riot client",
     "riotclientservices",
+    "riotclientcrashhandler",
     "riotclientux",
     "leagueclientux",
 ];
@@ -315,6 +317,14 @@ mod tests {
         assert_eq!(of(r"C:\Jeux\monjeu.exe"), Category::Game);
         assert_eq!(
             of(r"C:\Program Files\Mozilla Firefox\firefox.exe"),
+            Category::Other
+        );
+    }
+
+    #[test]
+    fn le_client_riot_n_est_pas_un_jeu() {
+        assert_eq!(
+            of(r"C:\Riot Games\Riot Client\Riot Client.exe"),
             Category::Other
         );
     }

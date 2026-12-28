@@ -19,7 +19,7 @@ export interface Region {
   h: number
 }
 
-export type TrayAction = 'settings' | 'cheats' | 'pause'
+export type TrayAction = 'settings' | 'cheats' | 'pause' | 'quit'
 
 export interface Bridge {
   version(): Promise<string>
@@ -28,6 +28,7 @@ export interface Bridge {
   save(json: string): Promise<void>
   /** Met de côté une sauvegarde illisible avant qu'elle soit écrasée. */
   backup(): Promise<void>
+  quit(): Promise<void>
   /** Zones cliquables (pixels CSS) ; ailleurs, les clics traversent la fenêtre. */
   setHitRegions(regions: Region[]): Promise<void>
   onTray(handler: (action: TrayAction) => void): Promise<unknown>
@@ -44,6 +45,7 @@ const tauri: Bridge = {
   load: () => invoke('load_save'),
   save: (json) => invoke('write_save', { json }),
   backup: () => invoke('backup_save'),
+  quit: () => invoke('quit'),
   setHitRegions: (regions) => invoke('set_hit_regions', { regions }),
   onTray: (handler) => listen<TrayAction>('tray', (e) => handler(e.payload)),
   onTick: (handler) => listen('tick', () => handler()),
@@ -56,6 +58,7 @@ const browser: Bridge = {
   load: async () => localStorage.getItem(KEY),
   save: async (json) => localStorage.setItem(KEY, json),
   backup: async () => {},
+  quit: async () => {},
   setHitRegions: async () => {},
   onTray: async () => {},
   onTick: async (handler) => {

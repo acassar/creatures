@@ -22,14 +22,15 @@ export function useGame() {
   })
   let last = performance.now()
   let stopTicking: (() => void) | undefined
-  /** Faux si la sauvegarde n'a pas pu être lue : on ne l'écrase pas. */
-  let canSave = true
+  /** La sauvegarde n'a pas pu être lue : ni partie, ni écriture. */
+  const loadFailed = ref(false)
   let busy = false
   let sinceSave = 0
 
   function persist() {
     sinceSave = 0
-    if (!canSave) return Promise.resolve()
+    // Avant la fin du chargement, écrire effacerait la partie enregistrée.
+    if (!ready.value) return Promise.resolve()
     return bridge.save(JSON.stringify({ state: state.value, settings: settings.value }))
   }
 
@@ -76,20 +77,28 @@ export function useGame() {
 
   onMounted(async () => {
     cheats.value.enabled = cheatsEnabled(await bridge.version())
-    try {
-      const json = await bridge.load()
-      if (json !== null) {
-        const save = parseSave(json, today())
-        if (save) {
-          state.value = save.state
-          settings.value = save.settings
-        } else {
-          await bridge.backup()
+    // Un antivirus ou une sauvegarde peut verrouiller le fichier un instant.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const json = await bridge.load()
+        if (json !== null) {
+          const save = parseSave(json, today())
+          if (save) {
+            state.value = save.state
+            settings.value = save.settings
+          } else {
+            await bridge.backup()
+          }
         }
+        break
+      } catch (error) {
+        console.error('Sauvegarde illisible', error)
+        if (attempt === 5) {
+          loadFailed.value = true
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1000))
       }
-    } catch (error) {
-      canSave = false
-      console.error('Sauvegarde illisible', error)
     }
     ready.value = true
     last = performance.now()
@@ -103,6 +112,8 @@ export function useGame() {
     cheats,
     fullscreen,
     ready,
+    loadFailed,
+    persist,
     apply,
     updateSettings,
     care: (need: Need) => apply((s) => care(s, need, today())),

@@ -43,6 +43,8 @@ const SIMULATIONS: [Simulation, string][] = [
 function force(m: Mood) {
   // « Dort » ne tient que si l'absence est simulée.
   cheats.value.simulation = m === 'sleep' ? 'away' : 'real'
+  // La fête se décompte en temps de jeu : en accéléré elle serait invisible.
+  if (m === 'celebrate') cheats.value.timeScale = 1
   apply((s: GameState) => forceMood(s, m))
 }
 </script>

@@ -77,6 +77,10 @@ body,
 .row > span {
   width: 62px;
 }
+.panel.error {
+  right: 8px;
+  bottom: 8px;
+}
 .close {
   position: absolute;
   top: 6px;

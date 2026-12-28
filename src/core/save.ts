@@ -21,15 +21,23 @@ export function parseSave(json: string, today: string): Save | null {
   }
   const s = raw?.state
   if (!s || s.version !== 1 || typeof s.xp !== 'number') return null
-  const base = newGame(today)
   const state: GameState = {
-    ...base,
+    ...newGame(today),
     xp: num(s.xp, 0),
     variant: ['common', 'rare', 'epic', 'legendary'].includes(s.variant) ? s.variant : null,
     gauges: { hunger: num(s.gauges?.hunger, 100), play: num(s.gauges?.play, 100) },
     ignoredSeconds: num(s.ignoredSeconds, 0),
-    aptitudes: { ...base.aptitudes, ...s.aptitudes },
-    day: { ...base.day, ...s.day },
+    aptitudes: {
+      code: num(s.aptitudes?.code, 0),
+      game: num(s.aptitudes?.game, 0),
+      creative: num(s.aptitudes?.creative, 0),
+      music: num(s.aptitudes?.music, 0),
+    },
+    day: {
+      date: typeof s.day?.date === 'string' ? s.day.date : today,
+      activityXp: num(s.day?.activityXp, 0),
+      careBonuses: num(s.day?.careBonuses, 0),
+    },
     // Au lancement on repart éveillé : pas de fête à chaque démarrage.
     away: false,
     celebrateSeconds: 0,

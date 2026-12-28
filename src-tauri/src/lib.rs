@@ -29,6 +29,11 @@ fn set_hit_regions(state: State<'_, HitRegions>, regions: Vec<Region>) {
     }
 }
 
+#[tauri::command]
+fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
 /// Pose la fenêtre au bas de l'écran principal, au-dessus de la barre des tâches.
 fn dock(window: &WebviewWindow) -> tauri::Result<()> {
     let Some(monitor) = window.primary_monitor()? else {
@@ -42,17 +47,45 @@ fn dock(window: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Ce qui oblige à recaler la bande : zone de travail et mise à l'échelle.
+fn screen_layout(window: &WebviewWindow) -> Option<(i32, i32, u32, u32, u64)> {
+    let monitor = window.primary_monitor().ok()??;
+    let area = monitor.work_area();
+    Some((
+        area.position.x,
+        area.position.y,
+        area.size.width,
+        area.size.height,
+        monitor.scale_factor().to_bits(),
+    ))
+}
+
 /// Les clics traversent la fenêtre, sauf au-dessus des zones annoncées.
 /// Donne aussi le battement du jeu.
 fn watch_window(app: AppHandle) {
     thread::spawn(move || {
         let mut ignoring = None;
+        // La fenêtre vient d'être posée par `setup`.
+        let mut layout = app
+            .get_webview_window("main")
+            .and_then(|w| screen_layout(&w));
         let mut last_tick = Instant::now();
         loop {
             thread::sleep(Duration::from_millis(40));
             if last_tick.elapsed() >= Duration::from_secs(1) {
                 last_tick = Instant::now();
                 let _ = app.emit("tick", ());
+                // Résolution, écran principal ou barre des tâches modifiés.
+                let current = app
+                    .get_webview_window("main")
+                    .and_then(|w| screen_layout(&w));
+                if current.is_some() && current != layout {
+                    if let Some(window) = app.get_webview_window("main") {
+                        if dock(&window).is_ok() {
+                            layout = current;
+                        }
+                    }
+                }
             }
             let Some(window) = app.get_webview_window("main") else {
                 break;
@@ -85,7 +118,7 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
     let menu = Menu::new(handle)?;
     menu.append(&item("settings", "Réglages")?)?;
     // Le mode triche disparaît avec la version 1.0.
-    if env!("CARGO_PKG_VERSION").starts_with("0.") {
+    if app.package_info().version.major == 0 {
         menu.append(&item("cheats", "Mode triche")?)?;
     }
     menu.append(&item("pause", "Pause / reprise de la détection")?)?;
@@ -95,7 +128,15 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
         .menu(&menu)
         .tooltip("Créature")
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "quit" => app.exit(0),
+            "quit" => {
+                // L'interface sauvegarde puis ferme ; sans réponse, on ferme quand même.
+                let _ = app.emit("tray", "quit");
+                let app = app.clone();
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_secs(2));
+                    app.exit(0);
+                });
+            }
             id => {
                 let _ = app.emit("tray", id);
             }
@@ -117,7 +158,8 @@ pub fn run() {
             storage::load_save,
             storage::write_save,
             storage::backup_save,
-            set_hit_regions
+            set_hit_regions,
+            quit
         ])
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {

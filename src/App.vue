@@ -13,7 +13,7 @@ import { useGame } from './useGame'
 type Panel = 'status' | 'settings' | 'cheats'
 
 const game = useGame()
-const { state, settings, fullscreen, ready, cheats } = game
+const { state, settings, fullscreen, ready, loadFailed, cheats } = game
 
 // `?panel=cheats` ouvre un panneau directement pendant le développement.
 const panel = ref<Panel | null>(new URLSearchParams(location.search).get('panel') as Panel | null)
@@ -35,8 +35,15 @@ function onCare(need: Need) {
   game.care(need)
   play(need === 'hunger' ? 'eat' : 'play', 4000)
 }
-function onTray(tray: TrayAction) {
-  if (tray === 'pause') game.updateSettings({ paused: !settings.value.paused })
+async function onTray(tray: TrayAction) {
+  if (tray === 'quit') {
+    try {
+      await game.persist()
+    } finally {
+      await bridge.quit()
+    }
+  } else if (!ready.value) return
+  else if (tray === 'pause') game.updateSettings({ paused: !settings.value.paused })
   else if (tray === 'settings' || cheats.value.enabled) panel.value = tray
 }
 function select() {
@@ -76,6 +83,10 @@ onUnmounted(() => window.clearInterval(regionTimer))
 </script>
 
 <template>
+  <div v-if="loadFailed" class="panel hit error">
+    Impossible de lire la sauvegarde. Rien n'a été modifié : quitte depuis l'icône près de
+    l'horloge, puis relance.
+  </div>
   <!-- v-show : la créature garde sa place pendant le plein écran. -->
   <main v-if="ready" v-show="!fullscreen">
     <Creature
