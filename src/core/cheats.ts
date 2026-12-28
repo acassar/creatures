@@ -1,51 +1,79 @@
-import { newGame } from './game'
-import { ANGRY_AFTER, BORED_AFTER, STAGE_XP, SULK_AFTER, drawVariant, stageFor } from './rules'
-import type { Activity, GameState, Mood, Need, Stage, Variant } from './types'
+import { newGame, update } from './game'
+import { ANGRY_AFTER, APTITUDE_MINUTES, BORED_AFTER, STAGE_XP, SULK_AFTER } from './rules'
+import type {
+  Activity,
+  Aptitude,
+  Creature,
+  GameState,
+  Mood,
+  Need,
+  Species,
+  Stage,
+  Variant,
+} from './types'
 
 /** Le mode triche disparaît avec la version 1.0, la première stable. */
 export function cheatsEnabled(version: string): boolean {
   return version.startsWith('0.')
 }
 
-export function withXp(state: GameState, xp: number, random: () => number = Math.random): GameState {
-  const next = { ...state, xp: Math.max(0, xp) }
-  if (stageFor(next.xp) === 'egg') return { ...next, variant: null, ignoredSeconds: 0 }
-  return next.variant ? next : { ...next, variant: drawVariant(random()) }
-}
+// Chaque triche vise une créature : celle que le panneau a choisie.
+const on = (change: (c: Creature) => Creature) => (state: GameState, id: number) =>
+  update(state, id, change)
 
-export const addXp = (s: GameState, amount: number) => withXp(s, s.xp + amount)
-export const setStage = (s: GameState, stage: Stage) => withXp(s, STAGE_XP[stage])
-export const setVariant = (s: GameState, variant: Variant): GameState => ({ ...s, variant })
-export const setGauge = (s: GameState, need: Need, value: number): GameState => ({
-  ...s,
-  gauges: { ...s.gauges, [need]: value },
+const withXp = (c: Creature, xp: number): Creature => ({
+  ...c,
+  xp: Math.max(0, xp),
+  ignoredSeconds: 0,
 })
+
+export const addXp = (s: GameState, id: number, amount: number) =>
+  on((c) => withXp(c, c.xp + amount))(s, id)
+export const setStage = (s: GameState, id: number, stage: Stage) =>
+  on((c) => withXp(c, STAGE_XP[stage]))(s, id)
+export const setVariant = (s: GameState, id: number, variant: Variant) =>
+  on((c) => ({ ...c, variant }))(s, id)
+export const setSpecies = (s: GameState, id: number, species: Species) =>
+  on((c) => ({ ...c, species }))(s, id)
+export const setGauge = (s: GameState, id: number, need: Need, value: number) =>
+  on((c) => ({ ...c, gauges: { ...c.gauges, [need]: value } }))(s, id)
+export const toggleAptitude = (s: GameState, id: number, aptitude: Aptitude) =>
+  on((c) => ({
+    ...c,
+    aptitudes: {
+      ...c.aptitudes,
+      [aptitude]: c.aptitudes[aptitude] >= APTITUDE_MINUTES ? 0 : 100 * APTITUDE_MINUTES,
+    },
+  }))(s, id)
 export const resetDay = (s: GameState): GameState => ({
   ...s,
-  day: { ...s.day, activityXp: 0, careBonuses: 0 },
+  day: { ...s.day, activityXp: 0, careBonuses: 0, successes: 0 },
 })
 export const restart = (today: string): GameState => newGame(today)
 
 /** Place l'état de façon à obtenir durablement l'humeur voulue. */
-export function forceMood(state: GameState, target: Mood): GameState {
-  const base = { ...state, away: false, celebrateSeconds: 0, ignoredSeconds: 0 }
-  const hungry = { ...base, gauges: { ...base.gauges, hunger: 0 } }
-  switch (target) {
-    case 'happy':
-      return { ...base, gauges: { hunger: 100, play: 100 } }
-    case 'request':
-      return hungry
-    case 'bored':
-      return { ...hungry, ignoredSeconds: BORED_AFTER }
-    case 'sulk':
-      return { ...hungry, ignoredSeconds: SULK_AFTER }
-    case 'angry':
-      return { ...hungry, ignoredSeconds: ANGRY_AFTER }
-    case 'sleep':
-      return { ...base, away: true }
-    case 'celebrate':
-      return { ...base, celebrateSeconds: 30 }
-  }
+export function forceMood(state: GameState, id: number, target: Mood): GameState {
+  const next = update({ ...state, away: target === 'sleep' }, id, (c) => {
+    const base = { ...c, celebrateSeconds: 0, ignoredSeconds: 0 }
+    const hungry = { ...base, gauges: { ...base.gauges, hunger: 0 } }
+    switch (target) {
+      case 'happy':
+        return { ...base, gauges: { hunger: 100, play: 100 } }
+      case 'request':
+        return hungry
+      case 'bored':
+        return { ...hungry, ignoredSeconds: BORED_AFTER }
+      case 'sulk':
+        return { ...hungry, ignoredSeconds: SULK_AFTER }
+      case 'angry':
+        return { ...hungry, ignoredSeconds: ANGRY_AFTER }
+      case 'sleep':
+        return base
+      case 'celebrate':
+        return { ...base, celebrateSeconds: 30 }
+    }
+  })
+  return next
 }
 
 export type Simulation = 'real' | 'code' | 'game' | 'creative' | 'music' | 'away'

@@ -2,7 +2,7 @@
 
 Compagnon virtuel en pixel art qui vit sur le bureau Windows. Il sort d'un œuf,
 grandit avec ton activité, réclame un peu d'attention et ne part jamais.
-[Conception de la V1](https://claude.ai/artifact/3jcb7QRirdLRkThf8sJJjc).
+[Conception](https://claude.ai/artifact/3jcb7QRirdLRkThf8sJJjc).
 
 ## Installer
 
@@ -13,15 +13,28 @@ pas signée : Windows affiche un avertissement au premier lancement
 
 ## Utiliser
 
-- Un clic sur la créature ouvre son panneau ; on peut la faire glisser.
+- Au premier lancement, choisis ton premier œuf parmi les espèces communes. Les
+  suivants arrivent avec ton activité, environ un toutes les deux semaines.
+- Un clic sur une créature ouvre son panneau (soins, collection, réglages) ; on
+  peut la faire glisser. Trois au plus sont affichées, les autres se reposent.
+- Les créatures passent par cinq âges et portent les accessoires de ce qu'elles
+  ont vécu avec toi : lunettes (code), casque (jeu), béret (création), notes
+  (musique).
 - L'icône près de l'horloge donne les réglages, la pause et le **mode triche**
   (présent jusqu'à la version 1.0).
+
+## Synchro
+
+Pour partager les créatures entre appareils, installe le [serveur](server/README.md),
+puis dans **Réglages** donne son adresse, crée un code et reprends le même code sur
+chaque appareil.
 
 ## Vie privée
 
 Le programme au premier plan est classé (code, jeu, création, autre) puis oublié.
-Seuls l'état de la créature, les réglages et des totaux par aptitude sont écrits,
-dans un fichier local. Rien n'est envoyé.
+La sauvegarde (créatures, réglages, totaux par aptitude) est un fichier local.
+Sans synchro, rien n'est envoyé ; avec elle, ton serveur reçoit l'état des
+créatures et la catégorie d'activité, jamais un nom de programme.
 
 ## Développer
 

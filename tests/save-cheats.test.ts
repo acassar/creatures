@@ -1,41 +1,48 @@
 import { describe, expect, it } from 'vitest'
 import { cheatsEnabled, forceMood, setStage } from '../src/core/cheats'
-import { mood, newGame } from '../src/core/game'
+import { chooseStarter, mood, newGame } from '../src/core/game'
 import { DEFAULT_SETTINGS, parseSave } from '../src/core/save'
 import type { Mood } from '../src/core/types'
 
 const today = '2026-12-28'
+const started = () => chooseStarter(newGame(today), 'elephant', () => 0)
 
 describe('mode triche', () => {
   it('disparaît à la version 1.0', () => {
     expect(cheatsEnabled('0.3.0')).toBe(true)
     expect(cheatsEnabled('1.0.0')).toBe(false)
   })
-  it('change de stade dans les deux sens', () => {
-    const child = setStage(newGame(today), 'child')
-    expect(child.variant).not.toBeNull()
-    expect(setStage(child, 'egg').variant).toBeNull()
-  })
   it.each<Mood>(['happy', 'request', 'bored', 'sulk', 'angry', 'sleep', 'celebrate'])(
     'force l’humeur %s',
     (target) => {
-      expect(mood(forceMood(setStage(newGame(today), 'baby'), target))).toBe(target)
+      const s = forceMood(setStage(started(), 1, 'baby'), 1, target)
+      expect(mood(s.creatures[0]!, s.away)).toBe(target)
     },
   )
 })
 
 describe('sauvegarde', () => {
   it('relit ce qui a été écrit', () => {
-    const save = { state: setStage(newGame(today), 'child'), settings: DEFAULT_SETTINGS }
+    const save = { state: setStage(started(), 1, 'adult'), settings: DEFAULT_SETTINGS }
     expect(parseSave(JSON.stringify(save), today)).toEqual(save)
+  })
+  it("reprend l'éléphant de la V1", () => {
+    const save = parseSave(
+      '{"state":{"version":1,"xp":900,"variant":"epic","gauges":{"hunger":40,"play":50},"aptitudes":{"code":500}}}',
+      today,
+    )
+    expect(save?.state.playerXp).toBe(900)
+    expect(save?.state.creatures).toMatchObject([
+      { species: 'elephant', variant: 'epic', xp: 900, shown: true, aptitudes: { code: 500 } },
+    ])
   })
   it('remplace les compteurs abîmés au lieu de les propager', () => {
     const save = parseSave(
-      '{"state":{"version":1,"xp":90,"day":{"activityXp":"abc"},"aptitudes":{"code":null}}}',
+      '{"state":{"version":2,"creatures":[{"species":"licorne","aptitudes":{"code":null}}],"day":{"activityXp":"abc"}}}',
       today,
     )
-    expect(save?.state.day).toEqual({ date: today, activityXp: 0, careBonuses: 0 })
-    expect(save?.state.aptitudes.code).toBe(0)
+    expect(save?.state.day).toEqual({ date: today, activityXp: 0, careBonuses: 0, successes: 0 })
+    expect(save?.state.creatures[0]).toMatchObject({ species: 'elephant', aptitudes: { code: 0 } })
   })
   it('refuse un fichier abîmé', () => {
     expect(parseSave('{oups', today)).toBeNull()

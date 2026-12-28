@@ -1,5 +1,17 @@
-export type Stage = 'egg' | 'baby' | 'child'
+export type Stage = 'egg' | 'baby' | 'child' | 'teen' | 'adult' | 'senior'
 export type Variant = 'common' | 'rare' | 'epic' | 'legendary'
+export type Rarity = Variant
+export type Species =
+  | 'elephant'
+  | 'cat'
+  | 'frog'
+  | 'duck'
+  | 'fox'
+  | 'axolotl'
+  | 'owl'
+  | 'redpanda'
+  | 'octopus'
+  | 'dragon'
 export type Category = 'code' | 'game' | 'creative' | 'other'
 export type Aptitude = 'code' | 'game' | 'creative' | 'music'
 export type Need = 'hunger' | 'play'
@@ -20,22 +32,32 @@ export interface Activity {
   music: boolean
 }
 
-export interface GameState {
-  version: 1
-  /** XP totale, jamais diminuée par le jeu. */
+export interface Creature {
+  id: number
+  species: Species
+  /** Tirée avec l'œuf, visible à l'éclosion. */
+  variant: Variant
+  /** XP propre, jamais diminuée par le jeu. */
   xp: number
-  /** Variante de couleurs, tirée à l'éclosion. */
-  variant: Variant | null
   /** Jauges de 0 (vide) à 100 (satisfaite). */
   gauges: Record<Need, number>
   /** Secondes actives depuis qu'une demande est ignorée. */
   ignoredSeconds: number
-  /** Minutes actives cumulées par aptitude (affichées à partir de la V3). */
+  /** Minutes actives vécues par aptitude : elles font l'apparence. */
   aptitudes: Record<Aptitude, number>
-  /** Compteurs remis à zéro chaque jour. */
-  day: { date: string; activityXp: number; careBonuses: number }
-  away: boolean
   celebrateSeconds: number
+  /** Affichée : elle vit et grandit. Sinon elle se repose, figée. */
+  shown: boolean
+}
+
+export interface GameState {
+  version: 2
+  creatures: Creature[]
+  /** XP d'activité du joueur, qui fait arriver les œufs. */
+  playerXp: number
+  /** Compteurs remis à zéro chaque jour. */
+  day: { date: string; activityXp: number; careBonuses: number; successes: number }
+  away: boolean
 }
 
 export interface Settings {
@@ -43,4 +65,6 @@ export interface Settings {
   /** Noms d'exécutables à compter comme des jeux. */
   games: string[]
   paused: boolean
+  /** Serveur et code de synchro ; vides tant qu'elle n'est pas configurée. */
+  sync: { url: string; key: string }
 }

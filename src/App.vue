@@ -1,44 +1,58 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { stageFor } from './core/rules'
-import type { Need } from './core/types'
+import type { Creature as CreatureState, Need } from './core/types'
 import CheatPanel from './ui/CheatPanel.vue'
+import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
+import StarterPanel from './ui/StarterPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
 import type { AnimationName } from './ui/sprites'
 import { useGame } from './useGame'
 
-type Panel = 'status' | 'settings' | 'cheats'
+type Panel = 'status' | 'collection' | 'settings' | 'cheats'
 
 const game = useGame()
-const { state, settings, fullscreen, ready, loadFailed, cheats } = game
+const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus } = game
 
 // `?panel=cheats` ouvre un panneau directement pendant le développement.
 const panel = ref<Panel | null>(new URLSearchParams(location.search).get('panel') as Panel | null)
-const action = ref<AnimationName | null>(null)
-const creatureX = ref(0)
+const selected = ref(0)
 const dragging = ref(false)
-let actionTimer: number | undefined
-const turn = ref(0)
+/** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
+const actions = reactive<Record<number, { name: AnimationName | null; turn: number }>>({})
+const positions = reactive<Record<number, number>>({})
+const timers = new Map<number, number>()
+const STARTS = [0.75, 0.55, 0.35]
+
+const shown = computed(() => state.value.creatures.filter((c) => c.shown))
+/** Celle dont on a ouvert le panneau, ou la première affichée. */
+const current = computed<CreatureState | undefined>(
+  () => shown.value.find((c) => c.id === selected.value) ?? shown.value[0],
+)
 
 // À côté de la créature, pour ne pas cacher ses réactions.
 const panelLeft = computed(() => {
-  const before = creatureX.value - 372
-  const side = before >= 8 ? before : creatureX.value + 176
+  const x = positions[current.value?.id ?? 0] ?? window.innerWidth * 0.75
+  const before = x - 372
+  const side = before >= 8 ? before : x + 176
   return Math.max(8, Math.min(side, window.innerWidth - 348))
 })
 
-function play(name: AnimationName, ms: number) {
-  action.value = name
-  turn.value++
-  window.clearTimeout(actionTimer)
-  actionTimer = window.setTimeout(() => (action.value = null), ms)
+function play(id: number, name: AnimationName, ms: number) {
+  actions[id] = { name, turn: (actions[id]?.turn ?? 0) + 1 }
+  window.clearTimeout(timers.get(id))
+  timers.set(
+    id,
+    window.setTimeout(() => (actions[id]!.name = null), ms),
+  )
 }
 function onCare(need: Need) {
-  game.care(need)
-  play(need === 'hunger' ? 'eat' : 'play', 4000)
+  const id = current.value!.id
+  game.care(id, need)
+  play(id, need === 'hunger' ? 'eat' : 'play', 4000)
 }
 async function onTray(tray: TrayAction) {
   if (tray === 'quit') {
@@ -51,11 +65,13 @@ async function onTray(tray: TrayAction) {
   else if (tray === 'pause') game.updateSettings({ paused: !settings.value.paused })
   else if (tray === 'settings' || cheats.value.enabled) panel.value = tray
 }
-function select() {
-  if (panel.value) panel.value = null
+function select(c: CreatureState) {
+  if (panel.value === 'status' && current.value?.id === c.id) panel.value = null
   else {
-    panel.value = 'status'
-    if (stageFor(state.value.xp) !== 'egg') play('joy', 900)
+    selected.value = c.id
+    // Le panneau de triche reste ouvert : il suit la créature choisie.
+    if (panel.value !== 'cheats') panel.value = 'status'
+    if (stageFor(c.xp) !== 'egg') play(c.id, 'joy', 900)
   }
 }
 
@@ -92,32 +108,54 @@ onUnmounted(() => window.clearInterval(regionTimer))
     Impossible de lire la sauvegarde. Rien n'a été modifié : quitte depuis l'icône près de
     l'horloge, puis relance.
   </div>
-  <!-- v-show : la créature garde sa place pendant le plein écran. -->
+  <!-- v-show : les créatures gardent leur place pendant le plein écran. -->
   <main v-if="ready" v-show="!fullscreen">
     <Creature
-      :state="state"
-      :action="action"
-      :turn="turn"
+      v-for="(c, i) in shown"
+      :key="c.id"
+      :creature="c"
+      :away="state.away"
+      :start="STARTS[i]!"
+      :action="actions[c.id]?.name ?? null"
+      :turn="actions[c.id]?.turn ?? 0"
       :paused="settings.paused"
-      @select="select"
-      @move="creatureX = $event"
+      @select="select(c)"
+      @move="positions[c.id] = $event"
       @drag="onDrag"
     />
-    <section v-if="panel && !fullscreen" class="panel hit" :style="{ left: `${panelLeft}px` }">
+    <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter">
+      <StarterPanel @choose="game.choose" @join="panel = 'settings'" />
+    </section>
+    <section v-else-if="panel && !fullscreen" class="panel hit" :style="{ left: `${panelLeft}px` }">
       <button class="close" aria-label="Fermer" @click="panel = null">×</button>
-      <StatusPanel
-        v-if="panel === 'status'"
-        :state="state"
-        :paused="settings.paused"
-        @care="onCare"
-        @pet="play('joy', 2000)"
-      />
+      <nav class="row">
+        <button :aria-pressed="panel === 'status'" @click="panel = 'status'">Compagnon</button>
+        <button :aria-pressed="panel === 'collection'" @click="panel = 'collection'">
+          Collection
+        </button>
+        <button :aria-pressed="panel === 'settings'" @click="panel = 'settings'">Réglages</button>
+      </nav>
+      <template v-if="panel === 'status' && current">
+        <StatusPanel
+          :creature="current"
+          :away="state.away"
+          :paused="settings.paused"
+          @care="onCare"
+          @pet="play(current.id, 'joy', 2000)"
+        />
+      </template>
+      <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />
       <SettingsPanel
         v-else-if="panel === 'settings'"
         :settings="settings"
+        :sync-status="syncStatus"
         @update="game.updateSettings"
       />
-      <CheatPanel v-else-if="cheats.enabled" :game="game" />
+      <CheatPanel
+        v-else-if="panel === 'cheats' && cheats.enabled"
+        :game="game"
+        :target="current?.id ?? 0"
+      />
     </section>
   </main>
 </template>

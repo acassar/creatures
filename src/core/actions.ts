@@ -1,0 +1,68 @@
+/** Les gestes du joueur, sous une forme qu'un appareil peut transmettre au meneur. */
+import { care, chooseStarter, setShown, success } from './game'
+import { parseSave } from './save'
+import { SPECIES } from './species'
+import type { Activity, GameState, Need, Species } from './types'
+
+export type Action =
+  | { kind: 'care'; id: number; need: Need }
+  | { kind: 'starter'; species: Species }
+  | { kind: 'shown'; id: number; shown: boolean }
+  | { kind: 'success' }
+
+export function applyAction(state: GameState, action: Action, today: string): GameState {
+  switch (action.kind) {
+    case 'care':
+      return care(state, action.id, action.need, today)
+    case 'starter':
+      return chooseStarter(state, action.species)
+    case 'shown':
+      return setShown(state, action.id, action.shown)
+    case 'success':
+      return success(state, today)
+  }
+}
+
+/** Lit un geste reçu d'un autre appareil ; `null` s'il n'a pas la bonne forme. */
+export function parseAction(raw: any): Action | null {
+  const id = typeof raw?.id === 'number' ? raw.id : null
+  switch (raw?.kind) {
+    case 'care':
+      return id !== null && (raw.need === 'hunger' || raw.need === 'play')
+        ? { kind: 'care', id, need: raw.need }
+        : null
+    case 'starter':
+      return Object.hasOwn(SPECIES, raw.species) ? { kind: 'starter', species: raw.species } : null
+    case 'shown':
+      return id !== null && typeof raw.shown === 'boolean'
+        ? { kind: 'shown', id, shown: raw.shown }
+        : null
+    case 'success':
+      return { kind: 'success' }
+    default:
+      return null
+  }
+}
+
+export function parseActivity(raw: any): Activity | null {
+  if (typeof raw?.idleSeconds !== 'number') return null
+  if (!['code', 'game', 'creative', 'other'].includes(raw.category)) return null
+  return { idleSeconds: raw.idleSeconds, category: raw.category, music: raw.music === true }
+}
+
+/** La partie échangée entre appareils ; les réglages restent sur chacun. */
+export const packState = (state: GameState) => JSON.stringify({ state })
+export function unpackState(data: string, today: string): GameState | null {
+  const state = parseSave(data, today)?.state
+  if (!state) return null
+  // La lecture d'une sauvegarde réveille tout le monde ; en direct, on suit le meneur.
+  const raw = JSON.parse(data).state
+  return {
+    ...state,
+    away: raw.away === true,
+    creatures: state.creatures.map((c, i) => ({
+      ...c,
+      celebrateSeconds: Number(raw.creatures?.[i]?.celebrateSeconds) || 0,
+    })),
+  }
+}

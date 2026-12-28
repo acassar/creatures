@@ -13,37 +13,9 @@ STAGES=dict(
  adulte=dict(b=(12,18.6,8.6,7),h=(20.2,11.4,6.6),e=(5.4,6.6),t=(9.6,2.1),l=(7,2.3),k=2.4),
  senior=dict(b=(12,19.2,8.8,6.8),h=(20.2,12.6,6.6),e=(5.6,7.2),t=(10,2.1),l=(6.4,2.3),k=4),
 )
-def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=None,legs=(0,0,0,0),trunk='down',head_dy=0,ear_flap=1.0,lie=0,accent=None,marks=None):
-    k=N/32; S=STAGES[stage]; R=[H(c) for c in ramp]; P=[H(c) for c in (accent or PINK)]
-    bx,by,brx,bry=S['b']; hx,hy,hr=S['h']; erx,ery=S['e']; tl,tw=S['t']; lh,lw=S['l']
-    by+=bob*.5+lie; hy+=bob+head_dy+lie; erx*=ear_flap
-    G=30.4; parts=[]
-    E=lambda g,x,y,rx,ry,r,sh=0:parts.append((g,'e',x,y,rx,ry,r,sh))
-    # far legs
-    for x,up in zip((bx-brx*.32,bx+brx*.72),legs[:2]): parts.append(('fl','l',x,by,lw,G-up,R,-1.1))
-    # tail
-    for i in range(7): E('tail',bx-brx-.1-i*.28,by-1+i*.75,.75,.75,R,-.3)
-    E('tail',bx-brx-2,by+4.4,1.1,1.2,R,-2)
-    E('b',bx,by,brx,bry,R)
-    for x,up in zip((bx-brx*.66,bx+brx*.36),legs[2:]): parts.append(('b','l',x,by+1,lw,G-up,R,0))
-    E('fe',hx+hr*.55,hy-hr*.55,erx*.55,ery*.55,R,-1.2)
-    E('h',hx,hy,hr,hr*.94,R)
-    # trunk: down then curl forward
-    n=40
-    for i in range(n+1):
-        u=i/n; w=tw*(1.15-.5*u)
-        if trunk=='up':
-            x=hx+hr*.72+tl*.75*math.sin(u*1.5); y=hy+hr*.25+tl*.3*math.sin(u*3.1)-tl*.95*u*u
-        elif trunk=='mouth':
-            x=hx+hr*.72+tl*.42*math.sin(u*3.4); y=hy+hr*.25+tl*.62*math.sin(u*2.5)
-        else:
-            x=hx+hr*.72+tl*.34*math.sin(u*1.6)*.9 + (max(0,u-.6)**1.5)*tl*.75
-            y=hy+hr*.25+tl*math.sin(min(u,.86)*1.75)*.98-(max(0,u-.72)*tl*.75)
-        E('h',x,y,w,w,R,.12)
-    tip=(x,y)
-    ex,ey=hx-hr*.62,hy+hr*.08
-    E('e',ex,ey,erx,ery,R,-.45)
-    E('ei',ex+.1*erx,ey+.12*ery,erx*.58,ery*.62,P)
+def rasterize(N,parts,R,style='detail'):
+    """Ombre les formes (groupe, 'e' ellipse ou 'l' patte, …) et trace les lignes internes."""
+    k=N/32
     img=Image.new('RGBA',(N,N)); px=img.load(); gid=[[None]*N for _ in range(N)]
     L=(-.45,-.72,.53)
     for j in range(N):
@@ -85,16 +57,10 @@ def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=Non
         for j in range(N-1):
             for i in range(N):
                 if gid[j][i]=='b' and any(0<=i+d<N and gid[j-1][i+d] in('h','e') for d in(-1,0,1)): put(i,j,R[1])
-    # motifs propres à la variante : suivent le corps et la tête
-    if marks: marks(put,gid,R,dict(b=(bx*k,by*k,brx*k,bry*k),h=(hx*k,hy*k,hr*k)))
-    # leg gaps + toenails
-    if style!='doux' and stage in('adulte','senior','ado'):
-        for x,up in zip((bx-brx*.66,bx+brx*.36),legs[2:]):
-            i,j=A(x+lw*.2,G-.6-up); w=1 if k<1.4 else 2
-            for t in ((0,) if k<1.4 else (-2,1)):
-                for q in range(1): put(i+t+1,j,R[-1])
-    # eye
-    ex2,ey2=A(hx+hr*.3,hy-hr*.18); dark=H('#1d1830'); W=(255,255,255)
+    return img,px,gid,put
+def face(put,ex2,ey2,k,stage,mood,blink,cheek):
+    """Œil, expression et joue, à partir du coin haut gauche de l'œil."""
+    dark=H('#1d1830'); W=(255,255,255)
     ew,eh=(2,3) if k<1.4 else (3,5)
     if stage=='bebe' and k<1.4: eh=3
     if blink or mood=='dort':
@@ -128,10 +94,56 @@ def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=Non
             # Sourcil épais qui plonge vers la trompe.
             for q in range(ew+4):
                 put(ex2-2+q,ey2-4+q//2,dark); put(ex2-2+q,ey2-3+q//2,dark)
-    ck=P[2]; cx,cy=ex2-1-(k>1.4),ey2+eh
+    ck=cheek; cx,cy=ex2-1-(k>1.4),ey2+eh
     for q in range(2 if k<1.4 else 3): put(cx+q,cy,ck)
     if k>1.4: put(cx,cy+1,ck);put(cx+1,cy+1,ck)
+    return ew,eh
+def render(N=48,stage='bebe',ramp=GREY,style='detail',bob=0,blink=False,mood=None,legs=(0,0,0,0),trunk='down',head_dy=0,ear_flap=1.0,lie=0,accent=None,marks=None,anchors=None):
+    k=N/32; S=STAGES[stage]; R=[H(c) for c in ramp]; P=[H(c) for c in (accent or PINK)]
+    bx,by,brx,bry=S['b']; hx,hy,hr=S['h']; erx,ery=S['e']; tl,tw=S['t']; lh,lw=S['l']
+    by+=bob*.5+lie; hy+=bob+head_dy+lie; erx*=ear_flap
+    G=30.4; parts=[]
+    E=lambda g,x,y,rx,ry,r,sh=0:parts.append((g,'e',x,y,rx,ry,r,sh))
+    # far legs
+    for x,up in zip((bx-brx*.32,bx+brx*.72),legs[:2]): parts.append(('fl','l',x,by,lw,G-up,R,-1.1))
+    # tail
+    for i in range(7): E('tail',bx-brx-.1-i*.28,by-1+i*.75,.75,.75,R,-.3)
+    E('tail',bx-brx-2,by+4.4,1.1,1.2,R,-2)
+    E('b',bx,by,brx,bry,R)
+    for x,up in zip((bx-brx*.66,bx+brx*.36),legs[2:]): parts.append(('b','l',x,by+1,lw,G-up,R,0))
+    E('fe',hx+hr*.55,hy-hr*.55,erx*.55,ery*.55,R,-1.2)
+    E('h',hx,hy,hr,hr*.94,R)
+    # trunk: down then curl forward
+    n=40
+    for i in range(n+1):
+        u=i/n; w=tw*(1.15-.5*u)
+        if trunk=='up':
+            x=hx+hr*.72+tl*.75*math.sin(u*1.5); y=hy+hr*.25+tl*.3*math.sin(u*3.1)-tl*.95*u*u
+        elif trunk=='mouth':
+            x=hx+hr*.72+tl*.42*math.sin(u*3.4); y=hy+hr*.25+tl*.62*math.sin(u*2.5)
+        else:
+            x=hx+hr*.72+tl*.34*math.sin(u*1.6)*.9 + (max(0,u-.6)**1.5)*tl*.75
+            y=hy+hr*.25+tl*math.sin(min(u,.86)*1.75)*.98-(max(0,u-.72)*tl*.75)
+        E('h',x,y,w,w,R,.12)
+    tip=(x,y)
+    ex,ey=hx-hr*.62,hy+hr*.08
+    E('e',ex,ey,erx,ery,R,-.45)
+    E('ei',ex+.1*erx,ey+.12*ery,erx*.58,ery*.62,P)
+    img,px,gid,put=rasterize(N,parts,R,style)
+    A=lambda x,y:(int(x*k),int(y*k))
+    # motifs propres à la variante : suivent le corps et la tête
+    if marks: marks(put,gid,R,dict(b=(bx*k,by*k,brx*k,bry*k),h=(hx*k,hy*k,hr*k)))
+    # leg gaps + toenails
+    if style!='doux' and stage in('adulte','senior','ado'):
+        for x,up in zip((bx-brx*.66,bx+brx*.36),legs[2:]):
+            i,j=A(x+lw*.2,G-.6-up); w=1 if k<1.4 else 2
+            for t in ((0,) if k<1.4 else (-2,1)):
+                for q in range(1): put(i+t+1,j,R[-1])
+    ex2,ey2=A(hx+hr*.3,hy-hr*.18)
+    ew,eh=face(put,ex2,ey2,k,stage,mood,blink,P[2])
+    if anchors is not None: anchors.update(eye=(ex2,ey2,ew,eh),h=(hx*k,hy*k,hr*k),b=(bx*k,by*k,brx*k,bry*k))
     if stage=='senior':
+        W=(255,255,255)
         for q in range(ew+2): put(ex2-1+q,ey2-2,W); 
         put(ex2-1,ey2-1,W)
     # tusk
