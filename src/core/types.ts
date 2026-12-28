@@ -12,6 +12,7 @@ export type Species =
   | 'redpanda'
   | 'octopus'
   | 'dragon'
+  | 'llama'
 export type Category = 'code' | 'game' | 'creative' | 'other'
 export type Aptitude = 'code' | 'game' | 'creative' | 'music'
 export type Need = 'hunger' | 'play'

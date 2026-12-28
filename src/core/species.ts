@@ -8,6 +8,7 @@ export const SPECIES: Record<Species, { name: string; rarity: Rarity }> = {
   fox: { name: 'Renard', rarity: 'rare' },
   axolotl: { name: 'Axolotl', rarity: 'rare' },
   owl: { name: 'Hibou', rarity: 'rare' },
+  llama: { name: 'Lama', rarity: 'rare' },
   redpanda: { name: 'Panda roux', rarity: 'epic' },
   octopus: { name: 'Pieuvre', rarity: 'epic' },
   dragon: { name: 'Dragon', rarity: 'legendary' },
