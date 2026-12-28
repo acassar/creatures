@@ -446,6 +446,9 @@ body,
   align-items: center;
   gap: 8px;
 }
+.bar .title {
+  flex: 1;
+}
 .tabs {
   display: flex;
   flex: 1;

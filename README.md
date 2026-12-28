@@ -123,7 +123,9 @@ Onglet **Amis** (la synchro doit être active) : échangez vos codes d'ami. Quan
 vous êtes ajoutés tous les deux, envoyez-vous des créatures (rubrique **Voyage**) :
 une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus). Ton ami
 voit ton pseudo et l'apparence de tes créatures affichées, rien d'autre. Il faut
-être sur le même serveur.
+être sur le même serveur. Un clic sur la créature d'un ami en visite permet de la
+caresser, de lui donner une friandise ou de jouer avec elle (elle réagit chez toi
+seulement).
 
 **Rencontre côte à côte** (même onglet) : l'un montre un code à quatre chiffres,
 l'autre le tape. Chacun choisit un salut, une friandise ou une balle pour l'autre :
