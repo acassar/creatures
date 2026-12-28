@@ -47,7 +47,7 @@ export const toggleAptitude = (s: GameState, id: number, aptitude: Aptitude) =>
   }))(s, id)
 export const resetDay = (s: GameState): GameState => ({
   ...s,
-  day: { ...s.day, activityXp: 0, careBonuses: 0, successes: 0 },
+  day: { ...s.day, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
 })
 export const restart = (today: string): GameState => newGame(today)
 

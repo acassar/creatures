@@ -2,6 +2,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
+import type { Friend } from './core/friends'
 import { localDate, newGame, tick } from './core/game'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import type { GameState, Need, Settings, Species } from './core/types'
@@ -24,6 +25,8 @@ export function useGame() {
     ignoreDailyCap: false,
   })
   const syncStatus = ref<SyncStatus>('off')
+  const friendCode = ref('')
+  const friends = shallowRef<Friend[]>([])
   /** Un autre appareil fait vivre les créatures. */
   const following = computed(() => syncStatus.value === 'follower')
   const sync = createSync({
@@ -31,6 +34,8 @@ export function useGame() {
     replace: (next) => (state.value = next),
     today,
     status: (next) => (syncStatus.value = next),
+    friendCode: (code) => (friendCode.value = code),
+    visitors: (list) => (friends.value = list),
   })
   let last = performance.now()
   let stopTicking: (() => void) | undefined
@@ -160,6 +165,9 @@ export function useGame() {
     loadFailed,
     syncStatus,
     following,
+    friendCode,
+    friends,
+    act,
     persist,
     apply,
     updateSettings,

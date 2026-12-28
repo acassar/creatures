@@ -449,3 +449,22 @@ body,
     width: auto;
   }
 }
+.row > span.friend {
+  width: auto;
+  flex: 1;
+}
+.visitor-name {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #211c38cc;
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.panel nav {
+  padding-right: 28px;
+}

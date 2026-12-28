@@ -3,10 +3,12 @@ import {
   addEgg,
   care,
   chooseStarter,
+  meet,
   mergeActivity,
   mood,
   newGame,
   requests,
+  setFriend,
   setShown,
   shownCount,
   success,
@@ -182,5 +184,19 @@ describe('aptitudes et réussites', () => {
     expect(mergeActivity(idle, [code])).toEqual(code)
     expect(mergeActivity(active, [code])).toEqual(code)
     expect(mergeActivity(idle, [idle])).toEqual(idle)
+  })
+})
+
+describe('amis', () => {
+  const code = '0123456789ab'
+  it('une rencontre par jour et par ami, seulement avec un ami ajouté', () => {
+    expect(meet(baby(), code, today)).toEqual(baby())
+    const once = meet(setFriend(baby(), code, true), code, today)
+    expect(first(once).xp).toBe(STAGE_XP.baby + 20)
+    expect(meet(once, code, today)).toBe(once)
+    expect(first(meet(once, code, '2026-12-29')).xp).toBe(STAGE_XP.baby + 40)
+  })
+  it('refuse un code mal formé', () => {
+    expect(setFriend(baby(), 'bonjour', true).friends).toEqual([])
   })
 })

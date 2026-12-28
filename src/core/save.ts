@@ -1,5 +1,5 @@
 import { newCreature, newGame, shownCount } from './game'
-import { MAX_CREATURES, MAX_SHOWN, STAGE_XP } from './rules'
+import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
 import type { Creature, GameState, Settings } from './types'
 
@@ -19,6 +19,9 @@ const num = (v: unknown, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? v : fallback
 
 const VARIANTS = ['common', 'rare', 'epic', 'legendary']
+
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 
 function parseCreature(raw: any, id: number): Creature {
   const base = newCreature(id, 'elephant', () => 0)
@@ -67,7 +70,10 @@ function parseState(s: any, today: string): GameState | null {
     activityXp: num(s.day?.activityXp, 0),
     careBonuses: num(s.day?.careBonuses, 0),
     successes: num(s.day?.successes, 0),
+    met: strings(s.day?.met),
   }
+  state.name = typeof s.name === 'string' ? s.name.slice(0, 20) : ''
+  state.friends = strings(s.friends).slice(0, MAX_FRIENDS)
   // Au lancement on repart éveillé : pas de fête à chaque démarrage.
   return state
 }

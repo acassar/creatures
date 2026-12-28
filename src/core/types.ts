@@ -56,8 +56,19 @@ export interface GameState {
   /** XP d'activité du joueur, qui fait arriver les œufs. */
   playerXp: number
   /** Compteurs remis à zéro chaque jour. */
-  day: { date: string; activityXp: number; careBonuses: number; successes: number }
+  day: {
+    date: string
+    activityXp: number
+    careBonuses: number
+    successes: number
+    /** Amis déjà rencontrés aujourd'hui. */
+    met: string[]
+  }
   away: boolean
+  /** Pseudo montré aux amis. */
+  name: string
+  /** Codes des amis ajoutés. */
+  friends: string[]
 }
 
 export interface Settings {

@@ -9,6 +9,10 @@ export const DAILY_CARE_BONUSES = 3
 export const SUCCESS_XP = 15
 export const SUCCESS_CODE_MINUTES = 15
 export const DAILY_SUCCESSES = 5
+/** Rencontre avec les créatures d'un ami : une fois par jour et par ami. */
+export const MEETING_XP = 20
+export const DAILY_MEETINGS = 3
+export const MAX_FRIENDS = 20
 export const IDLE_AFTER_SECONDS = 300
 export const REQUEST_BELOW = 30
 export const CELEBRATE_SECONDS = 8

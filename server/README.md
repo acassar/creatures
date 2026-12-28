@@ -36,10 +36,22 @@ l'application, copie **Adresse à ouvrir sur le téléphone**, ouvre-la dans Chr
 le OnePlus, puis menu ⋮ → *Ajouter à l'écran d'accueil* pour l'avoir en plein écran.
 L'écran reste allumé tant qu'elle est affichée. PC éteint, les créatures dorment.
 
+## Mettre à jour
+
+```sh
+git pull && docker compose up -d --build
+```
+
+## Amis
+
+Vos amis doivent utiliser ce serveur, chacun avec son propre code de synchro (20
+espaces au plus). Ils peuvent installer l'application et y mettre ton adresse.
+
 ## Ce qu'il garde
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
-créatures et les réglages. Pas de compte, pas d'e-mail. L'activité transmise entre
+créatures, et le profil montré aux amis (pseudo, amis ajoutés, apparence des
+créatures affichées). Pas de compte, pas d'e-mail. L'activité transmise entre
 appareils (une catégorie, jamais un nom de programme) n'est pas écrite.
 
 | Variable | Défaut | Rôle |

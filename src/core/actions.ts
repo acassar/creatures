@@ -1,5 +1,5 @@
 /** Les gestes du joueur, sous une forme qu'un appareil peut transmettre au meneur. */
-import { care, chooseStarter, setShown, success } from './game'
+import { care, chooseStarter, meet, setFriend, setName, setShown, success } from './game'
 import { parseSave } from './save'
 import { SPECIES } from './species'
 import type { Activity, GameState, Need, Species } from './types'
@@ -9,6 +9,9 @@ export type Action =
   | { kind: 'starter'; species: Species }
   | { kind: 'shown'; id: number; shown: boolean }
   | { kind: 'success' }
+  | { kind: 'name'; name: string }
+  | { kind: 'friend'; code: string; friend: boolean }
+  | { kind: 'meet'; code: string }
 
 export function applyAction(state: GameState, action: Action, today: string): GameState {
   switch (action.kind) {
@@ -20,6 +23,12 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return setShown(state, action.id, action.shown)
     case 'success':
       return success(state, today)
+    case 'name':
+      return setName(state, action.name)
+    case 'friend':
+      return setFriend(state, action.code, action.friend)
+    case 'meet':
+      return meet(state, action.code, today)
   }
 }
 
@@ -39,6 +48,14 @@ export function parseAction(raw: any): Action | null {
         : null
     case 'success':
       return { kind: 'success' }
+    case 'name':
+      return typeof raw.name === 'string' ? { kind: 'name', name: raw.name } : null
+    case 'friend':
+      return typeof raw.code === 'string' && typeof raw.friend === 'boolean'
+        ? { kind: 'friend', code: raw.code, friend: raw.friend }
+        : null
+    case 'meet':
+      return typeof raw.code === 'string' ? { kind: 'meet', code: raw.code } : null
     default:
       return null
   }
