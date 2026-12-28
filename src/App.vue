@@ -15,6 +15,7 @@ import ScreensPanel from './ui/ScreensPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
 import type { AnimationName } from './ui/sprites'
+import { useAlerts } from './useAlerts'
 import { useGame } from './useGame'
 import { useSteps } from './useSteps'
 import { useTravel, type Resident } from './useTravel'
@@ -29,6 +30,7 @@ const { world, floors, screen, sync } = game
 const travel = useTravel(game)
 const { residents } = travel
 useWidget(game)
+const { refused: alertsRefused } = useAlerts(game)
 const { takeAlong, error: pocketError } = useSteps(game)
 /** Cachées ou sous un plein écran, elles ne partent pas d'elles-mêmes. */
 const STAY = { left: false, right: false }
@@ -292,6 +294,7 @@ onUnmounted(() => {
           :settings="settings"
           :sync-status="syncStatus"
           :version="game.version.value"
+          :alerts-refused="alertsRefused"
           @update="game.updateSettings"
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />

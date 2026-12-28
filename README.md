@@ -81,13 +81,20 @@ sur le téléphone, puis autorise l'installation depuis cette source. Dans
 
 **Widget** : bouton « Ajouter le widget à l'accueil » dans **Réglages**. Il montre ta
 créature et son humeur ; toucher *Nourrir* ou *Jouer* ouvre l'appli et fait le soin.
-Il se met à jour quand l'appli est ouverte.
+Il se met à jour quand
+l'appli est ouverte, et environ toutes les demi-heures avec la synchro.
 
 **Créature de poche** : dans l'onglet **Compagnon**, *L'emmener sur le téléphone*
 (depuis le PC avec la synchro, ou depuis l'appli). Elle disparaît du PC, et sur le
 téléphone gagne 1 XP tous les 50 pas, 200 XP par jour au plus. Les pas sont comptés
 par le téléphone (services Google Play, sans compte) : seul leur nombre est utilisé.
 Ils sont relevés à l'ouverture de l'appli. *La faire rentrer* la ramène.
+
+**Notifications** (**Réglages**, aucune par défaut) : au plus 1 ou 3 par jour, entre
+9 h et 21 h : elle réclame, elle grandit, un œuf arrive. Appli fermée, le téléphone
+interroge ton serveur toutes les demi-heures environ (synchro obligatoire, serveur à
+jour) ; le widget suit aussi. Certains téléphones (OnePlus) coupent les tâches de
+fond : autorise l'appli à tourner en arrière-plan.
 
 ### Clé de signature Android (une seule fois)
 

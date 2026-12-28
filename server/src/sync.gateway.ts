@@ -18,6 +18,7 @@ import {
   type SpaceMessage,
 } from './protocol.js'
 import { Store, type Stored } from './store.js'
+import { summarize, type Summary } from './summary.js'
 import {
   SCREEN_ID,
   creatureId,
@@ -66,6 +67,14 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   onModuleDestroy() {
     clearInterval(this.clock)
+  }
+
+  /** Pour l'appli fermée : sans rien créer si le code est inconnu. */
+  async summary(key: string): Promise<Summary | null> {
+    if (key.length < MIN_KEY_LENGTH || key.length > 200) return null
+    const id = Store.id(key)
+    const space = this.spaces.get(id)
+    return summarize((space ? (await space).stored : await this.store.read(id)).data)
   }
 
   afterInit(server: Server) {

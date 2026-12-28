@@ -23,5 +23,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.9.0")
     // Podomètre gardé sur le téléphone, sans compte.
     implementation("com.google.android.gms:play-services-fitness:21.2.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation(project(":tauri-android"))
 }

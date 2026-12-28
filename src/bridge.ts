@@ -60,6 +60,8 @@ export interface Bridge {
     /** Pas faits depuis `since` (millisecondes). */
     since(since: number): Promise<number>
   }
+  /** Téléphone : les notifications, application fermée. Faux si refusées. */
+  alerts?(options: { max: number; url: string; key: string }): Promise<boolean>
   version(): Promise<string>
   /** Bureau : la version publiée plus récente, déjà téléchargée et vérifiée. */
   findUpdate?(): Promise<PendingUpdate | null>
@@ -124,6 +126,8 @@ const android: Bridge = {
   setHitRegions: async () => {},
   onTray: async () => {},
   onTick: everySecond,
+  alerts: async (options) =>
+    (await invoke<{ granted: boolean }>('plugin:pocket|alerts', options)).granted,
   steps: {
     permit: async () => (await invoke<{ granted: boolean }>('plugin:pocket|permit')).granted,
     since: async (since) =>

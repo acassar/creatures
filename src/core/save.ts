@@ -5,6 +5,7 @@ import type { Creature, GameState, Settings } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   demand: 'normal',
+  alerts: 'off',
   games: [],
   paused: false,
   sync: { url: '', key: '' },
@@ -96,6 +97,7 @@ export function parseSave(json: string, today: string): Save | null {
     demand: ['calm', 'normal', 'demanding'].includes(c.demand) ? c.demand : 'normal',
     games: Array.isArray(c.games) ? c.games.filter((g: unknown) => typeof g === 'string') : [],
     paused: c.paused === true,
+    alerts: ['rare', 'often'].includes(c.alerts) ? c.alerts : 'off',
     sync: {
       url: typeof c.sync?.url === 'string' ? c.sync.url : '',
       key: typeof c.sync?.key === 'string' ? c.sync.key : '',

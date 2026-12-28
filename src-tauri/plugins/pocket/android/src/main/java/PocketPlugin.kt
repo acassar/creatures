@@ -40,8 +40,19 @@ class StepsArgs {
     var since: Long = 0
 }
 
+@InvokeArg
+class AlertsArgs {
+    /** Au plus par jour ; 0 les arrête. */
+    var max: Int = 0
+    var url: String = ""
+    var key: String = ""
+}
+
 @TauriPlugin(
-    permissions = [Permission(strings = [Manifest.permission.ACTIVITY_RECOGNITION], alias = "steps")],
+    permissions = [
+        Permission(strings = [Manifest.permission.ACTIVITY_RECOGNITION], alias = "steps"),
+        Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "alerts"),
+    ],
 )
 class PocketPlugin(private val activity: Activity) : Plugin(activity) {
     private var care: String? = null
@@ -70,6 +81,8 @@ class PocketPlugin(private val activity: Activity) : Plugin(activity) {
             .putString("image", args.image)
             .putBoolean("care", args.care)
             .apply()
+        // Ce qui est vu à l'écran n'est plus une nouvelle à annoncer.
+        if (activity.hasWindowFocus()) PocketWatch.seen(activity)
         PocketWidget.refresh(activity)
         invoke.resolve()
     }
@@ -141,6 +154,28 @@ class PocketPlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.resolve(JSObject().put("steps", total))
             }
             .addOnFailureListener { invoke.reject(it.message ?: "Podomètre indisponible") }
+    }
+
+    /**
+     * Surveille les créatures application fermée : le widget suit, et une
+     * notification part quand il se passe quelque chose, si `max` le permet.
+     */
+    @Command
+    fun alerts(invoke: Invoke) {
+        val args = invoke.parseArgs(AlertsArgs::class.java)
+        PocketWatch.configure(activity, args.max, args.url, args.key)
+        if (args.max > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            getPermissionState("alerts") != PermissionState.GRANTED
+        ) {
+            requestPermissionForAlias("alerts", invoke, "allowed")
+        } else {
+            invoke.resolve(JSObject().put("granted", true))
+        }
+    }
+
+    @PermissionCallback
+    fun allowed(invoke: Invoke) {
+        invoke.resolve(JSObject().put("granted", getPermissionState("alerts") == PermissionState.GRANTED))
     }
 
     /** Ce qui a fait ouvrir l'application, une seule fois. */
