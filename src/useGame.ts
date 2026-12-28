@@ -5,7 +5,7 @@ import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import type { Friend } from './core/friends'
 import { localDate, newGame, tick } from './core/game'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
-import type { GameState, Need, Settings, Species } from './core/types'
+import type { GameState, Need, Settings } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
 import { createSync, type SyncStatus } from './sync'
@@ -233,7 +233,9 @@ export function useGame() {
     apply,
     updateSettings,
     care: (id: number, need: Need) => act({ kind: 'care', id, need }),
-    choose: (species: Species) => act({ kind: 'starter', species }),
+    // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
+    start: () =>
+      following.value ? sync.send({ kind: 'starter' }) : act({ kind: 'starter' }),
     show: (id: number, shown: boolean) => act({ kind: 'shown', id, shown }),
     today,
   }

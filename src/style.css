@@ -607,9 +607,6 @@ body,
 .panel .card {
   padding: 6px 4px;
 }
-.choices {
-  justify-content: space-between;
-}
 .card {
   display: flex;
   flex-direction: column;

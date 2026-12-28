@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   addXp,
   forceMood,
@@ -20,6 +20,7 @@ import type { Game } from '../useGame'
 import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
 
 const props = defineProps<{ game: Game; target: number }>()
+const emit = defineEmits<{ restarted: [] }>()
 const { cheats, apply, today, following, state } = props.game
 
 const creature = computed(() => state.value.creatures.find((c) => c.id === props.target))
@@ -38,6 +39,16 @@ const SIMULATIONS: [Simulation, string][] = [
 /** Applique une triche à la créature choisie. */
 const cheat = (change: (s: GameState, id: number) => GameState) =>
   apply((s) => change(s, props.target))
+
+/** La partie est perdue : on demande confirmation dans le panneau. */
+const confirming = ref(false)
+function newParty() {
+  // Les identifiants repartent à 1 : les ordres de voyage en cours ne doivent pas suivre.
+  for (const c of state.value.creatures) props.game.sync.recall(c.id)
+  apply((s) => restart(s, today()))
+  // Le menu se ferme pour laisser place au premier œuf.
+  emit('restarted')
+}
 
 function force(m: Mood) {
   // « Dort » ne tient que si l'absence est simulée.
@@ -124,6 +135,16 @@ function force(m: Mood) {
     <label class="check">
       <input v-model="cheats.ignoreDailyCap" type="checkbox" /> Sans plafond d'XP par jour
     </label>
-    <button @click="apply(() => restart(today()))">Repartir de zéro</button>
+    <button v-if="!confirming" @click="confirming = true">Nouvelle partie…</button>
+    <template v-else>
+      <p>
+        Toutes les créatures et leur progression seront effacées, sans retour possible. Un nouvel œuf
+        sera tiré au sort.
+      </p>
+      <div class="row">
+        <button @click="newParty">Effacer et recommencer</button>
+        <button @click="confirming = false">Annuler</button>
+      </div>
+    </template>
   </template>
 </template>

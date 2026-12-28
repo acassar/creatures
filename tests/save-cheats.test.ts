@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { cheatsEnabled, forceMood, setStage } from '../src/core/cheats'
-import { chooseStarter, mood, newGame } from '../src/core/game'
+import { cheatsEnabled, forceMood, restart, setStage } from '../src/core/cheats'
+import { mood, newGame, startGame } from '../src/core/game'
 import { DEFAULT_SETTINGS, parseSave } from '../src/core/save'
 import type { Mood } from '../src/core/types'
 
 const today = '2026-12-28'
-const started = () => chooseStarter(newGame(today), 'elephant', () => 0)
+const started = () => startGame(newGame(today), () => 0)
 
 describe('mode triche', () => {
   it('disparaît à la version 1.0', () => {
     expect(cheatsEnabled('0.3.0')).toBe(true)
     expect(cheatsEnabled('1.0.0')).toBe(false)
+  })
+  it('repart de zéro en gardant le pseudo et les amis', () => {
+    const played = { ...setStage(started(), 1, 'adult'), playerXp: 5000, name: 'Sam', friends: ['a'] }
+    expect(restart(played, today)).toEqual({ ...newGame(today), name: 'Sam', friends: ['a'] })
   })
   it.each<Mood>(['happy', 'request', 'bored', 'sulk', 'angry', 'sleep', 'celebrate'])(
     'force l’humeur %s',

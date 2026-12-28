@@ -1,12 +1,11 @@
 /** Les gestes du joueur, sous une forme qu'un appareil peut transmettre au meneur. */
-import { care, chooseStarter, meet, setFriend, setName, setShown, success } from './game'
+import { care, meet, setFriend, setName, setShown, startGame, success } from './game'
 import { parseSave } from './save'
-import { SPECIES } from './species'
-import type { Activity, GameState, Need, Species } from './types'
+import type { Activity, GameState, Need } from './types'
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }
-  | { kind: 'starter'; species: Species }
+  | { kind: 'starter' }
   | { kind: 'shown'; id: number; shown: boolean }
   | { kind: 'success' }
   | { kind: 'name'; name: string }
@@ -18,7 +17,7 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
     case 'care':
       return care(state, action.id, action.need, today)
     case 'starter':
-      return chooseStarter(state, action.species)
+      return startGame(state)
     case 'shown':
       return setShown(state, action.id, action.shown)
     case 'success':
@@ -41,7 +40,7 @@ export function parseAction(raw: any): Action | null {
         ? { kind: 'care', id, need: raw.need }
         : null
     case 'starter':
-      return Object.hasOwn(SPECIES, raw.species) ? { kind: 'starter', species: raw.species } : null
+      return { kind: 'starter' }
     case 'shown':
       return id !== null && typeof raw.shown === 'boolean'
         ? { kind: 'shown', id, shown: raw.shown }

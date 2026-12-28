@@ -23,12 +23,11 @@ import {
   eggTier,
   stageFor,
 } from './rules'
-import { STARTERS } from './species'
 import type { Activity, Creature, Demand, GameState, Mood, Need, Species } from './types'
 
 export const NEEDS: Need[] = ['hunger', 'play']
 
-/** Partie neuve : aucune créature tant que le premier œuf n'est pas choisi. */
+/** Partie neuve : aucune créature tant que le premier œuf n'est pas reçu. */
 export function newGame(today: string): GameState {
   return {
     version: 2,
@@ -59,15 +58,6 @@ export function newCreature(
   }
 }
 
-export function chooseStarter(
-  state: GameState,
-  species: Species,
-  random?: () => number,
-): GameState {
-  if (state.creatures.length || !STARTERS.includes(species)) return state
-  return { ...state, creatures: [newCreature(1, species, random)] }
-}
-
 export const shownCount = (state: GameState) => state.creatures.filter((c) => c.shown).length
 
 /** Ajoute un œuf tiré au sort ; il se montre s'il reste une place. */
@@ -77,6 +67,11 @@ export function addEgg(state: GameState, random: () => number = Math.random): Ga
   const egg = newCreature(id, drawSpecies(random(), random()), random)
   egg.shown = shownCount(state) < MAX_SHOWN
   return { ...state, creatures: [...state.creatures, egg] }
+}
+
+/** Le premier œuf, tiré au sort comme les suivants. */
+export function startGame(state: GameState, random?: () => number): GameState {
+  return state.creatures.length ? state : addEgg(state, random)
 }
 
 /** Montre ou met au repos ; il en reste toujours au moins une affichée. */
@@ -133,7 +128,7 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
     const creatures = state.creatures.map((c) => ({ ...c, celebrateSeconds: 0 }))
     return { ...state, creatures, day, away: true }
   }
-  // Sans créature, rien à faire grandir : le premier œuf n'est pas choisi.
+  // Sans créature, rien à faire grandir : le premier œuf n'est pas reçu.
   if (!state.creatures.length) return { ...state, day, away: false }
 
   const room = opts.ignoreDailyCap ? Infinity : Math.max(0, DAILY_ACTIVITY_XP - day.activityXp)
