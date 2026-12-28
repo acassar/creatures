@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
+import { SPECIES } from './core/species'
 import type { Creature as CreatureState, Need } from './core/types'
 import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
@@ -14,7 +15,7 @@ import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
 import type { AnimationName } from './ui/sprites'
 import { useGame } from './useGame'
-import { useTravel } from './useTravel'
+import { useTravel, type Resident } from './useTravel'
 
 type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'cheats'
 
@@ -50,6 +51,12 @@ const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
 const actions = reactive<Record<number, { name: AnimationName | null; turn: number }>>({})
 const positions = reactive<Record<number, number>>({})
+/** Le milieu de chacune, visiteurs compris. */
+const places = reactive<Record<string, number>>({})
+function moved(r: Resident, x: number) {
+  places[r.key] = x + 72
+  if (!r.owner) positions[r.creature.id] = x
+}
 const timers = new Map<number, number>()
 const STARTS = [0.75, 0.55, 0.35]
 
@@ -83,7 +90,9 @@ const monitor = computed(() => {
   const x = positions[current.value?.id ?? 0]
   return travel.floor(x === undefined ? window.innerWidth * 0.75 : x + 72)
 })
-const panelBottom = computed(() => `${monitor.value?.lift ?? 0}px`)
+const above = (lift = 0) => ({ marginBottom: `${lift}px`, maxHeight: `calc(100% - ${lift + 16}px)` })
+/** Ce qui se pose au bord droit de la fenêtre. */
+const atRight = computed(() => above(travel.floor(window.innerWidth)?.lift))
 // À côté de la créature, pour ne pas cacher ses réactions.
 const panelLeft = computed(() => {
   const min = monitor.value?.left ?? 0
@@ -170,17 +179,18 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="loadFailed" class="panel hit error">
+  <div v-if="loadFailed" class="panel hit error" :style="atRight">
     Impossible de lire la sauvegarde. Rien n'a été modifié : quitte depuis l'icône près de
     l'horloge, puis relance.
   </div>
-  <div v-if="farewell && !fullscreen" class="toast" role="status">
+  <div v-if="farewell && !fullscreen" class="toast" :style="atRight" role="status">
     À tout à l'heure ! Pour les faire revenir : icône près de l'horloge, « Afficher / cacher ».
   </div>
   <!-- v-show : les créatures gardent leur place pendant le plein écran, ou cachées. -->
   <main v-if="ready" v-show="!fullscreen && !hidden">
     <Creature
       v-for="(r, i) in residents"
+      v-show="!travel.covered(places[r.key])"
       :key="r.key"
       :creature="r.creature"
       :away="!r.owner && state.away"
@@ -196,20 +206,20 @@ onUnmounted(() => {
       :enter="r.enter"
       :exit="r.exit"
       @select="r.owner || select(r.creature)"
-      @move="r.owner || (positions[r.creature.id] = $event)"
+      @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
       @drag="onDrag"
     />
     <button v-if="allAway && !panel" class="hit elsewhere" @click="panel = 'status'">
       Elles sont ailleurs
     </button>
-    <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter" :style="{ marginBottom: panelBottom }">
+    <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter" :style="atRight">
       <StarterPanel @choose="game.choose" @join="panel = 'settings'" />
     </section>
     <section
       v-else-if="panel && !fullscreen"
       class="panel hit"
-      :style="{ left: `${panelLeft}px`, marginBottom: panelBottom }"
+      :style="{ left: `${panelLeft}px`, ...above(monitor?.lift) }"
     >
       <header class="bar">
         <nav class="tabs">
@@ -238,6 +248,18 @@ onUnmounted(() => {
           @care="onCare"
           @pet="play(current.id, 'joy', 2000)"
         />
+        <label v-if="shown.length > 1">
+          Compagnon choisi
+          <select
+            :value="current.id"
+            @change="selected = Number(($event.target as HTMLSelectElement).value)"
+          >
+            <option v-for="c in shown" :key="c.id" :value="c.id">
+              {{ stageFor(c.xp) === 'egg' ? 'Œuf' : SPECIES[c.species].name }} n° {{ c.id }} ·
+              {{ travel.status(c.id).place }}
+            </option>
+          </select>
+        </label>
         <TravelPanel :key="current.id" :travel="travel" :id="current.id" />
       </template>
       <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />

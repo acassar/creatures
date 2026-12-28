@@ -75,6 +75,8 @@ function startCrossing(from: number, to: number) {
   target.value = null
   lift.value = 0
   drag = null
+  // Partie pendant qu'on la tenait : la fenêtre doit redevenir traversable.
+  if (dragging.value) emit('drag', false)
   dragging.value = false
 }
 

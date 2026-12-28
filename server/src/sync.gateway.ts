@@ -95,7 +95,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.elect(space, socket)
     socket.emit('space', this.message(space, socket.id))
     socket.emit('visitors', await this.visitors(space))
-    if (screen && see(space.world, screen)) void this.keep(space)
+    if (screen && see(space.world, screen, this.connected(space))) void this.keep(space)
+    await this.prune(space)
     this.tell(space)
   }
 
@@ -166,24 +167,13 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (before === undefined) return
     // Hors de la file d'écriture : un ami illisible ne doit pas bloquer les envois.
     try {
-      // Un ami retiré : celle qui était chez lui rentre.
-      let recalled = false
-      for (const [id, pin] of Object.entries(space.world.pins)) {
-        const code = friendOf(pin.to)
-        if (!code || profile.friends.includes(code)) continue
-        delete space.world.pins[id]
-        space.world.places.delete(Number(id))
-        recalled = true
-      }
-      if (recalled) {
-        await this.keep(space)
-        this.tell(space)
-      }
       // Cet espace et ses amis connectés, anciens comme nouveaux.
       const codes = new Set([...(before?.friends ?? []), ...profile.friends, friendCode(space.id)])
       for (const other of this.spaces.values()) {
         const target = await other
         if (!target.members.size || !codes.has(friendCode(target.id))) continue
+        // Un ami retiré, d'un côté ou de l'autre : celle qui était chez lui rentre.
+        if (await this.prune(target)) this.tell(target)
         this.server?.to(target.id).emit('visitors', await this.visitors(target))
       }
     } catch (error) {
@@ -271,12 +261,31 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.tell(space)
   }
 
-  private screens(space: Space): Screen[] {
+  private async prune(space: Space): Promise<boolean> {
+    const pins = Object.entries(space.world.pins).filter(([, pin]) => friendOf(pin.to))
+    if (!pins.length) return false
+    const mutual = new Set((await this.visitors(space)).map((f) => f.code))
+    let pruned = false
+    for (const [id, pin] of pins) {
+      if (mutual.has(friendOf(pin.to)!)) continue
+      delete space.world.pins[id]
+      space.world.places.delete(Number(id))
+      pruned = true
+    }
+    if (pruned) await this.keep(space)
+    return pruned
+  }
+
+  private connected(space: Space): Screen[] {
     const present = new Map<string, Screen>()
     for (const m of space.members.values()) {
       if (m.screen && m.present) present.set(m.screen, { id: m.screen, device: m.device })
     }
-    return row(space.world, [...present.values()])
+    return [...present.values()]
+  }
+
+  private screens(space: Space): Screen[] {
+    return row(space.world, this.connected(space))
   }
 
   /** L'accueil est l'écran du meneur : c'est là que vivent celles sans place. */

@@ -39,11 +39,16 @@ export const creatureId = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1000
 
 /** Ajoute les nouveaux écrans au bout de la rangée. */
-export function see(world: World, screen: string): boolean {
+export function see(world: World, screen: string, present: Screen[]): boolean {
   if (world.order.includes(screen)) return false
   world.order.push(screen)
-  // Les plus anciens sont oubliés : un navigateur vidé change d'identifiant.
-  world.order.splice(0, Math.max(0, world.order.length - MAX_SCREENS))
+  // Un navigateur vidé change d'identifiant : on oublie les plus anciens des
+  // écrans éteints, jamais un écran allumé.
+  while (world.order.length > MAX_SCREENS) {
+    const gone = world.order.findIndex((id) => id !== screen && !present.some((s) => s.id === id))
+    if (gone < 0) break
+    world.order.splice(gone, 1)
+  }
   return true
 }
 

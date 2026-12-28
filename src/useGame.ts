@@ -43,8 +43,6 @@ export function useGame() {
   const world = shallowRef<World | null>(null)
   const floors = shallowRef<Floor[]>([])
   const screen = screenId()
-  /** Une autre fenêtre VS Code montre les créatures à notre place. */
-  const elsewhere = ref(false)
   /** Un autre appareil fait vivre les créatures. */
   const following = computed(() => syncStatus.value === 'follower')
   const sync = createSync({
@@ -68,7 +66,11 @@ export function useGame() {
   let sinceSave = 0
 
   /** Une autre fenêtre VS Code tient la partie : on ne fait que la relire. */
-  let passive = false
+  const passive = ref(false)
+  /** Elle montre alors les créatures à notre place. */
+  const elsewhere = computed(
+    () => passive.value && !!settings.value.sync.url && !!settings.value.sync.key,
+  )
   async function reload() {
     const json = await bridge.load()
     const save = json === null ? null : parseSave(json, today())
@@ -77,9 +79,8 @@ export function useGame() {
     settings.value = save.settings
   }
   async function setOwner(owner: boolean) {
-    passive = !owner
-    elsewhere.value = passive && !!settings.value.sync.url && !!settings.value.sync.key
-    if (passive) return sync.disconnect()
+    passive.value = !owner
+    if (passive.value) return sync.disconnect()
     await reload()
     connect()
   }
@@ -87,7 +88,7 @@ export function useGame() {
   function persist() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
-    if (!ready.value || passive) return Promise.resolve()
+    if (!ready.value || passive.value) return Promise.resolve()
     sync.push()
     return bridge.save(JSON.stringify({ state: state.value, settings: settings.value }))
   }
@@ -99,9 +100,12 @@ export function useGame() {
       const now = performance.now()
       const elapsed = Math.min((now - last) / 1000, MAX_STEP_SECONDS)
       last = now
-      if (passive) return await reload()
+      if (passive.value) return await reload()
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
-      fullscreen.value = snapshot.fullscreen
+      // Plusieurs moniteurs : on ne cache tout que s'ils sont tous couverts.
+      fullscreen.value = floors.value.length
+        ? floors.value.every((f) => f.covered)
+        : snapshot.fullscreen
       if (!settings.value.paused) {
         // Le téléphone ne détecte rien : synchronisé, il ne compte pas comme actif.
         const blind = bridge.device === 'phone' && syncStatus.value !== 'off'

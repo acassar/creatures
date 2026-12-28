@@ -38,6 +38,8 @@ struct Floor {
     left: f64,
     width: f64,
     lift: f64,
+    /// Un plein écran le recouvre.
+    covered: bool,
 }
 
 fn work_area(monitor: &tauri::Monitor) -> strip::Area {
@@ -80,12 +82,20 @@ fn dock(window: &WebviewWindow) -> tauri::Result<()> {
         window.set_size(PhysicalSize::new(wanted.width, wanted.height))?;
     }
     let scale = window.scale_factor()?;
+    let full = activity::covered_monitor();
+    let covered = |f: &strip::Floor| {
+        monitors.iter().any(|m| {
+            let at = m.position();
+            full == Some((at.x, at.y)) && m.work_area().position.x == wanted.x + f.left
+        })
+    };
     let floors: Vec<Floor> = floors
         .iter()
         .map(|f| Floor {
             left: f64::from(f.left) / scale,
             width: f64::from(f.width) / scale,
             lift: f64::from(f.lift) / scale,
+            covered: covered(f),
         })
         .collect();
     window.emit("floors", floors)?;

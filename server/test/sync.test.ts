@@ -235,4 +235,12 @@ test('on envoie une créature chez un ami, puis on la rappelle', async () => {
   ana.socket.emit('recall', { id: 7 })
   await bob.until(() => bob.visitors()[0]?.creatures.length === 0)
   await ana.world((w) => !w.places['7'] && !w.pins['7'])
+
+  // Bob retire Ana : ce qu'elle avait chez lui rentre tout seul.
+  ana.socket.emit('send', { id: 7, to: `friend:${bob.code}`, minutes: null })
+  await ana.world((w) => w.pins['7'])
+  ana.socket.emit('cross', { id: 7, to: `friend:${bob.code}` })
+  await ana.world((w) => w.places['7'] === `friend:${bob.code}`)
+  bob.socket.emit('profile', { ...profile('Bob', ana.code), friends: [] })
+  await ana.world((w) => !w.places['7'] && !w.pins['7'])
 })

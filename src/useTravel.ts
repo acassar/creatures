@@ -46,12 +46,15 @@ export function useTravel(game: Game) {
   const now = ref(Date.now())
   /** Durées restantes des ordres, datées à la réception. */
   const received = ref(Date.now())
-  watch(world, (w) => {
+  watch(world, (w, previous) => {
     received.value = Date.now()
-    // Envoyée ailleurs depuis un autre appareil : l'ordre de moniteur tombe.
-    for (const [id, pin] of Object.entries(w?.pins ?? {})) {
-      if (pin.to === screen || !monitorPins[Number(id)]) continue
-      delete monitorPins[Number(id)]
+    // Envoyée ailleurs ou rappelée depuis un autre appareil : l'ordre de
+    // moniteur tombe avec celui que le serveur connaissait.
+    for (const id of Object.keys(monitorPins).map(Number)) {
+      const pin = w?.pins[id]
+      const gone = !!w && !!previous?.pins[id] && !pin
+      if (!gone && (!pin || pin.to === screen)) continue
+      delete monitorPins[id]
       saveMonitors()
     }
   })
@@ -255,7 +258,13 @@ export function useTravel(game: Game) {
 
   /** Amis chez qui l'une des nôtres est arrivée. */
   const visiting = () =>
-    Object.values(world.value?.places ?? {}).flatMap((place) => friendOf(place) ?? [])
+    state.value.creatures.flatMap((c) => {
+      const place = c.shown ? world.value?.places[c.id] : undefined
+      return (place && friendOf(place)) || []
+    })
+
+  /** Sur un moniteur qu'un plein écran recouvre, elle ne se montre pas. */
+  const covered = (x: number | undefined) => x !== undefined && !!floorAt(floors.value, x)?.covered
 
   return {
     residents,
@@ -269,6 +278,7 @@ export function useTravel(game: Game) {
     status,
     floor,
     visiting,
+    covered,
   }
 }
 

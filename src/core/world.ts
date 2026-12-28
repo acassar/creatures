@@ -75,6 +75,8 @@ export interface Floor {
   width: number
   /** Hauteur de son bas au-dessus du bas de la fenêtre. */
   lift: number
+  /** Une application en plein écran le recouvre. */
+  covered?: boolean
 }
 
 /** Le moniteur sous l'abscisse `x`, ou le plus proche. */
