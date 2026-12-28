@@ -50,7 +50,7 @@ espaces au plus). Ils peuvent installer l'application et y mettre ton adresse.
 ## Ce qu'il garde
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
-créatures, et le profil montré aux amis (pseudo, amis ajoutés, apparence des
+créatures, l'ordre des écrans et les envois en cours, et le profil montré aux amis (pseudo, amis ajoutés, apparence des
 créatures affichées). Pas de compte, pas d'e-mail. L'activité transmise entre
 appareils (une catégorie, jamais un nom de programme) n'est pas écrite.
 

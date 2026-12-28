@@ -5,6 +5,7 @@ import { SPECIES } from './species'
 import type { Aptitude, Creature, GameState, Species, Stage, Variant } from './types'
 
 export interface Visitor {
+  id: number
   species: Species
   stage: Stage
   variant: Variant
@@ -25,6 +26,7 @@ export function profileOf(state: GameState) {
     creatures: state.creatures
       .filter((c) => c.shown)
       .map((c): Visitor => ({
+        id: c.id,
         species: c.species,
         stage: stageFor(c.xp),
         variant: c.variant,

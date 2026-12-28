@@ -29,6 +29,7 @@ function setup(initial: GameState) {
       replace: (next) => (state = next),
       today: () => today,
       status: (s) => (status = s),
+      world: () => {},
     },
     (() => socket) as any,
   )

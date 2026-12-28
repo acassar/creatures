@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
-import { visitorCreature } from './core/friends'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import type { Creature as CreatureState, Need } from './core/types'
 import CheatPanel from './ui/CheatPanel.vue'
@@ -10,15 +9,23 @@ import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
+import ScreensPanel from './ui/ScreensPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
+import TravelPanel from './ui/TravelPanel.vue'
 import type { AnimationName } from './ui/sprites'
 import { useGame } from './useGame'
+import { useTravel } from './useTravel'
 
 type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'cheats'
 
 const game = useGame()
 const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus, friendCode, friends } =
   game
+const { world, floors, screen, sync } = game
+const travel = useTravel(game)
+const { residents } = travel
+/** Cachées ou sous un plein écran, elles ne partent pas d'elles-mêmes. */
+const STAY = { left: false, right: false }
 
 // `?panel=cheats` ouvre un panneau directement pendant le développement.
 const panel = ref<Panel | null>(new URLSearchParams(location.search).get('panel') as Panel | null)
@@ -46,39 +53,45 @@ const positions = reactive<Record<number, number>>({})
 const timers = new Map<number, number>()
 const STARTS = [0.75, 0.55, 0.35]
 
-const met = (code: string) => state.value.day.met.includes(code)
-/** La première créature de chaque ami vient en visite. */
-const visitors = computed(() =>
-  friends.value
-    .flatMap((f, i) => {
-      const creature = f.creatures[0] && visitorCreature(-1 - i, f.creatures[0])
-      return creature ? [{ code: f.code, name: f.name || 'Ami', creature }] : []
-    })
-    // Trois à la fois : d'abord les amis pas encore rencontrés aujourd'hui.
-    .sort((a, b) => Number(met(a.code)) - Number(met(b.code)))
-    .slice(0, 3),
-)
 // Une rencontre par jour et par ami : la règle du jeu refuse les suivantes.
 const meeting = window.setInterval(() => {
   const { away, day, creatures } = state.value
   if (settings.value.paused || away || !creatures.some((c) => c.shown && stageFor(c.xp) !== 'egg')) return
-  const next = visitors.value.find((v) => !day.met.includes(v.code))
-  if (next && day.met.length < DAILY_MEETINGS) game.act({ kind: 'meet', code: next.code })
+  // Un ami dont une créature est là, ou chez qui l'une des nôtres est arrivée.
+  const present = friends.value.filter((f) => f.creatures.length).map((f) => f.code)
+  const next = [...present, ...travel.visiting()].find((code) => !day.met.includes(code))
+  if (next && day.met.length < DAILY_MEETINGS) game.act({ kind: 'meet', code: next })
 }, 20_000)
 onUnmounted(() => window.clearInterval(meeting))
 
 const shown = computed(() => state.value.creatures.filter((c) => c.shown))
-/** Celle dont on a ouvert le panneau, ou la première affichée. */
+const here = computed(() => residents.value.filter((r) => !r.owner && !r.exit))
+/** Celle dont on a ouvert le panneau, ou la première présente ici. */
 const current = computed<CreatureState | undefined>(
-  () => shown.value.find((c) => c.id === selected.value) ?? shown.value[0],
+  () =>
+    shown.value.find((c) => c.id === selected.value) ??
+    shown.value.find((c) => c.id === here.value[0]?.creature.id) ??
+    shown.value[0],
+)
+/** Aucune ici : sans icône près de l'horloge, il faut un autre accès au menu. */
+const allAway = computed(
+  () => bridge.device !== 'desktop' && !!world.value && shown.value.length > 0 && !here.value.length,
 )
 
+/** Le moniteur sur lequel poser les panneaux, et sa place dans la fenêtre. */
+const monitor = computed(() => {
+  const x = positions[current.value?.id ?? 0]
+  return travel.floor(x === undefined ? window.innerWidth * 0.75 : x + 72)
+})
+const panelBottom = computed(() => `${monitor.value?.lift ?? 0}px`)
 // À côté de la créature, pour ne pas cacher ses réactions.
 const panelLeft = computed(() => {
-  const x = positions[current.value?.id ?? 0] ?? window.innerWidth * 0.75
+  const min = monitor.value?.left ?? 0
+  const width = monitor.value?.width ?? window.innerWidth
+  const x = positions[current.value?.id ?? 0] ?? min + width * 0.75
   const before = x - 372
-  const side = before >= 8 ? before : x + 176
-  return Math.max(8, Math.min(side, window.innerWidth - 348))
+  const side = before >= min + 8 ? before : x + 176
+  return Math.max(min + 8, Math.min(side, min + width - 348))
 })
 
 function play(id: number, name: AnimationName, ms: number) {
@@ -167,34 +180,37 @@ onUnmounted(() => {
   <!-- v-show : les créatures gardent leur place pendant le plein écran, ou cachées. -->
   <main v-if="ready" v-show="!fullscreen && !hidden">
     <Creature
-      v-for="(c, i) in shown"
-      :key="c.id"
-      :creature="c"
-      :away="state.away"
-      :start="STARTS[i]!"
-      :action="actions[c.id]?.name ?? null"
-      :turn="actions[c.id]?.turn ?? 0"
-      :paused="settings.paused"
-      @select="select(c)"
-      @move="positions[c.id] = $event"
+      v-for="(r, i) in residents"
+      :key="r.key"
+      :creature="r.creature"
+      :away="!r.owner && state.away"
+      :start="STARTS[i % STARTS.length]!"
+      :action="r.owner ? null : (actions[r.creature.id]?.name ?? null)"
+      :turn="r.owner ? 0 : (actions[r.creature.id]?.turn ?? 0)"
+      :paused="!r.owner && settings.paused"
+      :owner="r.owner"
+      :floors="floors"
+      :bounds="travel.bounds(r)"
+      :neighbors="hidden || fullscreen ? STAY : travel.neighbors(r)"
+      :leave-to="travel.leaveTo(r)"
+      :enter="r.enter"
+      :exit="r.exit"
+      @select="r.owner || select(r.creature)"
+      @move="r.owner || (positions[r.creature.id] = $event)"
+      @edge="r.owner || travel.cross(r.creature.id, $event)"
       @drag="onDrag"
     />
-    <Creature
-      v-for="(v, i) in visitors"
-      :key="v.code"
-      :creature="v.creature"
-      :away="false"
-      :start="0.15 + i * 0.12"
-      :action="null"
-      :turn="0"
-      :paused="false"
-      :owner="v.name"
-      @drag="onDrag"
-    />
-    <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter">
+    <button v-if="allAway && !panel" class="hit elsewhere" @click="panel = 'status'">
+      Elles sont ailleurs
+    </button>
+    <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter" :style="{ marginBottom: panelBottom }">
       <StarterPanel @choose="game.choose" @join="panel = 'settings'" />
     </section>
-    <section v-else-if="panel && !fullscreen" class="panel hit" :style="{ left: `${panelLeft}px` }">
+    <section
+      v-else-if="panel && !fullscreen"
+      class="panel hit"
+      :style="{ left: `${panelLeft}px`, marginBottom: panelBottom }"
+    >
       <header class="bar">
         <nav class="tabs">
           <button :aria-pressed="panel === 'status'" @click="panel = 'status'">
@@ -222,6 +238,7 @@ onUnmounted(() => {
           @care="onCare"
           @pet="play(current.id, 'joy', 2000)"
         />
+        <TravelPanel :key="current.id" :travel="travel" :id="current.id" />
       </template>
       <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />
       <FriendsPanel
@@ -231,12 +248,14 @@ onUnmounted(() => {
         :friends="friends"
         @act="game.act"
       />
-      <SettingsPanel
-        v-else-if="panel === 'settings'"
-        :settings="settings"
-        :sync-status="syncStatus"
-        @update="game.updateSettings"
-      />
+      <template v-else-if="panel === 'settings'">
+        <SettingsPanel
+          :settings="settings"
+          :sync-status="syncStatus"
+          @update="game.updateSettings"
+        />
+        <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />
+      </template>
       <CheatPanel
         v-else-if="panel === 'cheats' && cheats.enabled"
         :game="game"

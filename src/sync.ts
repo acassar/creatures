@@ -15,6 +15,7 @@ import {
 } from './core/actions'
 import { profileOf, type Friend } from './core/friends'
 import type { Activity, GameState } from './core/types'
+import type { World } from './core/world'
 
 export type Device = 'desktop' | 'vscode' | 'phone'
 export type SyncStatus =
@@ -39,6 +40,8 @@ export interface Game {
   /** Code d'ami de cet espace, puis amis réciproques et leurs créatures. */
   friendCode?(code: string): void
   visitors?(friends: Friend[]): void
+  /** La rangée des écrans ; `null` hors connexion. */
+  world?(world: World | null): void
 }
 
 /** Une partie avec des créatures vaut mieux qu'une vide ; puis on compare l'XP. */
@@ -59,6 +62,7 @@ export function createSync(game: Game, open: typeof io = io) {
   let retry: ReturnType<typeof setTimeout> | undefined
   const activities = new Map<string, { activity: Activity; at: number }>()
 
+  let present = true
   const set = (next: SyncStatus) => {
     status = next
     game.status(next)
@@ -72,6 +76,7 @@ export function createSync(game: Game, open: typeof io = io) {
   }
 
   function onSpace(message: { data: string | null; leader: boolean; friendCode?: string }) {
+    if (!present) socket?.emit('present', false)
     if (message.friendCode) game.friendCode?.(message.friendCode)
     const remote = message.data ? unpackState(message.data, game.today()) : null
     const local = game.state()
@@ -107,11 +112,12 @@ export function createSync(game: Game, open: typeof io = io) {
   }
 
   return {
-    connect(url: string, key: string, device: Device) {
+    connect(url: string, key: string, device: Device, screen?: string) {
       this.disconnect()
       if (!url || !key) return
       set('connecting')
-      socket = open(url, { auth: { key, device }, transports: ['websocket'] })
+      socket = open(url, { auth: { key, device, screen }, transports: ['websocket'] })
+      socket.on('world', (world: World) => game.world?.(world))
       socket.on('space', onSpace)
       socket.on('relay', onRelay)
       socket.on('visitors', (friends: Friend[]) => game.visitors?.(friends))
@@ -119,6 +125,7 @@ export function createSync(game: Game, open: typeof io = io) {
       socket.on('disconnect', () => {
         fresh = true
         set('connecting')
+        game.world?.(null)
       })
       const opened = socket
       socket.on('connect_error', () => {
@@ -136,9 +143,30 @@ export function createSync(game: Game, open: typeof io = io) {
       activities.clear()
       game.friendCode?.('')
       game.visitors?.([])
+      game.world?.(null)
       set('off')
     },
     push,
+    /** La créature passe le bord de cet écran. */
+    cross(id: number, to: string) {
+      socket?.emit('cross', { id, to })
+    },
+    /** « Va là », pour `minutes` ou jusqu'à nouvel ordre (`null`). */
+    order(id: number, to: string, minutes: number | null) {
+      socket?.emit('send', { id, to, minutes })
+    },
+    recall(id: number) {
+      socket?.emit('recall', { id })
+    },
+    arrange(screens: string[]) {
+      socket?.emit('order', { screens })
+    },
+    /** Vue repliée ou page masquée : cet écran sort de la rangée. */
+    show(visible: boolean) {
+      if (present === visible) return
+      present = visible
+      socket?.emit('present', visible)
+    },
     /** Geste d'un suiveur, ou activité d'un appareil qui ne mène pas. */
     send(action: Action) {
       socket?.emit('relay', action)
