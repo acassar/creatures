@@ -30,6 +30,9 @@ function generate() {
   const bytes = crypto.getRandomValues(new Uint8Array(20))
   key.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
+const phone = computed(
+  () => `${props.settings.sync.url.replace(/\/+$/, '')}/#code=${encodeURIComponent(props.settings.sync.key)}`,
+)
 const short = computed(() => key.value.trim() !== '' && key.value.trim().length < MIN_KEY_LENGTH)
 function saveSync() {
   if (short.value) return
@@ -72,6 +75,10 @@ function saveSync() {
   </div>
   <p v-if="short" class="note">Le code doit faire au moins {{ MIN_KEY_LENGTH }} caractères.</p>
   <p class="note">{{ STATUS[syncStatus] }}</p>
+  <label v-if="settings.sync.url && settings.sync.key">
+    Adresse à ouvrir sur le téléphone
+    <input :value="phone" type="text" readonly @focus="($event.target as HTMLInputElement).select()" />
+  </label>
   <p class="note">
     Seul le nom du programme au premier plan est lu, puis oublié. La synchro n'envoie que l'état des
     créatures et une catégorie d'activité.

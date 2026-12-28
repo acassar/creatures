@@ -5,6 +5,7 @@ import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import { localDate, newGame, tick } from './core/game'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import type { GameState, Need, Settings, Species } from './core/types'
+import { homeSync, isHome } from './home'
 import { createSync, type SyncStatus } from './sync'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
@@ -136,6 +137,7 @@ export function useGame() {
       }
     }
     ready.value = true
+    if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
     connect()
     last = performance.now()
     stopTicking = await bridge.onTick(() => void step())

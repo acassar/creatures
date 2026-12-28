@@ -29,6 +29,13 @@ location / {
 
 Avec Caddy : `reverse_proxy 127.0.0.1:3000`.
 
+## Sur le téléphone
+
+Le serveur sert aussi la « maison » des créatures. Dans les réglages de
+l'application, copie **Adresse à ouvrir sur le téléphone**, ouvre-la dans Chrome sur
+le OnePlus, puis menu ⋮ → *Ajouter à l'écran d'accueil* pour l'avoir en plein écran.
+L'écran reste allumé tant qu'elle est affichée. PC éteint, les créatures dorment.
+
 ## Ce qu'il garde
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
