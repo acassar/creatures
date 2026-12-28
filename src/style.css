@@ -96,21 +96,21 @@ body,
   opacity: 0;
   animation: glint 2.4s ease-in-out infinite;
 }
-.glints .fx-1 {
+.effects.glints .fx-1 {
   left: 6px;
   top: 30px;
 }
-.glints .fx-2 {
+.effects.glints .fx-2 {
   left: 60px;
   top: 22px;
   animation-delay: 1.2s;
 }
-.glints .fx-3 {
+.effects.glints .fx-3 {
   left: 16px;
   top: 8px;
   animation-delay: 0.6s;
 }
-.glints .fx-4 {
+.effects.glints .fx-4 {
   left: 52px;
   top: 52px;
   animation-delay: 1.8s;

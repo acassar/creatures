@@ -5,7 +5,13 @@ import { STAGE_XP, stageFor } from '../core/rules'
 import type { GameState } from '../core/types'
 import { ANIMATIONS, COLUMNS, EGG_ANIMATIONS, FRAME, sheetUrl, iconUrl, type AnimationName, type Icon } from './sprites'
 
-const props = defineProps<{ state: GameState; action: AnimationName | null; paused: boolean }>()
+const props = defineProps<{
+  state: GameState
+  action: AnimationName | null
+  /** Change à chaque soin, pour rejouer ses effets. */
+  turn: number
+  paused: boolean
+}>()
 const emit = defineEmits<{ select: []; move: [x: number]; drag: [dragging: boolean] }>()
 
 const SCALE = 3
@@ -94,7 +100,7 @@ const glints = computed(() =>
   props.state.variant === 'legendary' ? 4 : props.state.variant === 'epic' ? 2 : 0,
 )
 
-// Fâchée ou boudeuse, elle tourne le dos à ce qu'elle regardait.
+// Boudeuse, elle tourne le dos ; fâchée, elle fait face pour qu'on le voie.
 const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
 
 const sprite = computed(() => {
@@ -127,7 +133,9 @@ onMounted(() => {
   moveTimer = window.setInterval(() => {
     if (dragging.value) return
     // La fenêtre peut avoir changé de taille (résolution, écran).
-    x.value = Math.min(x.value, Math.max(0, window.innerWidth - SIZE))
+    const right = Math.max(0, window.innerWidth - SIZE)
+    x.value = Math.min(x.value, right)
+    if (target.value !== null) target.value = Math.min(target.value, right)
     if (lift.value > 0) lift.value = Math.max(0, lift.value - 900 * dt)
     const calm = currentMood.value === 'happy' || currentMood.value === 'request'
     if (!calm || props.paused || props.action || stage.value === 'egg') {
@@ -200,7 +208,7 @@ function up() {
         @pointercancel="up"
       />
     </div>
-    <div v-if="effect && !paused" :key="scene" class="effects" :class="`effects-${scene}`">
+    <div v-if="effect && !paused" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
       <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
     </div>
     <div v-if="stage !== 'egg' && glints" class="effects glints">
