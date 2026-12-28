@@ -281,7 +281,11 @@ onUnmounted(() => {
         :state="state"
         :code="friendCode"
         :friends="friends"
+        :meeting="game.meeting.value"
+        :open="sync.meetOpen"
+        :join="sync.meetJoin"
         @act="game.act"
+        @met="game.greeted"
       />
       <template v-else-if="panel === 'settings'">
         <SettingsPanel

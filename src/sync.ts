@@ -4,7 +4,7 @@
  * transmettent leurs gestes et leur activité.
  */
 import { io, type Socket } from 'socket.io-client'
-import { mergeActivity } from './core/game'
+import { mergeActivity, type Gift } from './core/game'
 import {
   applyAction,
   packState,
@@ -32,7 +32,22 @@ const RETRY_MS = 30_000
 /** Au-delà, l'activité d'un appareil n'est plus prise en compte. */
 const ACTIVITY_TTL_MS = 5000
 
+export interface Met {
+  code: string
+  name: string
+  gift: Gift
+}
+
+export interface MeetReply {
+  ok: boolean
+  code?: string
+  met?: Met
+  reason?: 'unknown' | 'slow-down' | 'gone' | 'offline'
+}
+
 export interface Game {
+  /** Quelqu'un vient de taper notre code de rencontre. */
+  met?(met: Met): void
   state(): GameState
   replace(state: GameState): void
   today(): string
@@ -111,7 +126,19 @@ export function createSync(game: Game, open: typeof io = io) {
     push()
   }
 
+  /** Un serveur pas encore mis à jour ne répond pas. */
+  async function ask(event: string, body: unknown): Promise<MeetReply> {
+    if (!socket?.connected) return { ok: false, reason: 'offline' }
+    try {
+      return await socket.timeout(5000).emitWithAck(event, body)
+    } catch {
+      return { ok: false, reason: 'offline' }
+    }
+  }
+
   return {
+    meetOpen: (gift: Gift) => ask('meet-open', { gift }),
+    meetJoin: (code: string, gift: Gift) => ask('meet-join', { code, gift }),
     connect(url: string, key: string, device: Device, screen?: string) {
       this.disconnect()
       if (!url || !key) return
@@ -120,6 +147,7 @@ export function createSync(game: Game, open: typeof io = io) {
       socket.on('world', (world: World) => game.world?.(world))
       socket.on('space', onSpace)
       socket.on('relay', onRelay)
+      socket.on('met', (met: Met) => game.met?.(met))
       socket.on('visitors', (friends: Friend[]) => game.visitors?.(friends))
       // Coupure : chacun continue seul, puis on se réconcilie au retour.
       socket.on('disconnect', () => {

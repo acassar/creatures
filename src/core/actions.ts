@@ -1,6 +1,7 @@
 /** Les gestes du joueur, sous une forme qu'un appareil peut transmettre au meneur. */
 import {
   care,
+  encounter,
   meet,
   setFriend,
   setName,
@@ -9,6 +10,7 @@ import {
   startGame,
   success,
   walk,
+  type Gift,
 } from './game'
 import { parseSave } from './save'
 import type { Activity, GameState, Need } from './types'
@@ -23,6 +25,7 @@ export type Action =
   | { kind: 'name'; name: string }
   | { kind: 'friend'; code: string; friend: boolean }
   | { kind: 'meet'; code: string }
+  | { kind: 'encounter'; code: string; gift: Gift }
 
 export function applyAction(state: GameState, action: Action, today: string): GameState {
   switch (action.kind) {
@@ -44,6 +47,8 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return setFriend(state, action.code, action.friend)
     case 'meet':
       return meet(state, action.code, today)
+    case 'encounter':
+      return encounter(state, action.code, action.gift, today)
   }
 }
 
@@ -76,6 +81,10 @@ export function parseAction(raw: any): Action | null {
     case 'friend':
       return typeof raw.code === 'string' && typeof raw.friend === 'boolean'
         ? { kind: 'friend', code: raw.code, friend: raw.friend }
+        : null
+    case 'encounter':
+      return typeof raw.code === 'string' && ['hello', 'treat', 'ball'].includes(raw.gift)
+        ? { kind: 'encounter', code: raw.code, gift: raw.gift }
         : null
     case 'meet':
       return typeof raw.code === 'string' ? { kind: 'meet', code: raw.code } : null

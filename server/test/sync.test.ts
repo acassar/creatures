@@ -244,3 +244,27 @@ test('on envoie une créature chez un ami, puis on la rappelle', async () => {
   bob.socket.emit('profile', { ...profile('Bob', ana.code), friends: [] })
   await ana.world((w) => !w.places['7'] && !w.pins['7'])
 })
+
+test('deux appareils se rencontrent par un code, une seule fois', async () => {
+  const open = async (key: string) => {
+    const device = join_('phone', key)
+    const { friendCode } = await device.next()
+    return { ...device, friendCode }
+  }
+  const ana = await open(KEY)
+  const bob = await open('un-deuxieme-code-assez-long-000')
+  const { code } = await ana.socket.emitWithAck('meet-open', { gift: 'treat' })
+  expect(code).toMatch(/^\d{4}$/)
+  // Pas avec soi-même.
+  expect(await ana.socket.emitWithAck('meet-join', { code, gift: 'hello' })).toMatchObject({ ok: false })
+  const got = new Promise((resolve) => ana.socket.once('met', resolve))
+  expect(await bob.socket.emitWithAck('meet-join', { code, gift: 'ball' })).toMatchObject({
+    ok: true,
+    met: { code: ana.friendCode, gift: 'treat' },
+  })
+  expect(await got).toMatchObject({ code: bob.friendCode, gift: 'ball' })
+  expect(await bob.socket.emitWithAck('meet-join', { code, gift: 'ball' })).toEqual({
+    ok: false,
+    reason: 'unknown',
+  })
+})
