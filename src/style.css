@@ -421,3 +421,14 @@ body,
   display: inline-block;
   image-rendering: pixelated;
 }
+.embedded {
+  background: var(--vscode-sideBar-background);
+}
+.embedded body {
+  padding: 0;
+}
+.embedded .panel {
+  left: 8px !important;
+  right: 8px;
+  width: auto;
+}
