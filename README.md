@@ -72,10 +72,33 @@ Pour partager les créatures entre appareils, installe le [serveur](server/READM
 puis dans **Réglages** donne son adresse, crée un code et reprends le même code sur
 chaque appareil.
 
+## Appli Android
+
+`Creature.apk` est jointe à la
+[dernière version](https://github.com/acassar/creatures/releases/latest). Ouvre-la
+sur le téléphone, puis autorise l'installation depuis cette source. Dans
+**Réglages**, colle l'adresse « à ouvrir sur le téléphone » copiée sur le PC.
+
+### Clé de signature Android (une seule fois)
+
+Android n'accepte une mise à jour que si elle est signée avec la même clé. Avec un
+JDK installé (`winget install EclipseAdoptium.Temurin.17.JDK`), dans PowerShell :
+
+```powershell
+keytool -genkeypair -keystore "$HOME\.tauri\creature.jks" -alias creature -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Creature
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.tauri\creature.jks")) | Set-Clipboard
+```
+
+Dans **Secrets and variables → Actions → Secrets** : `ANDROID_KEYSTORE_BASE64` (le
+texte copié) et `ANDROID_KEYSTORE_PASSWORD` (le mot de passe choisi). Garde une
+copie du fichier `.jks` hors du dépôt. Sans ces secrets, l'APK reste dans les
+artefacts de la CI, signée avec une clé jetable : il faut la désinstaller avant
+chaque nouvelle version.
+
 ## Ailleurs que sur le bureau
 
 - **VS Code** : [l'extension](vscode/README.md).
-- **Téléphone** : la page servie par ton [serveur](server/README.md).
+- **Téléphone fixe (hub)** : la page servie par ton [serveur](server/README.md).
 
 ## Amis
 

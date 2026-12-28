@@ -5,7 +5,7 @@
 import { bridge } from './bridge'
 
 /** Hors développement, un navigateur est un téléphone ou un hub. */
-export const isHome = bridge.device === 'phone' && import.meta.env.PROD
+export const isHome = bridge.device === 'phone' && !bridge.mobile && import.meta.env.PROD
 
 /** Le code arrive après `#`, que le navigateur n'envoie jamais au serveur. */
 export function homeSync(saved: { url: string; key: string }) {

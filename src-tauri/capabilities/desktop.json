@@ -1,0 +1,15 @@
+{
+  "identifier": "desktop",
+  "description": "Ordinateur seulement : mise à jour automatique.",
+  "platforms": [
+    "windows",
+    "linux",
+    "macOS"
+  ],
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "updater:default"
+  ]
+}
