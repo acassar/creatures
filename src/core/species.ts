@@ -14,6 +14,3 @@ export const SPECIES: Record<Species, { name: string; rarity: Rarity }> = {
 }
 
 export const ALL_SPECIES = Object.keys(SPECIES) as Species[]
-
-/** Parmi elles se choisit le premier œuf. */
-export const STARTERS = ALL_SPECIES.filter((s) => SPECIES[s].rarity === 'common')

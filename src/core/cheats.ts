@@ -49,7 +49,12 @@ export const resetDay = (s: GameState): GameState => ({
   ...s,
   day: { ...s.day, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
 })
-export const restart = (today: string): GameState => newGame(today)
+/** Nouvelle partie : le pseudo et les amis restent. */
+export const restart = (state: GameState, today: string): GameState => ({
+  ...newGame(today),
+  name: state.name,
+  friends: state.friends,
+})
 
 /** Place l'état de façon à obtenir durablement l'humeur voulue. */
 export function forceMood(state: GameState, id: number, target: Mood): GameState {

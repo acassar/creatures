@@ -214,7 +214,7 @@ onUnmounted(() => {
       Elles sont ailleurs
     </button>
     <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter" :style="atRight">
-      <StarterPanel @choose="game.choose" @join="panel = 'settings'" />
+      <StarterPanel @start="game.start" @join="panel = 'settings'" />
     </section>
     <section
       v-else-if="panel && !fullscreen"
@@ -282,6 +282,7 @@ onUnmounted(() => {
         v-else-if="panel === 'cheats' && cheats.enabled"
         :game="game"
         :target="current?.id ?? 0"
+        @restarted="panel = null"
       />
       <button v-if="canHide" class="hide" @click="setHidden(true)">Cacher les créatures</button>
     </section>

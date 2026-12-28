@@ -13,7 +13,7 @@ pas signée : Windows affiche un avertissement au premier lancement
 
 ## Utiliser
 
-- Au premier lancement, choisis ton premier œuf parmi les espèces communes. Les
+- Au premier lancement, tu reçois un œuf tiré au sort, rare ou pas. Les
   suivants arrivent avec ton activité, environ un toutes les deux semaines.
 - Un clic sur une créature ouvre son panneau (soins, collection, réglages) ; on
   peut la faire glisser. Trois au plus sont affichées, les autres se reposent.

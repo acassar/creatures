@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { packState, parseAction } from '../src/core/actions'
-import { chooseStarter, newGame } from '../src/core/game'
+import { newGame, startGame } from '../src/core/game'
 import type { GameState } from '../src/core/types'
 import { createSync, type SyncStatus } from '../src/sync'
 
 const today = '2026-12-28'
 const withXp = (playerXp: number): GameState => ({
-  ...chooseStarter(newGame(today), 'elephant', () => 0),
+  ...startGame(newGame(today), () => 0),
   playerXp,
 })
 
@@ -82,7 +82,8 @@ describe('synchro', () => {
   })
   it('ignore un geste mal formé', () => {
     expect(parseAction({ kind: 'care', id: '1', need: 'hunger' })).toBeNull()
-    expect(parseAction({ kind: 'starter', species: 'licorne' })).toBeNull()
+    // L'espèce envoyée par une ancienne version est ignorée.
+    expect(parseAction({ kind: 'starter', species: 'licorne' })).toEqual({ kind: 'starter' })
     expect(parseAction(null)).toBeNull()
   })
   it("ne remplace pas une partie commencée par une vide, et suit l'absence du meneur", () => {

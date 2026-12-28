@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   addEgg,
   care,
-  chooseStarter,
   meet,
   mergeActivity,
   mood,
@@ -11,6 +10,7 @@ import {
   setFriend,
   setShown,
   shownCount,
+  startGame,
   success,
   tick,
   update,
@@ -43,7 +43,7 @@ function run(
   }
   return state
 }
-const started = () => chooseStarter(newGame(today), 'elephant', zero)
+const started = () => startGame(newGame(today), zero)
 const set = (s: GameState, patch: Partial<Creature>) => update(s, 1, (c) => ({ ...c, ...patch }))
 const baby = () => set(started(), { xp: STAGE_XP.baby })
 const first = (s: GameState) => s.creatures[0]!
@@ -130,9 +130,11 @@ describe('humeurs', () => {
 })
 
 describe('œufs et compagnons', () => {
-  it('commence par une espèce commune, au choix', () => {
-    expect(chooseStarter(newGame(today), 'dragon').creatures).toEqual([])
-    expect(first(chooseStarter(newGame(today), 'duck')).species).toBe('duck')
+  it('commence par un seul œuf tiré au sort, toutes raretés comprises', () => {
+    const rare = startGame(newGame(today), () => 0.99)
+    expect(rare.creatures).toMatchObject([{ species: 'dragon', variant: 'legendary', xp: 0, shown: true }])
+    expect(first(startGame(newGame(today), zero)).species).toBe('elephant')
+    expect(startGame(rare, zero)).toBe(rare)
   })
   it('donne un œuf à chaque palier, dix créatures au plus', () => {
     let s = set({ ...started(), playerXp: EGG_EVERY_XP - 1 }, { xp: 100 })
