@@ -288,6 +288,9 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const { code, gift } = (body ?? {}) as { code?: unknown; gift?: unknown }
     if (typeof code !== 'string' || !isGift(gift)) return { ok: false, reason: 'unknown' }
     const id = socket.data.id as string
+    // Un espace jamais enregistré ne coûte rien à créer : en changer à volonté
+    // remettrait le compte des essais à zéro et laisserait deviner le code.
+    if (!(await this.space(id)).stored.revision) return { ok: false, reason: 'unknown' }
     const offer = this.meetings.join(id, code, Date.now())
     if (typeof offer === 'string') return { ok: false, reason: offer }
     const host = this.server?.sockets.sockets.get(offer.socket)

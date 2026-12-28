@@ -90,6 +90,19 @@ test("la sauvegarde survit et le code n'est pas écrit sur le disque", async () 
   }
 })
 
+test('un code de rencontre ne se devine pas avec des espaces jetables', async () => {
+  const ana = join_('phone')
+  await ana.next()
+  const { code } = await ana.socket.emitWithAck('meet-open', { gift: 'hello' })
+  // Rien d'enregistré sous ce code : même le bon numéro est refusé.
+  const stranger = join_('phone', 'un-code-jetable-jamais-enregistre')
+  await stranger.next()
+  expect(await stranger.socket.emitWithAck('meet-join', { code, gift: 'hello' })).toEqual({
+    ok: false,
+    reason: 'unknown',
+  })
+})
+
 test('refuse un code trop court, un appareil inconnu et les espaces en trop', async () => {
   expect(await refused('desktop', 'court')).toBe('bad-key')
   expect(await refused('grille-pain', KEY)).toBe('bad-device')
@@ -249,6 +262,7 @@ test('deux appareils se rencontrent par un code, une seule fois', async () => {
   const open = async (key: string) => {
     const device = join_('phone', key)
     const { friendCode } = await device.next()
+    await device.push('p')
     return { ...device, friendCode }
   }
   const ana = await open(KEY)
