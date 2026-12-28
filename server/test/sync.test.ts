@@ -52,7 +52,7 @@ function join_(device: string, key = KEY) {
     throw new Error(`rien reçu (${device})`)
   }
   const push = (data: string) => socket.emitWithAck('push', { data }) as Promise<PushReply>
-  return { socket, next, push }
+  return { socket, inbox, next, push }
 }
 
 const refused = (device: string, key: string) =>
@@ -93,7 +93,13 @@ test("la sauvegarde survit et le code n'est pas écrit sur le disque", async () 
 test('refuse un code trop court, un appareil inconnu et les espaces en trop', async () => {
   expect(await refused('desktop', 'court')).toBe('bad-key')
   expect(await refused('grille-pain', KEY)).toBe('bad-device')
-  await join_('desktop', 'un-deuxieme-code-assez-long-000').next()
+  const late = join_('desktop', 'un-code-ouvert-avant-le-plein-0')
+  await late.next()
+  const second = join_('desktop', 'un-deuxieme-code-assez-long-000')
+  await second.next()
+  // Se connecter sans rien enregistrer ne prend pas de place.
+  expect(await second.push('z')).toMatchObject({ ok: true })
+  expect(await late.push('z')).toEqual({ ok: false, reason: 'full' })
   expect(await refused('desktop', 'un-troisieme-code-assez-long-00')).toBe('full')
 })
 
@@ -101,4 +107,16 @@ test('une sauvegarde trop grosse est refusée', async () => {
   const desktop = join_('desktop')
   await desktop.next()
   expect(await desktop.push('x'.repeat(70_000))).toEqual({ ok: false, reason: 'invalid' })
+})
+
+test('un meneur élu pendant une écriture le reste', async () => {
+  const code = join_('vscode')
+  await code.next()
+  const writing = code.push('d')
+  const desktop = join_('desktop')
+  const first = await desktop.next()
+  await writing
+  await new Promise((r) => setTimeout(r, 100))
+  const last = desktop.inbox.at(-1) ?? first
+  expect(last.leader).toBe(true)
 })

@@ -19,4 +19,4 @@ export interface SpaceMessage {
   leader: boolean
 }
 
-export type PushReply = { ok: true; revision: number } | { ok: false; reason: 'not-leader' | 'invalid' }
+export type PushReply = { ok: true; revision: number } | { ok: false; reason: 'not-leader' | 'invalid' | 'full' | 'storage' }

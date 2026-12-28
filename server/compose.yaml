@@ -5,6 +5,8 @@ services:
     ports:
       # Écoute seulement en local : le proxy HTTPS du VPS s'en charge.
       - '127.0.0.1:${PORT:-3000}:3000'
+    environment:
+      MAX_SPACES: ${MAX_SPACES:-20}
     volumes:
       - data:/data
 volumes:

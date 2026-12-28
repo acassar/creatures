@@ -30,7 +30,7 @@ interface Space {
 })
 export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   private readonly store = new Store(config().dataDir, config().maxSpaces)
-  private readonly spaces = new Map<string, Promise<Space | null>>()
+  private readonly spaces = new Map<string, Promise<Space>>()
 
   private server: Server | undefined
 
@@ -45,20 +45,20 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         return next(new Error('bad-device'))
       }
       const id = Store.id(key)
-      this.space(id).then(
-        (space) => {
-          if (!space) return next(new Error('full'))
+      this.store.hasRoom(id).then(
+        async (room) => {
+          if (!room) return next(new Error('full'))
+          await this.space(id)
           socket.data = { id, device }
           next()
         },
-        () => next(new Error('storage')),
-      )
+      ).catch(() => next(new Error('storage')))
     })
   }
 
   async handleConnection(socket: Socket) {
     const space = await this.space(socket.data.id as string)
-    if (!space || socket.disconnected) return
+    if (socket.disconnected) return
     space.members.set(socket.id, { id: socket.id, device: socket.data.device as Device })
     await socket.join(socket.data.id as string)
     this.elect(space, socket)
@@ -67,49 +67,59 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   async handleDisconnect(socket: Socket) {
     const space = await this.space(socket.data.id as string)
-    if (!space?.members.delete(socket.id)) return
+    if (!space.members.delete(socket.id)) return
     this.elect(space)
+    // Un code essayé sans rien enregistrer ne laisse rien derrière lui.
+    if (!space.members.size && !space.stored.revision) this.spaces.delete(socket.data.id as string)
   }
 
   @SubscribeMessage('push')
   async push(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<PushReply> {
     const space = await this.space(socket.data.id as string)
     const data = (body as { data?: unknown } | null)?.data
-    if (!space || typeof data !== 'string' || Buffer.byteLength(data) > MAX_DATA_BYTES) {
+    if (typeof data !== 'string' || Buffer.byteLength(data) > MAX_DATA_BYTES) {
       return { ok: false, reason: 'invalid' }
     }
     if (space.leader !== socket.id) return { ok: false, reason: 'not-leader' }
-    space.stored = { revision: space.stored.revision + 1, data }
-    const snapshot = space.stored
-    space.writing = space.writing
-      .catch(() => {})
-      .then(() => this.store.write(socket.data.id as string, snapshot))
-    await space.writing
-    socket
-      .to(socket.data.id as string)
-      .emit('space', { ...snapshot, leader: false } satisfies SpaceMessage)
-    return { ok: true, revision: snapshot.revision }
+    const id = socket.data.id as string
+    // Les envois d'un espace passent un par un ; rien n'est publié avant le disque.
+    const written = space.writing.then(async (): Promise<PushReply> => {
+      const next = { revision: space.stored.revision + 1, data }
+      try {
+        if (!(await this.store.write(id, next))) return { ok: false, reason: 'full' }
+      } catch (error) {
+        console.error('Écriture impossible', error)
+        return { ok: false, reason: 'storage' }
+      }
+      space.stored = next
+      // Le meneur a pu changer pendant l'écriture : chacun reçoit son rôle actuel.
+      for (const member of space.members.keys()) {
+        if (member !== socket.id) this.server?.to(member).emit('space', this.message(space, member))
+      }
+      return { ok: true, revision: next.revision }
+    })
+    space.writing = written
+    return written
   }
 
   /** Gestes et activité d'un suiveur, remis au meneur sans être lus ni gardés. */
   @SubscribeMessage('relay')
   async relay(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
     const space = await this.space(socket.data.id as string)
-    if (!space?.leader || space.leader === socket.id || !body || typeof body !== 'object') return
+    if (!space.leader || space.leader === socket.id || !body || typeof body !== 'object') return
     if (Buffer.byteLength(JSON.stringify(body)) > MAX_RELAY_BYTES) return
     socket.nsp.to(space.leader).emit('relay', { from: socket.id, body })
   }
 
-  private space(id: string): Promise<Space | null> {
+  private space(id: string): Promise<Space> {
     let space = this.spaces.get(id)
     if (!space) {
-      space = this.store.open(id).then((stored) => {
-        if (!stored) {
-          this.spaces.delete(id)
-          return null
-        }
-        return { stored, members: new Map(), leader: null, writing: Promise.resolve() }
-      })
+      space = this.store.read(id).then((stored) => ({
+        stored,
+        members: new Map(),
+        leader: null,
+        writing: Promise.resolve(),
+      }))
       space.catch(() => this.spaces.delete(id))
       this.spaces.set(id, space)
     }

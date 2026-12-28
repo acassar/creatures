@@ -7,9 +7,12 @@ entre tes appareils.
 
 ```sh
 git clone https://github.com/acassar/creatures && cd creatures/server
-docker compose up -d --build      # PORT=3010 devant la commande si 3000 est pris
+docker compose up -d --build
 curl http://127.0.0.1:3000/health # {"ok":true}
 ```
+
+Si le port 3000 est déjà pris, écris `PORT=3010` dans un fichier `.env` à côté de
+`compose.yaml`, et remplace 3000 par 3010 dans la commande ci-dessus et le proxy.
 
 Il faut ensuite un nom de domaine en HTTPS qui renvoie vers ce port, avec les
 WebSockets. Avec nginx, dans le bloc `server` du domaine :
