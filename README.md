@@ -79,6 +79,10 @@ chaque appareil.
 sur le téléphone, puis autorise l'installation depuis cette source. Dans
 **Réglages**, colle l'adresse « à ouvrir sur le téléphone » copiée sur le PC.
 
+**Widget** : bouton « Ajouter le widget à l'accueil » dans **Réglages**. Il montre ta
+créature et son humeur ; toucher *Nourrir* ou *Jouer* ouvre l'appli et fait le soin.
+Il se met à jour quand l'appli est ouverte.
+
 ### Clé de signature Android (une seule fois)
 
 Android n'accepte une mise à jour que si elle est signée avec la même clé. Avec un

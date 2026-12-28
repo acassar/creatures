@@ -16,6 +16,13 @@ const STATUS: Record<SyncStatus, string> = {
   refused: 'Le serveur refuse la connexion (code invalide ou serveur plein). Nouvel essai bientôt.',
 }
 
+const pinned = ref('')
+async function pinWidget() {
+  if (!(await bridge.widget!.pin())) {
+    pinned.value = "Ajoute-le à la main : appui long sur l'accueil, puis Widgets, puis Créature."
+  }
+}
+
 const games = ref(props.settings.games.join('\n'))
 function saveGames() {
   emit('update', {
@@ -75,6 +82,11 @@ function saveSync() {
     <span>Mes jeux en plus (un nom de programme par ligne, ex. <code>jeu.exe</code>)</span>
     <textarea v-model="games" rows="3" @change="saveGames" />
   </label>
+
+  <template v-if="bridge.widget">
+    <button @click="pinWidget">Ajouter le widget à l'accueil</button>
+    <p v-if="pinned" class="note">{{ pinned }}</p>
+  </template>
 
   <h3>Synchro entre appareils</h3>
   <label>Adresse du serveur <input v-model="url" type="url" placeholder="https://…" @change="paste" /></label>

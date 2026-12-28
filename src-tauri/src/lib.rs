@@ -32,6 +32,8 @@ pub fn run() {
             desktop::quit
         ])
         .setup(|app| Ok(desktop::setup(app)?));
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_pocket::init());
     #[cfg(mobile)]
     let builder = builder.invoke_handler(tauri::generate_handler![
         storage::load_save,
