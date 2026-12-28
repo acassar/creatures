@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { SPECIES } from './core/species'
@@ -8,6 +8,7 @@ import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
+import GuestPanel from './ui/GuestPanel.vue'
 import PocketPanel from './ui/PocketPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
@@ -38,6 +39,8 @@ const STAY = { left: false, right: false }
 // `?panel=cheats` ouvre un panneau directement pendant le développement.
 const panel = ref<Panel | null>(new URLSearchParams(location.search).get('panel') as Panel | null)
 const selected = ref(0)
+/** La visiteuse dont on a ouvert le panneau, par sa clé. */
+const guest = ref<string | null>(null)
 const dragging = ref(false)
 /** Créatures cachées du bureau : elles continuent de vivre. Au lancement, elles sont là. */
 const hidden = ref(false)
@@ -53,11 +56,14 @@ function setHidden(next: boolean) {
     farewellTimer = window.setTimeout(() => (farewell.value = false), 6000)
   }
 }
-watchEffect(() => (game.held.value = hidden.value || panel.value !== null))
+watchEffect(
+  () => (game.held.value = hidden.value || panel.value !== null || guest.value !== null),
+)
+watch(panel, (open) => open && (guest.value = null))
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
 const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
-const actions = reactive<Record<number, { name: AnimationName | null; turn: number }>>({})
+const actions = reactive<Record<string, { name: AnimationName | null; turn: number }>>({})
 const positions = reactive<Record<number, number>>({})
 /** Le milieu de chacune, visiteurs compris. */
 const places = reactive<Record<string, number>>({})
@@ -65,7 +71,7 @@ function moved(r: Resident, x: number) {
   places[r.key] = x + 72
   if (!r.owner) positions[r.creature.id] = x
 }
-const timers = new Map<number, number>()
+const timers = new Map<string, number>()
 const STARTS = [0.75, 0.55, 0.35]
 
 // Une rencontre par jour et par ami : la règle du jeu refuse les suivantes.
@@ -93,9 +99,21 @@ const allAway = computed(
   () => bridge.device !== 'desktop' && !!world.value && shown.value.length > 0 && !here.value.length,
 )
 
+const visited = computed(() =>
+  residents.value.find((r) => r.key === guest.value && r.owner && !r.exit),
+)
+// Repartie : son panneau se ferme.
+watch(visited, (r) => r || (guest.value = null))
+
+/** La place de la créature dont le panneau est ouvert. */
+const anchor = computed(() => {
+  if (!visited.value) return positions[current.value?.id ?? 0]
+  const middle = places[visited.value.key]
+  return middle === undefined ? undefined : middle - 72
+})
 /** Le moniteur sur lequel poser les panneaux, et sa place dans la fenêtre. */
 const monitor = computed(() => {
-  const x = positions[current.value?.id ?? 0]
+  const x = anchor.value
   return travel.floor(x === undefined ? window.innerWidth * 0.75 : x + 72)
 })
 const above = (lift = 0) => ({ marginBottom: `${lift}px`, maxHeight: `calc(100% - ${lift + 16}px)` })
@@ -105,24 +123,25 @@ const atRight = computed(() => above(travel.floor(window.innerWidth)?.lift))
 const panelLeft = computed(() => {
   const min = monitor.value?.left ?? 0
   const width = monitor.value?.width ?? window.innerWidth
-  const x = positions[current.value?.id ?? 0] ?? min + width * 0.75
+  const x = anchor.value ?? min + width * 0.75
   const before = x - 372
   const side = before >= min + 8 ? before : x + 176
   return Math.max(min + 8, Math.min(side, min + width - 348))
 })
 
-function play(id: number, name: AnimationName, ms: number) {
-  actions[id] = { name, turn: (actions[id]?.turn ?? 0) + 1 }
-  window.clearTimeout(timers.get(id))
+const own = (id: number) => `own-${id}`
+function play(key: string, name: AnimationName, ms: number) {
+  actions[key] = { name, turn: (actions[key]?.turn ?? 0) + 1 }
+  window.clearTimeout(timers.get(key))
   timers.set(
-    id,
-    window.setTimeout(() => (actions[id]!.name = null), ms),
+    key,
+    window.setTimeout(() => (actions[key]!.name = null), ms),
   )
 }
 function onCare(need: Need) {
   const id = current.value!.id
   game.care(id, need)
-  play(id, need === 'hunger' ? 'eat' : 'play', 4000)
+  play(own(id), need === 'hunger' ? 'eat' : 'play', 4000)
 }
 async function onTray(tray: TrayAction) {
   if (tray === 'quit') {
@@ -141,15 +160,32 @@ async function onTray(tray: TrayAction) {
   }
 }
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') panel.value = null
+  if (e.key !== 'Escape') return
+  panel.value = null
+  guest.value = null
+}
+/** Rien n'en sort : la visiteuse réagit ici, sans toucher à la partie de son maître. */
+function onGuest(name: AnimationName) {
+  play(guest.value!, name, name === 'joy' ? 2000 : 4000)
+}
+function open(r: Resident) {
+  if (!r.owner) return select(r.creature)
+  if (guest.value === r.key) {
+    guest.value = null
+    return
+  }
+  panel.value = null
+  guest.value = r.key
+  if (stageFor(r.creature.xp) !== 'egg') play(r.key, 'joy', 900)
 }
 function select(c: CreatureState) {
+  guest.value = null
   if (panel.value === 'status' && current.value?.id === c.id) panel.value = null
   else {
     selected.value = c.id
     // Le panneau de triche reste ouvert : il suit la créature choisie.
     if (panel.value !== 'cheats') panel.value = 'status'
-    if (stageFor(c.xp) !== 'egg') play(c.id, 'joy', 900)
+    if (stageFor(c.xp) !== 'egg') play(own(c.id), 'joy', 900)
   }
 }
 
@@ -203,8 +239,8 @@ onUnmounted(() => {
       :creature="r.creature"
       :away="!r.owner && !r.creature.pocket && state.away"
       :start="STARTS[i % STARTS.length]!"
-      :action="r.owner ? null : (actions[r.creature.id]?.name ?? null)"
-      :turn="r.owner ? 0 : (actions[r.creature.id]?.turn ?? 0)"
+      :action="actions[r.key]?.name ?? null"
+      :turn="actions[r.key]?.turn ?? 0"
       :paused="!r.owner && settings.paused"
       :owner="r.owner"
       :floors="floors"
@@ -213,7 +249,7 @@ onUnmounted(() => {
       :leave-to="travel.leaveTo(r)"
       :enter="r.enter"
       :exit="r.exit"
-      @select="r.owner || select(r.creature)"
+      @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
       @drag="onDrag"
@@ -254,7 +290,7 @@ onUnmounted(() => {
           :away="!current.pocket && state.away"
           :paused="settings.paused"
           @care="onCare"
-          @pet="play(current.id, 'joy', 2000)"
+          @pet="play(own(current.id), 'joy', 2000)"
         />
         <label v-if="shown.length > 1">
           Compagnon choisi
@@ -306,6 +342,19 @@ onUnmounted(() => {
         @restarted="panel = null"
       />
       <button v-if="canHide" class="hide" @click="setHidden(true)">Cacher les créatures</button>
+    </section>
+    <section
+      v-else-if="visited && !fullscreen"
+      class="panel hit"
+      :style="{ left: `${panelLeft}px`, ...above(monitor?.lift) }"
+    >
+      <header class="bar">
+        <strong>Créature en visite</strong>
+        <button class="close" aria-label="Fermer le menu" title="Fermer" @click="guest = null">
+          ×
+        </button>
+      </header>
+      <GuestPanel :creature="visited.creature" :owner="visited.owner!" @interact="onGuest" />
     </section>
   </main>
 </template>
