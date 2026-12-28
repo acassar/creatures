@@ -632,8 +632,27 @@ body,
 .home,
 .home body,
 .home #app {
-  background: linear-gradient(#1d1a33 0 70%, #3b6b4a 70% 100%) fixed;
   height: 100dvh;
+}
+/* Le paysage (tools/decor.py), ancré en bas ; la couleur est celle du pré. */
+.home {
+  --decor: url('./assets/decor/jour.png');
+  background: #3c8043 var(--decor) center bottom / auto max(960px, 100dvh) no-repeat fixed;
+  image-rendering: pixelated;
+}
+.home[data-moment='soir'] {
+  --decor: url('./assets/decor/soir.png');
+  background-color: #2f4a47;
+}
+.home[data-moment='nuit'] {
+  --decor: url('./assets/decor/nuit.png');
+  background-color: #173236;
+}
+/* Couché, le téléphone montre toute la largeur, en plus petit. */
+@media (orientation: landscape) {
+  .home {
+    background-size: auto max(640px, 100dvh, 67vw);
+  }
 }
 .home .creature {
   margin-bottom: 8dvh;
