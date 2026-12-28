@@ -6,6 +6,7 @@ import {
   DAILY_ACTIVITY_XP,
   DAILY_CARE_BONUSES,
   DAILY_MEETINGS,
+  DAILY_STEP_XP,
   DAILY_SUCCESSES,
   IDLE_AFTER_SECONDS,
   MAX_CREATURES,
@@ -14,6 +15,7 @@ import {
   MEETING_XP,
   REQUEST_BELOW,
   SUCCESS_CODE_MINUTES,
+  STEPS_PER_XP,
   SUCCESS_XP,
   SULK_AFTER,
   XP_PER_ACTIVE_SECOND,
@@ -33,8 +35,9 @@ export function newGame(today: string): GameState {
     version: 2,
     creatures: [],
     playerXp: 0,
-    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
+    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, stepXp: 0, met: [] },
     away: false,
+    pocketSince: 0,
     name: '',
     friends: [],
   }
@@ -55,6 +58,7 @@ export function newCreature(
     aptitudes: { code: 0, game: 0, creative: 0, music: 0 },
     celebrateSeconds: 0,
     shown: true,
+    pocket: false,
   }
 }
 
@@ -80,7 +84,7 @@ export function setShown(state: GameState, id: number, shown: boolean): GameStat
   const target = state.creatures.find((c) => c.id === id)
   if (!target || target.shown === shown) return state
   if (shown ? count >= MAX_SHOWN : count <= 1) return state
-  return update(state, id, (c) => ({ ...c, shown }))
+  return update(state, id, (c) => ({ ...c, shown, pocket: c.pocket && shown }))
 }
 
 export function update(
@@ -110,7 +114,7 @@ export function requests(c: Creature): Need[] {
 const dayFor = (state: GameState, today: string) =>
   state.day.date === today
     ? { ...state.day }
-    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] }
+    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, stepXp: 0, met: [] }
 
 export interface TickOptions {
   seconds: number
@@ -201,6 +205,35 @@ export function success(state: GameState, today: string, random?: () => number):
       : c,
   )
   return earnEggs({ ...state, creatures, day }, SUCCESS_XP, random)
+}
+
+/** Emporte une créature affichée sur le téléphone, ou la ramène. */
+export function setPocket(
+  state: GameState,
+  id: number,
+  pocket: boolean,
+  now = Date.now(),
+): GameState {
+  const target = state.creatures.find((c) => c.id === id)
+  if (!target || target.pocket === pocket || (pocket && !target.shown)) return state
+  return {
+    ...state,
+    pocketSince: pocket ? now : state.pocketSince,
+    creatures: state.creatures.map((c) =>
+      c.id === id ? { ...c, pocket } : pocket ? { ...c, pocket: false } : c,
+    ),
+  }
+}
+
+/** Les pas faits avec la créature emportée, jusqu'au plafond du jour. */
+export function walk(state: GameState, steps: number, today: string, random?: () => number): GameState {
+  const day = dayFor(state, today)
+  const walker = state.creatures.find((c) => c.pocket)
+  const gained = Math.min(DAILY_STEP_XP - day.stepXp, steps / STEPS_PER_XP)
+  if (!walker || !(gained > 0)) return state
+  day.stepXp += gained
+  const next = update({ ...state, day }, walker.id, (c) => ({ ...c, xp: c.xp + gained }))
+  return earnEggs(next, gained, random)
 }
 
 export function setName(state: GameState, name: string): GameState {

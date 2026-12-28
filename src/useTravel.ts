@@ -3,6 +3,7 @@
  * ordres vers un écran, un moniteur ou un ami.
  */
 import { computed, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import { bridge } from './bridge'
 import { visitorCreature } from './core/friends'
 import type { Creature } from './core/types'
 import {
@@ -71,7 +72,9 @@ export function useTravel(game: Game) {
     if (elsewhere.value) return here
     const w = world.value
     for (const creature of state.value.creatures) {
-      if (creature.shown && (!w || placeOf(w, creature.id) === screen)) {
+      // Emportée, elle n'est plus que sur le téléphone, où qu'elle ait été.
+      const there = creature.pocket ? !!bridge.mobile : !w || placeOf(w, creature.id) === screen
+      if (creature.shown && there) {
         here.set(`own-${creature.id}`, { creature })
       }
     }

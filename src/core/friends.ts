@@ -24,7 +24,7 @@ export function profileOf(state: GameState) {
     name: state.name,
     friends: state.friends,
     creatures: state.creatures
-      .filter((c) => c.shown)
+      .filter((c) => c.shown && !c.pocket)
       .map((c): Visitor => ({
         id: c.id,
         species: c.species,

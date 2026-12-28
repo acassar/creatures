@@ -53,6 +53,13 @@ export interface Bridge {
     /** Le soin demandé depuis le widget, une seule fois. */
     launch(): Promise<Need | null>
   }
+  /** Téléphone : le podomètre. Rien n'en sort, sauf un nombre de pas. */
+  steps?: {
+    /** Demande l'autorisation ; faux si elle est refusée. */
+    permit(): Promise<boolean>
+    /** Pas faits depuis `since` (millisecondes). */
+    since(since: number): Promise<number>
+  }
   version(): Promise<string>
   /** Bureau : la version publiée plus récente, déjà téléchargée et vérifiée. */
   findUpdate?(): Promise<PendingUpdate | null>
@@ -117,6 +124,11 @@ const android: Bridge = {
   setHitRegions: async () => {},
   onTray: async () => {},
   onTick: everySecond,
+  steps: {
+    permit: async () => (await invoke<{ granted: boolean }>('plugin:pocket|permit')).granted,
+    since: async (since) =>
+      (await invoke<{ steps: number }>('plugin:pocket|steps', { since })).steps,
+  },
   widget: {
     show: (content) => invoke('plugin:pocket|widget', { ...content }),
     pin: async () => (await invoke<{ asked: boolean }>('plugin:pocket|pin')).asked,

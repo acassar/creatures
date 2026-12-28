@@ -23,10 +23,10 @@ export function picture(c: Creature, away: boolean): Picture {
   }
 }
 
-/** La créature du widget : la première affichée qui a éclos, sinon l'œuf. */
+/** La créature du widget : celle emportée, sinon la première affichée qui a éclos. */
 export function widgetCreature(creatures: Creature[]): Creature | undefined {
   const shown = creatures.filter((c) => c.shown)
-  return shown.find((c) => stageFor(c.xp) !== 'egg') ?? shown[0]
+  return shown.find((c) => c.pocket) ?? shown.find((c) => stageFor(c.xp) !== 'egg') ?? shown[0]
 }
 
 export function title(c: Creature): string {
