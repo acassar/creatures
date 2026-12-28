@@ -7,6 +7,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type { Activity } from './core/types'
+import type { Device } from './sync'
 
 export interface Snapshot extends Activity {
   fullscreen: boolean
@@ -22,6 +23,9 @@ export interface Region {
 export type TrayAction = 'settings' | 'cheats' | 'pause' | 'quit'
 
 export interface Bridge {
+  device: Device
+  /** Réussites (commit, tâche) signalées par l'hôte : VS Code seulement. */
+  onSuccess?(handler: () => void): Promise<() => void>
   version(): Promise<string>
   activity(games: string[], paused: boolean): Promise<Snapshot>
   load(): Promise<string | null>
@@ -40,6 +44,7 @@ export interface Bridge {
 }
 
 const tauri: Bridge = {
+  device: 'desktop',
   version: getVersion,
   activity: (games, paused) => invoke('activity', { games, paused }),
   load: () => invoke('load_save'),
@@ -53,7 +58,9 @@ const tauri: Bridge = {
 
 const KEY = 'creatures-save'
 const browser: Bridge = {
-  version: async () => '0.1.0',
+  // Un navigateur est la « maison » sur le téléphone : il ne détecte rien.
+  device: 'phone',
+  version: async () => '0.3.0',
   activity: async () => ({ idleSeconds: 0, category: 'other', music: false, fullscreen: false }),
   load: async () => localStorage.getItem(KEY),
   save: async (json) => localStorage.setItem(KEY, json),

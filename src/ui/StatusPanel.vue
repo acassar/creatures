@@ -1,49 +1,40 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { mood } from '../core/game'
-import { STAGE_XP, stageFor } from '../core/rules'
-import type { GameState, Mood, Need, Stage, Variant } from '../core/types'
+import { STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
+import { SPECIES } from '../core/species'
+import type { Creature, Need } from '../core/types'
+import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
 
-const props = defineProps<{ state: GameState; paused: boolean }>()
+const props = defineProps<{ creature: Creature; away: boolean; paused: boolean }>()
 const emit = defineEmits<{ care: [need: Need]; pet: [] }>()
 
-const MOODS: Record<Mood, string> = {
-  happy: 'Joyeux',
-  request: 'Réclame',
-  bored: "S'ennuie",
-  sulk: 'Boude',
-  angry: 'Fâché',
-  sleep: 'Dort',
-  celebrate: 'Fait la fête',
-}
-const STAGES: Record<Stage, string> = { egg: 'Œuf', baby: 'Bébé', child: 'Enfant' }
-const VARIANTS: Record<Variant, string> = {
-  common: 'commune',
-  rare: 'rare',
-  epic: 'épique',
-  legendary: 'légendaire',
-}
-
-const stage = computed(() => stageFor(props.state.xp))
-const goal = computed(() => (stage.value === 'egg' ? STAGE_XP.baby : STAGE_XP.child))
+const stage = computed(() => stageFor(props.creature.xp))
+const next = computed(() => ORDER[ORDER.indexOf(stage.value) + 1])
+const goal = computed(() => (next.value ? STAGE_XP[next.value] : null))
+const aptitudes = computed(() => visibleAptitudes(props.creature).map((a) => APTITUDES[a]))
 </script>
 
 <template>
-  <h2>
-    {{ STAGES[stage] }}
-    <small v-if="state.variant">· variante {{ VARIANTS[state.variant] }}</small>
+  <h2 v-if="stage === 'egg'">Un œuf mystérieux</h2>
+  <h2 v-else>
+    {{ SPECIES[creature.species].name }} · {{ STAGES[stage] }}
+    <small>· variante {{ VARIANTS[creature.variant] }}</small>
   </h2>
   <p v-if="paused">Détection en pause.</p>
-  <p v-else-if="stage !== 'egg'">{{ MOODS[mood(state)] }}</p>
-  <p v-else>L'œuf éclot avec ton activité.</p>
+  <p v-else-if="stage === 'egg'">L'œuf éclot avec ton activité.</p>
+  <p v-else>{{ MOODS[mood(creature, away)] }}</p>
+  <p v-if="aptitudes.length">{{ aptitudes.join(' · ') }}</p>
 
   <label>
-    XP {{ Math.floor(state.xp) }}<template v-if="stage !== 'child'"> / {{ goal }}</template>
-    <meter :value="Math.min(state.xp, goal)" :max="goal" />
+    XP {{ Math.floor(creature.xp) }}<template v-if="goal"> / {{ goal }}</template>
+    <meter v-if="goal" :value="Math.min(creature.xp, goal)" :max="goal" />
   </label>
   <template v-if="stage !== 'egg'">
-    <label>Faim <meter :value="state.gauges.hunger" max="100" low="30" optimum="100" /></label>
-    <label>Envie de jouer <meter :value="state.gauges.play" max="100" low="30" optimum="100" /></label>
+    <label>Faim <meter :value="creature.gauges.hunger" max="100" low="30" optimum="100" /></label>
+    <label
+      >Envie de jouer <meter :value="creature.gauges.play" max="100" low="30" optimum="100"
+    /></label>
     <div class="row">
       <button @click="emit('care', 'hunger')">Nourrir</button>
       <button @click="emit('care', 'play')">Lancer la balle</button>

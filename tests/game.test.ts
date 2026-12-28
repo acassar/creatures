@@ -1,11 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { care, mood, newGame, requests, tick } from '../src/core/game'
-import { STAGE_XP, drawVariant, stageFor } from '../src/core/rules'
-import type { Activity, Demand, GameState } from '../src/core/types'
+import {
+  addEgg,
+  care,
+  chooseStarter,
+  mergeActivity,
+  mood,
+  newGame,
+  requests,
+  setShown,
+  shownCount,
+  success,
+  tick,
+  update,
+} from '../src/core/game'
+import {
+  EGG_EVERY_XP,
+  STAGE_XP,
+  drawSpecies,
+  drawVariant,
+  stageFor,
+  visibleAptitudes,
+} from '../src/core/rules'
+import { SPECIES } from '../src/core/species'
+import type { Activity, Creature, Demand, GameState } from '../src/core/types'
 
 const today = '2026-12-28'
 const active: Activity = { idleSeconds: 0, category: 'other', music: false }
 const idle: Activity = { ...active, idleSeconds: 600 }
+const zero = () => 0
 
 function run(
   state: GameState,
@@ -15,27 +37,40 @@ function run(
   step = 60,
 ) {
   for (let t = 0; t < seconds; t += step) {
-    state = tick(state, activity, { seconds: step, today, demand, random: () => 0 })
+    state = tick(state, activity, { seconds: step, today, demand, random: zero })
   }
   return state
 }
-const baby = (): GameState => ({ ...newGame(today), xp: STAGE_XP.baby, variant: 'common' })
+const started = () => chooseStarter(newGame(today), 'elephant', zero)
+const set = (s: GameState, patch: Partial<Creature>) => update(s, 1, (c) => ({ ...c, ...patch }))
+const baby = () => set(started(), { xp: STAGE_XP.baby })
+const first = (s: GameState) => s.creatures[0]!
 
 describe('XP', () => {
   it('donne 1 XP par minute active et fait éclore après une heure', () => {
-    const s = run(newGame(today), active, 3600)
-    expect(s.xp).toBeCloseTo(60)
-    expect(stageFor(s.xp + 1e-6)).toBe('baby')
+    const s = run(started(), active, 3600)
+    expect(first(s).xp).toBeCloseTo(60)
+    expect(stageFor(first(s).xp + 1e-6)).toBe('baby')
   })
   it('plafonne à 240 XP par jour puis repart le lendemain', () => {
-    const s = run(newGame(today), active, 8 * 3600)
-    expect(s.xp).toBeCloseTo(240)
+    const s = run(started(), active, 8 * 3600)
+    expect(first(s).xp).toBeCloseTo(240)
     const t = tick(s, active, { seconds: 60, today: '2026-12-29', demand: 'normal' })
-    expect(t.xp).toBeCloseTo(241)
+    expect(first(t).xp).toBeCloseTo(241)
   })
-  it("ne donne rien quand on est absent, sauf avec un jeu au premier plan", () => {
-    expect(run(newGame(today), idle, 3600).xp).toBe(0)
-    expect(run(newGame(today), { ...idle, category: 'game' }, 3600).xp).toBeCloseTo(60)
+  it('ne donne rien quand on est absent, sauf avec un jeu au premier plan', () => {
+    expect(first(run(started(), idle, 3600)).xp).toBe(0)
+    expect(first(run(started(), { ...idle, category: 'game' }, 3600)).xp).toBeCloseTo(60)
+  })
+  it('passe par les cinq âges', () => {
+    expect([0, 60, 1500, 4000, 9000, 18000].map(stageFor)).toEqual([
+      'egg',
+      'baby',
+      'child',
+      'teen',
+      'adult',
+      'senior',
+    ])
   })
 })
 
@@ -50,59 +85,102 @@ describe('entretien', () => {
     // Plusieurs jours pour lisser, en répondant aussitôt.
     for (let minute = 0; minute < 30 * 8 * 60; minute++) {
       s = run(s, active, 60, demand)
-      for (const need of requests(s)) {
-        s = care(s, need, today)
+      for (const need of requests(first(s))) {
+        s = care(s, 1, need, today)
         count++
       }
     }
     expect(Math.abs(count / 30 - expected)).toBeLessThan(0.2)
   })
   it('ne fait pas baisser les jauges en mon absence', () => {
-    expect(run(baby(), idle, 24 * 3600).gauges).toEqual({ hunger: 100, play: 100 })
+    expect(first(run(baby(), idle, 24 * 3600)).gauges).toEqual({ hunger: 100, play: 100 })
   })
   it('récompense une demande satisfaite, trois fois par jour au plus', () => {
     let s = baby()
     for (let i = 0; i < 5; i++) {
-      s = { ...s, gauges: { ...s.gauges, hunger: 0 } }
-      s = care(s, 'hunger', today)
+      s = care(set(s, { gauges: { hunger: 0, play: 100 } }), 1, 'hunger', today)
     }
-    expect(s.xp).toBe(STAGE_XP.baby + 30)
+    expect(first(s).xp).toBe(STAGE_XP.baby + 30)
   })
   it('ne récompense pas un soin non réclamé', () => {
-    expect(care(baby(), 'play', today).xp).toBe(STAGE_XP.baby)
+    expect(first(care(baby(), 1, 'play', today)).xp).toBe(STAGE_XP.baby)
   })
 })
 
 describe('humeurs', () => {
   it('passe de la demande à la colère si on l’ignore, et se réconcilie', () => {
-    let s: GameState = { ...baby(), gauges: { hunger: 10, play: 100 } }
+    let s = set(baby(), { gauges: { hunger: 10, play: 100 } })
     const seen = []
     for (const minutes of [1, 15, 15, 30]) {
       s = run(s, active, minutes * 60)
-      seen.push(mood(s))
+      seen.push(mood(first(s), s.away))
     }
     expect(seen).toEqual(['request', 'bored', 'sulk', 'angry'])
-    expect(mood(care(s, 'hunger', today))).toBe('happy')
+    s = care(s, 1, 'hunger', today)
+    expect(mood(first(s), s.away)).toBe('happy')
   })
   it('dort quand on s’absente et fait la fête au retour', () => {
     const asleep = run(baby(), idle, 60)
-    expect(mood(asleep)).toBe('sleep')
+    expect(mood(first(asleep), asleep.away)).toBe('sleep')
     const back = tick(asleep, active, { seconds: 1, today, demand: 'normal' })
-    expect(mood(back)).toBe('celebrate')
+    expect(mood(first(back), back.away)).toBe('celebrate')
   })
 })
 
-describe('éclosion et aptitudes', () => {
-  it('tire la variante selon les chances annoncées', () => {
-    const counts: Record<string, number> = {}
+describe('œufs et compagnons', () => {
+  it('commence par une espèce commune, au choix', () => {
+    expect(chooseStarter(newGame(today), 'dragon').creatures).toEqual([])
+    expect(first(chooseStarter(newGame(today), 'duck')).species).toBe('duck')
+  })
+  it('donne un œuf à chaque palier, dix créatures au plus', () => {
+    let s = set({ ...started(), playerXp: EGG_EVERY_XP - 1 }, { xp: 100 })
+    s = run(s, active, 60)
+    expect(s.creatures).toHaveLength(2)
+    for (let i = 0; i < 20; i++) s = addEgg(s)
+    expect(s.creatures).toHaveLength(10)
+    expect(shownCount(s)).toBe(3)
+    expect(new Set(s.creatures.map((c) => c.id)).size).toBe(10)
+  })
+  it('fige celles qui se reposent et en garde au moins une', () => {
+    let s = addEgg(started(), zero)
+    s = setShown(s, 2, false)
+    expect(run(s, active, 600).creatures[1]!.xp).toBe(0)
+    expect(setShown(s, 1, false)).toBe(s)
+  })
+  it('tire les raretés selon les chances annoncées', () => {
+    const variants: Record<string, number> = {}
+    const species: Record<string, number> = {}
     for (let i = 0; i < 1000; i++) {
       const v = drawVariant(i / 1000)
-      counts[v] = (counts[v] ?? 0) + 1
+      variants[v] = (variants[v] ?? 0) + 1
+      const r = SPECIES[drawSpecies(i / 1000, 0.99)].rarity
+      species[r] = (species[r] ?? 0) + 1
     }
-    expect(counts).toEqual({ common: 600, rare: 250, epic: 120, legendary: 30 })
+    const odds = { common: 600, rare: 250, epic: 120, legendary: 30 }
+    expect(variants).toEqual(odds)
+    expect(species).toEqual(odds)
   })
+})
+
+describe('aptitudes et réussites', () => {
   it('compte les minutes par aptitude, musique comprise', () => {
-    const s = run(newGame(today), { idleSeconds: 0, category: 'code', music: true }, 600)
-    expect(s.aptitudes).toEqual({ code: 10, game: 0, creative: 0, music: 10 })
+    const s = run(started(), { idleSeconds: 0, category: 'code', music: true }, 600)
+    expect(first(s).aptitudes).toEqual({ code: 10, game: 0, creative: 0, music: 10 })
+  })
+  it('montre les aptitudes qui pèsent assez, mélangées', () => {
+    const aptitudes = { code: 2000, game: 900, creative: 310, music: 100 }
+    expect(visibleAptitudes(first(set(started(), { aptitudes })))).toEqual(['code', 'game'])
+  })
+  it('récompense une réussite, cinq fois par jour au plus', () => {
+    let s = baby()
+    for (let i = 0; i < 8; i++) s = success(s, today)
+    expect(first(s).xp).toBe(STAGE_XP.baby + 75)
+    expect(first(s).aptitudes.code).toBe(75)
+  })
+  it("retient l'appareil actif quand l'autre est inactif", () => {
+    const code: Activity = { idleSeconds: 3, category: 'code', music: false }
+    expect(mergeActivity(idle, [code])).toEqual(code)
+    expect(mergeActivity(active, [code])).toEqual(code)
+    expect(mergeActivity(idle, [idle])).toEqual(idle)
   })
 })

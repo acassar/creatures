@@ -1,9 +1,11 @@
-import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { bridge } from './bridge'
+import { applyAction, type Action } from './core/actions'
 import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
-import { care, localDate, newGame, tick } from './core/game'
+import { localDate, newGame, tick } from './core/game'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
-import type { GameState, Need, Settings } from './core/types'
+import type { GameState, Need, Settings, Species } from './core/types'
+import { createSync, type SyncStatus } from './sync'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
 const MAX_STEP_SECONDS = 5
@@ -20,8 +22,18 @@ export function useGame() {
     simulation: 'real' as Simulation,
     ignoreDailyCap: false,
   })
+  const syncStatus = ref<SyncStatus>('off')
+  /** Un autre appareil fait vivre les créatures. */
+  const following = computed(() => syncStatus.value === 'follower')
+  const sync = createSync({
+    state: () => state.value,
+    replace: (next) => (state.value = next),
+    today,
+    status: (next) => (syncStatus.value = next),
+  })
   let last = performance.now()
   let stopTicking: (() => void) | undefined
+  let stopSuccess: (() => void) | undefined
   /** La sauvegarde n'a pas pu être lue : ni partie, ni écriture. */
   const loadFailed = ref(false)
   let busy = false
@@ -31,6 +43,7 @@ export function useGame() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
     if (!ready.value) return Promise.resolve()
+    sync.push()
     return bridge.save(JSON.stringify({ state: state.value, settings: settings.value }))
   }
 
@@ -44,18 +57,23 @@ export function useGame() {
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
       fullscreen.value = snapshot.fullscreen
       if (!settings.value.paused) {
-        const activity = simulate(snapshot, cheats.value.simulation)
-        // Par tranches d'une minute pour que l'accéléré reste fidèle.
-        let left = elapsed * cheats.value.timeScale
-        while (left > 0) {
-          const seconds = Math.min(left, 60)
-          state.value = tick(state.value, activity, {
-            seconds,
-            today: today(),
-            demand: settings.value.demand,
-            ignoreDailyCap: cheats.value.ignoreDailyCap,
-          })
-          left -= seconds
+        const own = simulate(snapshot, cheats.value.simulation)
+        if (following.value) {
+          sync.report({ idleSeconds: own.idleSeconds, category: own.category, music: own.music })
+        } else {
+          const activity = sync.merged(own)
+          // Par tranches d'une minute pour que l'accéléré reste fidèle.
+          let left = elapsed * cheats.value.timeScale
+          while (left > 0) {
+            const seconds = Math.min(left, 60)
+            state.value = tick(state.value, activity, {
+              seconds,
+              today: today(),
+              demand: settings.value.demand,
+              ignoreDailyCap: cheats.value.ignoreDailyCap,
+            })
+            left -= seconds
+          }
         }
       }
       sinceSave += elapsed
@@ -70,8 +88,19 @@ export function useGame() {
     void persist()
   }
 
+  /** Un geste du joueur ; suiveur, il est aussi transmis au meneur. */
+  function act(action: Action) {
+    if (following.value) sync.send(action)
+    apply((s) => applyAction(s, action, today()))
+  }
+
+  function connect() {
+    sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device)
+  }
+
   function updateSettings(patch: Partial<Settings>) {
     settings.value = { ...settings.value, ...patch }
+    if (patch.sync) connect()
     void persist()
   }
 
@@ -101,10 +130,18 @@ export function useGame() {
       }
     }
     ready.value = true
+    connect()
     last = performance.now()
     stopTicking = await bridge.onTick(() => void step())
+    stopSuccess = await bridge.onSuccess?.(() => {
+      if (!settings.value.paused) act({ kind: 'success' })
+    })
   })
-  onUnmounted(() => stopTicking?.())
+  onUnmounted(() => {
+    stopTicking?.()
+    stopSuccess?.()
+    sync.disconnect()
+  })
 
   return {
     state,
@@ -113,10 +150,14 @@ export function useGame() {
     fullscreen,
     ready,
     loadFailed,
+    syncStatus,
+    following,
     persist,
     apply,
     updateSettings,
-    care: (need: Need) => apply((s) => care(s, need, today())),
+    care: (id: number, need: Need) => act({ kind: 'care', id, need }),
+    choose: (species: Species) => act({ kind: 'starter', species }),
+    show: (id: number, shown: boolean) => act({ kind: 'shown', id, shown }),
     today,
   }
 }

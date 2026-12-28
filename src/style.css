@@ -399,3 +399,25 @@ body,
   color: #5d6288;
   font-size: 12px;
 }
+.panel h3 {
+  font-size: 14px;
+}
+.panel.starter {
+  right: 8px;
+}
+.panel button[aria-pressed='true'] {
+  font-weight: bold;
+}
+.choices {
+  justify-content: space-between;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+.portrait {
+  display: inline-block;
+  image-rendering: pixelated;
+}

@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { packState, parseAction } from '../src/core/actions'
+import { chooseStarter, newGame } from '../src/core/game'
+import type { GameState } from '../src/core/types'
+import { createSync, type SyncStatus } from '../src/sync'
+
+const today = '2026-12-28'
+const withXp = (playerXp: number): GameState => ({
+  ...chooseStarter(newGame(today), 'elephant', () => 0),
+  playerXp,
+})
+
+/** Un faux serveur : on déclenche ses messages et on relit ce qui est envoyé. */
+function setup(initial: GameState) {
+  const handlers: Record<string, (m: any) => void> = {}
+  const sent: [string, any][] = []
+  const emit = (event: string, body: unknown) => sent.push([event, body])
+  const socket = {
+    on: (event: string, handler: (m: any) => void) => (handlers[event] = handler),
+    emit,
+    volatile: { emit },
+    disconnect: () => {},
+  }
+  let state = initial
+  let status: SyncStatus = 'off'
+  const sync = createSync(
+    {
+      state: () => state,
+      replace: (next) => (state = next),
+      today: () => today,
+      status: (s) => (status = s),
+    },
+    (() => socket) as any,
+  )
+  sync.connect('https://exemple.test', 'code', 'desktop')
+  return {
+    sync,
+    sent,
+    receive: (event: string, message: unknown) => handlers[event]!(message),
+    get state() {
+      return state
+    },
+    get status() {
+      return status
+    },
+  }
+}
+
+describe('synchro', () => {
+  it('adopte la partie du serveur si elle est au moins aussi avancée', () => {
+    const t = setup(withXp(10))
+    t.receive('space', { data: packState(withXp(500)), leader: true })
+    expect(t.state.playerXp).toBe(500)
+    expect(t.status).toBe('leader')
+  })
+  it('garde et envoie la sienne si elle est plus avancée', () => {
+    const t = setup(withXp(900))
+    t.receive('space', { data: packState(withXp(500)), leader: true })
+    expect(t.state.playerXp).toBe(900)
+    expect(t.sent).toEqual([['push', { data: packState(withXp(900)) }]])
+  })
+  it('suiveur plus avancé : il propose sa partie au meneur', () => {
+    const t = setup(withXp(900))
+    t.receive('space', { data: packState(withXp(500)), leader: false })
+    expect(t.sent[0]).toEqual(['relay', { kind: 'offer', data: packState(withXp(900)) }])
+    // Ensuite il suit ce que dit le meneur, même après une remise à zéro.
+    t.receive('space', { data: packState(newGame(today)), leader: false })
+    expect(t.state.creatures).toEqual([])
+  })
+  it('meneur, il applique les gestes et l’activité des autres', () => {
+    const t = setup(withXp(10))
+    t.receive('space', { data: null, leader: true })
+    t.receive('relay', { from: 'a', body: { kind: 'success' } })
+    expect(t.state.creatures[0]!.aptitudes.code).toBeGreaterThan(0)
+    t.receive('relay', {
+      from: 'a',
+      body: { kind: 'activity', activity: { idleSeconds: 1, category: 'code', music: false } },
+    })
+    const idle = { idleSeconds: 900, category: 'other' as const, music: false }
+    expect(t.sync.merged(idle).category).toBe('code')
+  })
+  it('ignore un geste mal formé', () => {
+    expect(parseAction({ kind: 'care', id: '1', need: 'hunger' })).toBeNull()
+    expect(parseAction({ kind: 'starter', species: 'licorne' })).toBeNull()
+    expect(parseAction(null)).toBeNull()
+  })
+})

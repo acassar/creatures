@@ -1,36 +1,31 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   addXp,
   forceMood,
   resetDay,
   restart,
   setGauge,
+  setSpecies,
   setStage,
   setVariant,
+  toggleAptitude,
   type Simulation,
 } from '../core/cheats'
-import type { GameState, Mood, Stage, Variant } from '../core/types'
+import { addEgg } from '../core/game'
+import { STAGES as ORDER } from '../core/rules'
+import { ALL_SPECIES, SPECIES } from '../core/species'
+import type { Aptitude, GameState, Mood, Species, Variant } from '../core/types'
 import type { Game } from '../useGame'
+import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
 
-const props = defineProps<{ game: Game }>()
-const { cheats, apply, today } = props.game
+const props = defineProps<{ game: Game; target: number }>()
+const { cheats, apply, today, following, state } = props.game
 
-const STAGES: [Stage, string][] = [['egg', 'Œuf'], ['baby', 'Bébé'], ['child', 'Enfant']]
-const MOODS: [Mood, string][] = [
-  ['happy', 'Joyeux'],
-  ['request', 'Réclame'],
-  ['bored', 'Ennui'],
-  ['sulk', 'Boude'],
-  ['angry', 'Fâché'],
-  ['sleep', 'Dort'],
-  ['celebrate', 'Fête'],
-]
-const VARIANTS: [Variant, string][] = [
-  ['common', 'Commune'],
-  ['rare', 'Rare'],
-  ['epic', 'Épique'],
-  ['legendary', 'Légendaire'],
-]
+const creature = computed(() => state.value.creatures.find((c) => c.id === props.target))
+const moods = Object.entries(MOODS) as [Mood, string][]
+const variants = Object.entries(VARIANTS) as [Variant, string][]
+const aptitudes = Object.entries(APTITUDES) as [Aptitude, string][]
 const SIMULATIONS: [Simulation, string][] = [
   ['real', 'Activité réelle'],
   ['code', 'Coder'],
@@ -40,60 +35,95 @@ const SIMULATIONS: [Simulation, string][] = [
   ['away', 'Absent'],
 ]
 
+/** Applique une triche à la créature choisie. */
+const cheat = (change: (s: GameState, id: number) => GameState) =>
+  apply((s) => change(s, props.target))
+
 function force(m: Mood) {
   // « Dort » ne tient que si l'absence est simulée.
   cheats.value.simulation = m === 'sleep' ? 'away' : 'real'
   // La fête se décompte en temps de jeu : en accéléré elle serait invisible.
   if (m === 'celebrate') cheats.value.timeScale = 1
-  apply((s: GameState) => forceMood(s, m))
+  cheat((s, id) => forceMood(s, id, m))
 }
 </script>
 
 <template>
   <h2>Mode triche</h2>
-  <div class="row">
-    <button @click="apply((s) => addXp(s, 100))">+100 XP</button>
-    <button @click="apply((s) => addXp(s, 1000))">+1000 XP</button>
-    <button @click="apply(resetDay)">Remettre le jour à zéro</button>
-  </div>
-  <div class="row">
-    <span>Stade</span>
-    <button v-for="[v, l] in STAGES" :key="v" @click="apply((s) => setStage(s, v))">{{ l }}</button>
-  </div>
-  <div class="row">
-    <span>Humeur</span>
-    <button v-for="[v, l] in MOODS" :key="v" @click="force(v)">{{ l }}</button>
-  </div>
-  <div class="row">
-    <span>Couleurs</span>
-    <button v-for="[v, l] in VARIANTS" :key="v" @click="apply((s) => setVariant(s, v))">
-      {{ l }}
-    </button>
-  </div>
-  <div class="row">
-    <span>Jauges</span>
-    <button @click="apply((s) => setGauge(s, 'hunger', 0))">Affamer</button>
-    <button @click="apply((s) => setGauge(s, 'play', 0))">Envie de jouer</button>
-    <button @click="apply((s) => setGauge(setGauge(s, 'hunger', 100), 'play', 100))">
-      Remplir
-    </button>
-  </div>
-  <label>
-    Vitesse du temps
-    <select v-model.number="cheats.timeScale">
-      <option :value="1">Normale</option>
-      <option :value="60">× 60 (1 min par seconde)</option>
-      <option :value="600">× 600 (10 min par seconde)</option>
-    </select>
-  </label>
-  <label>
-    Simuler
-    <select v-model="cheats.simulation">
-      <option v-for="[v, l] in SIMULATIONS" :key="v" :value="v">{{ l }}</option>
-    </select>
-  </label>
-  <label class="check">
-    <input v-model="cheats.ignoreDailyCap" type="checkbox" /> Sans plafond d'XP par jour
-  </label>
-  <button @click="apply(() => restart(today()))">Repartir de l'œuf</button>
+  <p v-if="following">Un autre appareil mène : triche depuis celui-là.</p>
+  <template v-else>
+    <p v-if="creature" class="note">
+      Cible : {{ SPECIES[creature.species].name }} n° {{ creature.id }} (clique sur une autre pour
+      changer).
+    </p>
+    <div class="row">
+      <button @click="cheat((s, id) => addXp(s, id, 100))">+100 XP</button>
+      <button @click="cheat((s, id) => addXp(s, id, 1000))">+1000 XP</button>
+      <button @click="apply((s) => addEgg(s))">Nouvel œuf</button>
+      <button @click="apply(resetDay)">Remettre le jour à zéro</button>
+    </div>
+    <div class="row">
+      <span>Âge</span>
+      <button v-for="v in ORDER" :key="v" @click="cheat((s, id) => setStage(s, id, v))">
+        {{ STAGES[v] }}
+      </button>
+    </div>
+    <label>
+      Espèce
+      <select
+        :value="creature?.species"
+        @change="
+          cheat((s, id) =>
+            setSpecies(s, id, ($event.target as HTMLSelectElement).value as Species),
+          )
+        "
+      >
+        <option v-for="s in ALL_SPECIES" :key="s" :value="s">{{ SPECIES[s].name }}</option>
+      </select>
+    </label>
+    <div class="row">
+      <span>Couleurs</span>
+      <button v-for="[v, l] in variants" :key="v" @click="cheat((s, id) => setVariant(s, id, v))">
+        {{ l }}
+      </button>
+    </div>
+    <div class="row">
+      <span>Aptitudes</span>
+      <button v-for="[v, l] in aptitudes" :key="v" @click="cheat((s, id) => toggleAptitude(s, id, v))">
+        {{ l }}
+      </button>
+    </div>
+    <div class="row">
+      <span>Humeur</span>
+      <button v-for="[v, l] in moods" :key="v" @click="force(v)">{{ l }}</button>
+    </div>
+    <div class="row">
+      <span>Jauges</span>
+      <button @click="cheat((s, id) => setGauge(s, id, 'hunger', 0))">Affamer</button>
+      <button @click="cheat((s, id) => setGauge(s, id, 'play', 0))">Envie de jouer</button>
+      <button
+        @click="cheat((s, id) => setGauge(setGauge(s, id, 'hunger', 100), id, 'play', 100))"
+      >
+        Remplir
+      </button>
+    </div>
+    <label>
+      Vitesse du temps
+      <select v-model.number="cheats.timeScale">
+        <option :value="1">Normale</option>
+        <option :value="60">× 60 (1 min par seconde)</option>
+        <option :value="600">× 600 (10 min par seconde)</option>
+      </select>
+    </label>
+    <label>
+      Simuler
+      <select v-model="cheats.simulation">
+        <option v-for="[v, l] in SIMULATIONS" :key="v" :value="v">{{ l }}</option>
+      </select>
+    </label>
+    <label class="check">
+      <input v-model="cheats.ignoreDailyCap" type="checkbox" /> Sans plafond d'XP par jour
+    </label>
+    <button @click="apply(() => restart(today()))">Repartir de zéro</button>
+  </template>
 </template>

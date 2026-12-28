@@ -1,12 +1,25 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mood, requests } from '../core/game'
-import { STAGE_XP, stageFor } from '../core/rules'
-import type { GameState } from '../core/types'
-import { ANIMATIONS, COLUMNS, EGG_ANIMATIONS, FRAME, sheetUrl, iconUrl, type AnimationName, type Icon } from './sprites'
+import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
+import type { Creature } from '../core/types'
+import {
+  ANIMATIONS,
+  COLUMNS,
+  EGG_ANIMATIONS,
+  FRAME,
+  accessoryUrl,
+  iconUrl,
+  sheetUrl,
+  type AnimationName,
+  type Icon,
+} from './sprites'
 
 const props = defineProps<{
-  state: GameState
+  creature: Creature
+  away: boolean
+  /** Position de départ, en part de la largeur : chacune la sienne. */
+  start: number
   action: AnimationName | null
   /** Change à chaque soin, pour rejouer ses effets. */
   turn: number
@@ -18,7 +31,7 @@ const SCALE = 3
 const SIZE = FRAME * SCALE
 const WALK_SPEED = 40
 
-const x = ref(Math.round(window.innerWidth * 0.75))
+const x = ref(Math.round(window.innerWidth * props.start))
 const lift = ref(0)
 const facingLeft = ref(false)
 const frame = ref(0)
@@ -26,8 +39,8 @@ const target = ref<number | null>(null)
 let drag: { dx: number; dy: number; startX: number; startY: number; moved: boolean } | null = null
 const dragging = ref(false)
 
-const stage = computed(() => stageFor(props.state.xp))
-const currentMood = computed(() => mood(props.state))
+const stage = computed(() => stageFor(props.creature.xp))
+const currentMood = computed(() => mood(props.creature, props.away))
 const walking = computed(
   () => target.value !== null && !props.action && !dragging.value && stage.value !== 'egg',
 )
@@ -49,7 +62,7 @@ watch(
 const animation = computed(() => {
   if (stage.value === 'egg') {
     // L'œuf se fissure dans le dernier tiers avant d'éclore.
-    return props.state.xp > (STAGE_XP.baby * 2) / 3 ? EGG_ANIMATIONS.crack : EGG_ANIMATIONS.idle
+    return props.creature.xp > (STAGE_XP.baby * 2) / 3 ? EGG_ANIMATIONS.crack : EGG_ANIMATIONS.idle
   }
   if (held.value) return ANIMATIONS.held
   if (props.action) return ANIMATIONS[props.action]
@@ -78,7 +91,7 @@ const scene = computed(() => {
   return props.action ?? currentMood.value
 })
 
-const need = computed<Icon>(() => (requests(props.state)[0] === 'play' ? 'ball' : 'apple'))
+const need = computed<Icon>(() => (requests(props.creature)[0] === 'play' ? 'ball' : 'apple'))
 
 const bubble = computed<Icon | null>(() =>
   ['request', 'bored', 'sulk', 'angry'].includes(scene.value) ? need.value : null,
@@ -97,18 +110,27 @@ const EFFECTS: Partial<Record<string, [Icon, number]>> = {
 const effect = computed(() => EFFECTS[scene.value])
 // Les plus rares scintillent en permanence.
 const glints = computed(() =>
-  props.state.variant === 'legendary' ? 4 : props.state.variant === 'epic' ? 2 : 0,
+  props.creature.variant === 'legendary' ? 4 : props.creature.variant === 'epic' ? 2 : 0,
 )
 
 // Boudeuse, elle tourne le dos ; fâchée, elle fait face pour qu'on le voie.
 const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
+
+// Les accessoires des aptitudes apparaissent à partir de l'enfance.
+const layers = computed(() => {
+  const { species, variant } = props.creature
+  const base = sheetUrl(species, stage.value, variant)
+  if (stage.value === 'egg' || stage.value === 'baby') return [base]
+  const worn = visibleAptitudes(props.creature).map((a) => accessoryUrl(species, stage.value, a))
+  return [...worn.reverse(), base]
+})
 
 const sprite = computed(() => {
   const col = frame.value % animation.value.frames
   return {
     width: `${SIZE}px`,
     height: `${SIZE}px`,
-    backgroundImage: `url(${sheetUrl(stage.value, props.state.variant)})`,
+    backgroundImage: layers.value.map((url) => `url("${url}")`).join(', '),
     backgroundSize: `${SIZE * COLUMNS}px auto`,
     backgroundPosition: `-${col * SIZE}px -${animation.value.row * SIZE}px`,
     transform: mirrored.value ? 'scaleX(-1)' : 'none',
@@ -197,7 +219,7 @@ function up() {
     </div>
     <div
       class="body"
-      :class="[`body-${scene}`, stage !== 'egg' && `aura-${state.variant}`, { landed }]"
+      :class="[`body-${scene}`, stage !== 'egg' && `aura-${creature.variant}`, { landed }]"
     >
       <div
         class="sprite hit"

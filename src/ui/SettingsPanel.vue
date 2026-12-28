@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Demand, Settings } from '../core/types'
+import type { SyncStatus } from '../sync'
 
-const props = defineProps<{ settings: Settings }>()
+const props = defineProps<{ settings: Settings; syncStatus: SyncStatus }>()
 const emit = defineEmits<{ update: [patch: Partial<Settings>] }>()
+
+const STATUS: Record<SyncStatus, string> = {
+  off: 'Synchro désactivée.',
+  connecting: 'Connexion au serveur…',
+  leader: 'Connecté. Cet appareil fait vivre les créatures.',
+  follower: 'Connecté. Un autre appareil fait vivre les créatures.',
+}
 
 const games = ref(props.settings.games.join('\n'))
 function saveGames() {
@@ -13,6 +21,16 @@ function saveGames() {
       .map((g) => g.trim())
       .filter(Boolean),
   })
+}
+
+const url = ref(props.settings.sync.url)
+const key = ref(props.settings.sync.key)
+function generate() {
+  const bytes = crypto.getRandomValues(new Uint8Array(20))
+  key.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+function saveSync() {
+  emit('update', { sync: { url: url.value.trim(), key: key.value.trim() } })
 }
 </script>
 
@@ -39,9 +57,19 @@ function saveGames() {
   </label>
   <label>
     <span>Mes jeux en plus (un nom de programme par ligne, ex. <code>jeu.exe</code>)</span>
-    <textarea v-model="games" rows="4" @change="saveGames" />
+    <textarea v-model="games" rows="3" @change="saveGames" />
   </label>
+
+  <h3>Synchro entre appareils</h3>
+  <label>Adresse du serveur <input v-model="url" type="url" placeholder="https://…" /></label>
+  <label>Code de synchro (le même partout) <input v-model="key" type="text" /></label>
+  <div class="row">
+    <button @click="generate">Créer un code</button>
+    <button @click="saveSync">Connecter</button>
+  </div>
+  <p class="note">{{ STATUS[syncStatus] }}</p>
   <p class="note">
-    Seul le nom du programme au premier plan est lu, puis oublié. Rien ne quitte ce PC.
+    Seul le nom du programme au premier plan est lu, puis oublié. La synchro n'envoie que l'état des
+    créatures et une catégorie d'activité.
   </p>
 </template>

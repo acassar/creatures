@@ -1,22 +1,45 @@
-import type { Demand, Stage, Variant } from './types'
+import { ALL_SPECIES, SPECIES } from './species'
+import type { Aptitude, Creature, Demand, Rarity, Species, Stage, Variant } from './types'
 
 export const XP_PER_ACTIVE_SECOND = 1 / 60
 export const DAILY_ACTIVITY_XP = 240
 export const CARE_BONUS_XP = 10
 export const DAILY_CARE_BONUSES = 3
+/** Une réussite : un commit ou une tâche qui aboutit. */
+export const SUCCESS_XP = 15
+export const SUCCESS_CODE_MINUTES = 15
+export const DAILY_SUCCESSES = 5
 export const IDLE_AFTER_SECONDS = 300
 export const REQUEST_BELOW = 30
 export const CELEBRATE_SECONDS = 8
 
-export const STAGE_XP: Record<Stage, number> = { egg: 0, baby: 60, child: 1500 }
+export const STAGES: Stage[] = ['egg', 'baby', 'child', 'teen', 'adult', 'senior']
+export const STAGE_XP: Record<Stage, number> = {
+  egg: 0,
+  baby: 60,
+  child: 1500,
+  teen: 4000,
+  adult: 9000,
+  senior: 18000,
+}
 
-/** Chances à l'éclosion, en pourcentage. */
-export const VARIANT_ODDS: [Variant, number][] = [
+/** Un œuf environ toutes les deux semaines d'activité. */
+export const EGG_EVERY_XP = 2400
+export const MAX_CREATURES = 10
+export const MAX_SHOWN = 3
+
+/** Chances d'une rareté, en pourcentage : pour l'espèce comme pour la variante. */
+export const RARITY_ODDS: [Rarity, number][] = [
   ['common', 60],
   ['rare', 25],
   ['epic', 12],
   ['legendary', 3],
 ]
+
+/** Minutes à partir desquelles une aptitude se voit… */
+export const APTITUDE_MINUTES = 300
+/** … si elle pèse au moins cette part de toutes les aptitudes. */
+export const APTITUDE_SHARE = 0.2
 
 /** Durées d'ignorance (secondes actives) à partir desquelles l'humeur change. */
 export const BORED_AFTER = 15 * 60
@@ -36,17 +59,33 @@ export function drainPerSecond(need: 'hunger' | 'play', demand: Demand): number 
 }
 
 export function stageFor(xp: number): Stage {
-  if (xp >= STAGE_XP.child) return 'child'
-  if (xp >= STAGE_XP.baby) return 'baby'
-  return 'egg'
+  return STAGES.findLast((s) => xp >= STAGE_XP[s]) ?? 'egg'
 }
 
 /** `roll` est un nombre dans [0, 1[. */
-export function drawVariant(roll: number): Variant {
+export function drawRarity(roll: number): Rarity {
   let left = roll * 100
-  for (const [variant, odds] of VARIANT_ODDS) {
-    if (left < odds) return variant
+  for (const [rarity, odds] of RARITY_ODDS) {
+    if (left < odds) return rarity
     left -= odds
   }
   return 'common'
+}
+
+export const drawVariant: (roll: number) => Variant = drawRarity
+
+/** Tire la rareté puis une espèce de cette rareté ; les doublons sont possibles. */
+export function drawSpecies(rarityRoll: number, speciesRoll: number): Species {
+  const rarity = drawRarity(rarityRoll)
+  const pool = ALL_SPECIES.filter((s) => SPECIES[s].rarity === rarity)
+  return pool[Math.floor(speciesRoll * pool.length)]!
+}
+
+/** Aptitudes visibles sur une créature ; elles se mélangent. */
+export function visibleAptitudes(c: Creature): Aptitude[] {
+  const entries = Object.entries(c.aptitudes) as [Aptitude, number][]
+  const total = entries.reduce((sum, [, m]) => sum + m, 0)
+  return entries
+    .filter(([, m]) => m >= APTITUDE_MINUTES && m >= total * APTITUDE_SHARE)
+    .map(([a]) => a)
 }

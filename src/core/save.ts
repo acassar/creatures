@@ -1,7 +1,14 @@
-import { newGame } from './game'
-import type { GameState, Settings } from './types'
+import { newCreature, newGame, shownCount } from './game'
+import { MAX_CREATURES, MAX_SHOWN, STAGE_XP } from './rules'
+import { SPECIES } from './species'
+import type { Creature, GameState, Settings } from './types'
 
-export const DEFAULT_SETTINGS: Settings = { demand: 'normal', games: [], paused: false }
+export const DEFAULT_SETTINGS: Settings = {
+  demand: 'normal',
+  games: [],
+  paused: false,
+  sync: { url: '', key: '' },
+}
 
 export interface Save {
   state: GameState
@@ -11,6 +18,60 @@ export interface Save {
 const num = (v: unknown, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? v : fallback
 
+const VARIANTS = ['common', 'rare', 'epic', 'legendary']
+
+function parseCreature(raw: any, id: number): Creature {
+  const base = newCreature(id, 'elephant', () => 0)
+  return {
+    ...base,
+    id: num(raw?.id, id),
+    species: Object.hasOwn(SPECIES, raw?.species) ? raw.species : 'elephant',
+    variant: VARIANTS.includes(raw?.variant) ? raw.variant : 'common',
+    xp: num(raw?.xp, 0),
+    gauges: { hunger: num(raw?.gauges?.hunger, 100), play: num(raw?.gauges?.play, 100) },
+    ignoredSeconds: num(raw?.ignoredSeconds, 0),
+    aptitudes: {
+      code: num(raw?.aptitudes?.code, 0),
+      game: num(raw?.aptitudes?.game, 0),
+      creative: num(raw?.aptitudes?.creative, 0),
+      music: num(raw?.aptitudes?.music, 0),
+    },
+    shown: raw?.shown !== false,
+  }
+}
+
+function parseState(s: any, today: string): GameState | null {
+  if (!s || (s.version !== 1 && s.version !== 2)) return null
+  const state = newGame(today)
+  if (s.version === 1) {
+    if (typeof s.xp !== 'number') return null
+    // La V1 n'avait qu'un éléphant. Sa variante, tirée à l'éclosion, l'est ici s'il
+    // est encore dans l'œuf.
+    const elephant = parseCreature(s, 1)
+    if (!VARIANTS.includes(s.variant) && elephant.xp < STAGE_XP.baby) {
+      elephant.variant = newCreature(1, 'elephant').variant
+    }
+    state.creatures = [elephant]
+    state.playerXp = elephant.xp
+  } else {
+    if (!Array.isArray(s.creatures)) return null
+    state.creatures = s.creatures.slice(0, MAX_CREATURES).map((c: unknown, i: number) =>
+      parseCreature(c, i + 1),
+    )
+    state.playerXp = num(s.playerXp, 0)
+    while (shownCount(state) > MAX_SHOWN) state.creatures.findLast((c) => c.shown)!.shown = false
+    if (state.creatures.length && !shownCount(state)) state.creatures[0]!.shown = true
+  }
+  state.day = {
+    date: typeof s.day?.date === 'string' ? s.day.date : today,
+    activityXp: num(s.day?.activityXp, 0),
+    careBonuses: num(s.day?.careBonuses, 0),
+    successes: num(s.day?.successes, 0),
+  }
+  // Au lancement on repart éveillé : pas de fête à chaque démarrage.
+  return state
+}
+
 /** Lit une sauvegarde en complétant ce qui manque ; `null` si elle est illisible. */
 export function parseSave(json: string, today: string): Save | null {
   let raw: any
@@ -19,34 +80,17 @@ export function parseSave(json: string, today: string): Save | null {
   } catch {
     return null
   }
-  const s = raw?.state
-  if (!s || s.version !== 1 || typeof s.xp !== 'number') return null
-  const state: GameState = {
-    ...newGame(today),
-    xp: num(s.xp, 0),
-    variant: ['common', 'rare', 'epic', 'legendary'].includes(s.variant) ? s.variant : null,
-    gauges: { hunger: num(s.gauges?.hunger, 100), play: num(s.gauges?.play, 100) },
-    ignoredSeconds: num(s.ignoredSeconds, 0),
-    aptitudes: {
-      code: num(s.aptitudes?.code, 0),
-      game: num(s.aptitudes?.game, 0),
-      creative: num(s.aptitudes?.creative, 0),
-      music: num(s.aptitudes?.music, 0),
-    },
-    day: {
-      date: typeof s.day?.date === 'string' ? s.day.date : today,
-      activityXp: num(s.day?.activityXp, 0),
-      careBonuses: num(s.day?.careBonuses, 0),
-    },
-    // Au lancement on repart éveillé : pas de fête à chaque démarrage.
-    away: false,
-    celebrateSeconds: 0,
-  }
+  const state = parseState(raw?.state, today)
+  if (!state) return null
   const c = raw.settings ?? {}
   const settings: Settings = {
     demand: ['calm', 'normal', 'demanding'].includes(c.demand) ? c.demand : 'normal',
     games: Array.isArray(c.games) ? c.games.filter((g: unknown) => typeof g === 'string') : [],
     paused: c.paused === true,
+    sync: {
+      url: typeof c.sync?.url === 'string' ? c.sync.url : '',
+      key: typeof c.sync?.key === 'string' ? c.sync.key : '',
+    },
   }
   return { state, settings }
 }

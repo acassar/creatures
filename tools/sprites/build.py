@@ -5,7 +5,9 @@ L'ordre des lignes doit rester celui de src/ui/sprites.ts.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
+import accessories
 import marks
+import species
 from rig import H, render, stroke
 
 OUT = Path(__file__).resolve().parents[2] / 'src' / 'assets' / 'sprites'
@@ -95,8 +97,20 @@ ANIMATIONS = {
     ],
 }
 
-# L'échelle de dessin du rig : le bébé et l'enfant gardent leurs proportions.
-STAGES = {'baby': 'bebe', 'child': 'enfant'}
+# L'échelle de dessin du rig, par âge.
+STAGES = {'baby': 'bebe', 'child': 'enfant', 'teen': 'ado', 'adult': 'adulte', 'senior': 'senior'}
+APTITUDES = ['code', 'game', 'creative', 'music']
+
+
+def draw(name, variant, stage, frame, anchors=None):
+    """Une image. L'éléphant a son rig ; les autres espèces gardent leurs couleurs
+    quand elles sont communes et prennent celles de la variante sinon."""
+    colors = VARIANTS[variant]
+    if name == 'elephant':
+        return render(N, stage, anchors=anchors, **colors, **frame)
+    if variant == 'common':
+        colors = dict(ramp=species.SPECIES[name]['ramp'])
+    return species.render(name, N, stage, anchors=anchors, **colors, **frame)
 
 
 def sheet(rows):
@@ -181,13 +195,29 @@ def icon(rows):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for variant, colors in VARIANTS.items():
+    for old in OUT.glob('*.png'):
+        old.unlink()
+    for name in ['elephant', *species.SPECIES]:
         for stage, pose in STAGES.items():
-            rows = [
-                [render(N, pose, **colors, **frame) for frame in frames]
-                for frames in ANIMATIONS.values()
-            ]
-            sheet(rows).save(OUT / f'{stage}-{variant}.png')
+            anchors = []
+            for variant in VARIANTS:
+                rows = []
+                for frames in ANIMATIONS.values():
+                    row = []
+                    for frame in frames:
+                        found = {}
+                        row.append(draw(name, variant, pose, frame, found))
+                        if variant == 'common':
+                            anchors.append(found)
+                    rows.append(row)
+                sheet(rows).save(OUT / f'{name}-{stage}-{variant}.png')
+            # Les accessoires suivent les poses, quelle que soit la couleur.
+            for aptitude in APTITUDES:
+                left = iter(anchors)
+                sheet([
+                    [accessories.draw(aptitude, N, name, next(left)) for _ in frames]
+                    for frames in ANIMATIONS.values()
+                ]).save(OUT / f'acc-{name}-{stage}-{aptitude}.png')
     for name, rows in ICONS.items():
         icon(rows).save(OUT / f'fx-{name}.png')
     # La variante n'est tirée qu'à l'éclosion : un seul œuf.
