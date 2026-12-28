@@ -203,6 +203,10 @@ export function useGame() {
     if (bridge.device === 'phone') {
       const seen = () => sync.show(document.visibilityState === 'visible')
       document.addEventListener('visibilitychange', seen)
+      // Android peut fermer l'application en arrière-plan sans prévenir.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') void persist()
+      })
       seen()
     }
     last = performance.now()

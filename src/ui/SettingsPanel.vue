@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { bridge } from '../bridge'
+import { splitSyncLink } from '../core/link'
 import type { Demand, Settings } from '../core/types'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 
@@ -34,7 +36,15 @@ const phone = computed(
   () => `${props.settings.sync.url.replace(/\/+$/, '')}/#code=${encodeURIComponent(props.settings.sync.key)}`,
 )
 const short = computed(() => key.value.trim() !== '' && key.value.trim().length < MIN_KEY_LENGTH)
+/** Coller l'adresse complète copiée sur le PC remplit aussi le code. */
+function paste() {
+  const link = splitSyncLink(url.value)
+  if (!link) return
+  url.value = link.url
+  key.value = link.key
+}
 function saveSync() {
+  paste()
   if (short.value) return
   emit('update', { sync: { url: url.value.trim(), key: key.value.trim() } })
 }
@@ -53,7 +63,7 @@ function saveSync() {
       <option value="demanding">Exigeant (environ 6)</option>
     </select>
   </label>
-  <label class="check">
+  <label v-if="!bridge.mobile" class="check">
     <input
       type="checkbox"
       :checked="settings.paused"
@@ -61,13 +71,16 @@ function saveSync() {
     />
     Mettre la détection en pause
   </label>
-  <label>
+  <label v-if="!bridge.mobile">
     <span>Mes jeux en plus (un nom de programme par ligne, ex. <code>jeu.exe</code>)</span>
     <textarea v-model="games" rows="3" @change="saveGames" />
   </label>
 
   <h3>Synchro entre appareils</h3>
-  <label>Adresse du serveur <input v-model="url" type="url" placeholder="https://…" /></label>
+  <label>Adresse du serveur <input v-model="url" type="url" placeholder="https://…" @change="paste" /></label>
+  <p v-if="bridge.mobile" class="note">
+    Tu peux y coller l'adresse « à ouvrir sur le téléphone » du PC : elle remplit aussi le code.
+  </p>
   <label>Code de synchro (le même partout) <input v-model="key" type="text" /></label>
   <div class="row">
     <button @click="generate">Créer un code</button>
@@ -75,11 +88,11 @@ function saveSync() {
   </div>
   <p v-if="short" class="note">Le code doit faire au moins {{ MIN_KEY_LENGTH }} caractères.</p>
   <p class="note">{{ STATUS[syncStatus] }}</p>
-  <label v-if="settings.sync.url && settings.sync.key">
+  <label v-if="!bridge.mobile && settings.sync.url && settings.sync.key">
     Adresse à ouvrir sur le téléphone
     <input :value="phone" type="text" readonly @focus="($event.target as HTMLInputElement).select()" />
   </label>
-  <p class="note">
+  <p v-if="!bridge.mobile" class="note">
     Seul le nom du programme au premier plan est lu, puis oublié. La synchro n'envoie que l'état des
     créatures et une catégorie d'activité.
   </p>

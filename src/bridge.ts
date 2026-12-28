@@ -27,6 +27,8 @@ export type TrayAction = 'toggle' | 'show' | 'settings' | 'cheats' | 'pause' | '
 
 export interface Bridge {
   device: Device
+  /** L'application installée sur un téléphone. */
+  mobile?: boolean
   /** Réussites (commit, tâche) signalées par l'hôte : VS Code seulement. */
   onSuccess?(handler: () => void): Promise<() => void>
   /** VS Code : vrai si cette fenêtre fait vivre et écrit la partie. */
@@ -80,6 +82,27 @@ const tauri: Bridge = {
   onFloors: (handler) => listen<Floor[]>('floors', (e) => handler(e.payload)),
 }
 
+/** Un minuteur de la page, là où rien d'autre ne donne le battement. */
+const everySecond = async (handler: () => void) => {
+  const timer = window.setInterval(handler, 1000)
+  return () => window.clearInterval(timer)
+}
+
+/** Sur téléphone : la sauvegarde passe par Rust, mais rien n'est détecté. */
+const android: Bridge = {
+  device: 'phone',
+  mobile: true,
+  version: getVersion,
+  activity: async () => ({ idleSeconds: 0, category: 'other', music: false, fullscreen: false }),
+  load: tauri.load,
+  save: tauri.save,
+  backup: tauri.backup,
+  quit: async () => {},
+  setHitRegions: async () => {},
+  onTray: async () => {},
+  onTick: everySecond,
+}
+
 const KEY = 'creatures-save'
 const browser: Bridge = {
   // Un navigateur est la « maison » sur le téléphone : il ne détecte rien.
@@ -92,10 +115,7 @@ const browser: Bridge = {
   quit: async () => {},
   setHitRegions: async () => {},
   onTray: async () => {},
-  onTick: async (handler) => {
-    const timer = window.setInterval(handler, 1000)
-    return () => window.clearInterval(timer)
-  },
+  onTick: everySecond,
 }
 
 // Dans VS Code, l'extension répond à la place de Rust, par messages.
@@ -142,4 +162,10 @@ function vscodeBridge(): Bridge {
 }
 
 export const bridge: Bridge =
-  typeof acquireVsCodeApi === 'function' ? vscodeBridge() : isTauri() ? tauri : browser
+  typeof acquireVsCodeApi === 'function'
+    ? vscodeBridge()
+    : !isTauri()
+      ? browser
+      : /Android/.test(navigator.userAgent)
+        ? android
+        : tauri
