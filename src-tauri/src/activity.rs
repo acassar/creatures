@@ -135,6 +135,11 @@ pub async fn activity(window: tauri::WebviewWindow, games: Vec<String>, paused: 
     platform::snapshot(&window, &games, paused)
 }
 
+/// Coin haut gauche du moniteur qu'un plein écran recouvre.
+pub fn covered_monitor() -> Option<(i32, i32)> {
+    platform::covered_monitor()
+}
+
 #[cfg(not(windows))]
 mod platform {
     use super::{Category, Snapshot};
@@ -147,6 +152,10 @@ mod platform {
             music: false,
             fullscreen: false,
         }
+    }
+
+    pub fn covered_monitor() -> Option<(i32, i32)> {
+        None
     }
 }
 
@@ -165,7 +174,7 @@ mod platform {
         Win32::{
             Foundation::{CloseHandle, HWND, RECT},
             Graphics::Gdi::{
-                GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+                GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST,
             },
             System::{
                 SystemInformation::GetTickCount,
@@ -196,10 +205,18 @@ mod platform {
                 program_path(window).map_or(Category::Other, |p| classify(&p, games))
             },
             music: !paused && music_playing().unwrap_or(false),
-            fullscreen: own
-                .hwnd()
-                .is_ok_and(|own| is_fullscreen(window, HWND(own.0))),
+            fullscreen: own.hwnd().is_ok_and(|own| {
+                // SAFETY : lecture seule du moniteur de notre fenêtre.
+                let monitor = unsafe { MonitorFromWindow(HWND(own.0), MONITOR_DEFAULTTONEAREST) };
+                covered(window).is_some_and(|(covered, _)| covered == monitor)
+            }),
         }
+    }
+
+    /// Coin haut gauche du moniteur qu'une application en plein écran recouvre.
+    pub fn covered_monitor() -> Option<(i32, i32)> {
+        // SAFETY : lecture seule de l'état de la fenêtre au premier plan.
+        covered(unsafe { GetForegroundWindow() }).map(|(_, screen)| (screen.left, screen.top))
     }
 
     fn idle_seconds() -> u32 {
@@ -246,13 +263,13 @@ mod platform {
         Some(String::from_utf16_lossy(&buffer[..length as usize]))
     }
 
-    /// Vrai si une autre application couvre tout l'écran de la créature, sans barre
-    /// de titre.
-    fn is_fullscreen(window: HWND, own: HWND) -> bool {
+    /// Le moniteur, et son rectangle, qu'une autre application couvre tout entier
+    /// sans barre de titre.
+    fn covered(window: HWND) -> Option<(HMONITOR, RECT)> {
         // SAFETY : toutes les destinations sont valides et dimensionnées.
         unsafe {
             if window.is_invalid() || process_id(window) == GetCurrentProcessId() {
-                return false;
+                return None;
             }
             let mut class = [0u16; 32];
             let length = GetClassNameW(window, &mut class) as usize;
@@ -261,11 +278,11 @@ mod platform {
                 String::from_utf16_lossy(&class[..length]).as_str(),
                 "Progman" | "WorkerW"
             ) {
-                return false;
+                return None;
             }
             let style = GetWindowLongW(window, GWL_STYLE) as u32;
             if style & WS_CAPTION.0 == WS_CAPTION.0 {
-                return false;
+                return None;
             }
             let mut rect = RECT::default();
             let mut info = MONITORINFO {
@@ -276,14 +293,14 @@ mod platform {
             if GetWindowRect(window, &mut rect).is_err()
                 || !GetMonitorInfoW(monitor, &mut info).as_bool()
             {
-                return false;
+                return None;
             }
             let screen = info.rcMonitor;
-            monitor == MonitorFromWindow(own, MONITOR_DEFAULTTONEAREST)
-                && rect.left <= screen.left
+            let full = rect.left <= screen.left
                 && rect.top <= screen.top
                 && rect.right >= screen.right
-                && rect.bottom >= screen.bottom
+                && rect.bottom >= screen.bottom;
+            full.then_some((monitor, screen))
         }
     }
 

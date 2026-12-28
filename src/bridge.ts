@@ -7,6 +7,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type { Activity } from './core/types'
+import type { Floor } from './core/world'
 import type { Device } from './sync'
 
 export interface Snapshot extends Activity {
@@ -28,6 +29,10 @@ export interface Bridge {
   onSuccess?(handler: () => void): Promise<() => void>
   /** VS Code : vrai si cette fenêtre fait vivre et écrit la partie. */
   onOwner?(handler: (owner: boolean) => void): Promise<() => void>
+  /** Bureau : les moniteurs que couvre la fenêtre, à chaque battement. */
+  onFloors?(handler: (floors: Floor[]) => void): Promise<unknown>
+  /** VS Code : la vue est visible ou repliée. */
+  onVisible?(handler: (visible: boolean) => void): Promise<unknown>
   version(): Promise<string>
   activity(games: string[], paused: boolean): Promise<Snapshot>
   load(): Promise<string | null>
@@ -56,6 +61,7 @@ const tauri: Bridge = {
   setHitRegions: (regions) => invoke('set_hit_regions', { regions }),
   onTray: (handler) => listen<TrayAction>('tray', (e) => handler(e.payload)),
   onTick: (handler) => listen('tick', () => handler()),
+  onFloors: (handler) => listen<Floor[]>('floors', (e) => handler(e.payload)),
 }
 
 const KEY = 'creatures-save'
@@ -115,6 +121,7 @@ function vscodeBridge(): Bridge {
     onTick: (handler) => on('tick', handler),
     onSuccess: (handler) => on('success', handler),
     onOwner: (handler) => on('owner', handler),
+    onVisible: (handler) => on('visible', handler),
   }
 }
 

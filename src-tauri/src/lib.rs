@@ -32,27 +32,43 @@ fn quit(app: AppHandle) {
     app.exit(0);
 }
 
-/// Pose la fenêtre au bas de l'écran où elle se trouve (l'écran principal au
-/// lancement), au-dessus de la barre des tâches. Appelée chaque seconde : elle
-/// ne fait rien si la fenêtre est déjà à sa place.
-fn dock(window: &WebviewWindow) -> tauri::Result<()> {
-    let monitor = match window.current_monitor()? {
-        Some(monitor) => monitor,
-        None => match window.primary_monitor()? {
-            Some(monitor) => monitor,
-            None => return Ok(()),
-        },
-    };
+/// Un moniteur dans la fenêtre, en pixels CSS.
+#[derive(Clone, serde::Serialize)]
+struct Floor {
+    left: f64,
+    width: f64,
+    lift: f64,
+    /// Un plein écran le recouvre.
+    covered: bool,
+}
+
+fn work_area(monitor: &tauri::Monitor) -> strip::Area {
     let area = monitor.work_area();
-    let wanted = strip::place(
-        strip::Area {
-            x: area.position.x,
-            y: area.position.y,
-            width: area.size.width,
-            height: area.size.height,
-        },
-        monitor.scale_factor(),
-    );
+    strip::Area {
+        x: area.position.x,
+        y: area.position.y,
+        width: area.size.width,
+        height: area.size.height,
+    }
+}
+
+/// Pose la fenêtre au bas des écrans, au-dessus de la barre des tâches, et donne
+/// à l'interface le sol de chacun. Appelée chaque seconde : elle ne bouge la
+/// fenêtre que si la disposition a changé.
+fn dock(window: &WebviewWindow) -> tauri::Result<()> {
+    let mut monitors = window.available_monitors()?;
+    let primary = window.primary_monitor()?.map(|m| *m.position());
+    monitors.sort_by_key(|m| Some(*m.position()) != primary);
+    // Une seule échelle pour la hauteur : la fenêtre ne doit pas osciller quand
+    // Windows change la sienne.
+    let tallest = monitors
+        .iter()
+        .map(tauri::Monitor::scale_factor)
+        .fold(1.0, f64::max);
+    let works: Vec<_> = monitors.iter().map(work_area).collect();
+    let Some((wanted, floors)) = strip::span(&works, tallest) else {
+        return Ok(());
+    };
     let position = window.outer_position()?;
     let size = window.inner_size()?;
     let current = strip::Area {
@@ -65,6 +81,24 @@ fn dock(window: &WebviewWindow) -> tauri::Result<()> {
         window.set_position(PhysicalPosition::new(wanted.x, wanted.y))?;
         window.set_size(PhysicalSize::new(wanted.width, wanted.height))?;
     }
+    let scale = window.scale_factor()?;
+    let full = activity::covered_monitor();
+    let covered = |f: &strip::Floor| {
+        monitors.iter().any(|m| {
+            let at = m.position();
+            full == Some((at.x, at.y)) && m.work_area().position.x == wanted.x + f.left
+        })
+    };
+    let floors: Vec<Floor> = floors
+        .iter()
+        .map(|f| Floor {
+            left: f64::from(f.left) / scale,
+            width: f64::from(f.width) / scale,
+            lift: f64::from(f.lift) / scale,
+            covered: covered(f),
+        })
+        .collect();
+    window.emit("floors", floors)?;
     Ok(())
 }
 
@@ -82,8 +116,8 @@ fn watch_window(app: AppHandle) {
             if last_tick.elapsed() >= Duration::from_secs(1) {
                 last_tick = Instant::now();
                 let _ = app.emit("tick", ());
-                // Fenêtre déplacée (Win + Maj + flèche), résolution ou barre des
-                // tâches modifiée : la bande revient en bas de son écran.
+                // Écran branché, résolution ou barre des tâches modifiée : la
+                // bande suit.
                 let _ = dock(&window);
             }
             let (Ok(cursor), Ok(origin), Ok(scale)) = (

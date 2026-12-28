@@ -664,3 +664,17 @@ body,
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Téléphone ou VS Code sans créature : le seul accès au menu. */
+.elsewhere {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 6px 10px;
+  border: 2px solid #120f24;
+  border-radius: 8px;
+  background: #262145;
+  color: #f4f1ff;
+  font: inherit;
+  cursor: pointer;
+}

@@ -23,3 +23,14 @@ export interface SpaceMessage {
 }
 
 export type PushReply = { ok: true; revision: number } | { ok: false; reason: 'not-leader' | 'invalid' | 'full' | 'storage' }
+
+/** Serveur → appareil : la rangée des écrans et la place des créatures. */
+export interface WorldMessage {
+  /** De gauche à droite. */
+  screens: { id: string; device: Device }[]
+  /** L'écran de celles qui ne sont pas dans `places`. */
+  home: string | null
+  places: Record<string, string>
+  /** Ordres en cours ; `left` en millisecondes, `null` jusqu'à nouvel ordre. */
+  pins: Record<string, { to: string; left: number | null }>
+}

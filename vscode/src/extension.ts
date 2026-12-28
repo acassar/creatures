@@ -78,6 +78,8 @@ export function activate(context: vscode.ExtensionContext) {
             ready = true
             post({ id: m.id, result: await handle(m.method, m.args) })
           })
+          // Repliée, elle n'est plus un écran où les créatures peuvent aller.
+          resolved.onDidChangeVisibility(() => event('visible', resolved.visible))
           resolved.onDidDispose(() => (view = undefined))
           resolved.webview.html = html(resolved.webview, root)
         },

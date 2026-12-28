@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mood, requests } from '../core/game'
+import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
 import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import type { Creature } from '../core/types'
 import {
@@ -26,12 +27,58 @@ const props = defineProps<{
   paused: boolean
   /** Pseudo de l'ami, pour une créature en visite. */
   owner?: string
+  /** Moniteurs couverts par la fenêtre ; vide : un seul, de toute sa largeur. */
+  floors: Floor[]
+  /** Le moniteur où un ordre la garde. */
+  bounds: Floor | null
+  /** Bords qui donnent sur un autre écran. */
+  neighbors: { left: boolean; right: boolean }
+  /** Bord vers lequel un ordre l'envoie. */
+  leaveTo: Side | null
+  /** Bord par lequel elle arrive ou repart, en ce moment. */
+  enter: Side | null
+  exit: Side | null
 }>()
-const emit = defineEmits<{ select: []; move: [x: number]; drag: [dragging: boolean] }>()
+const emit = defineEmits<{
+  select: []
+  move: [x: number]
+  drag: [dragging: boolean]
+  /** Arrivée à un bord qu'elle veut passer. */
+  edge: [side: Side]
+}>()
 
 const SCALE = 3
 const SIZE = FRAME * SCALE
 const WALK_SPEED = 40
+/** Sous un ordre, elle court. */
+const RUN_SPEED = 160
+/** Fraîchement arrivée, elle ne repart pas d'elle-même. */
+const SETTLE_MS = 45_000
+/** Part des promenades qui mènent sur un autre écran. */
+const TRAVEL_ODDS = 0.2
+
+const born = Date.now()
+/** Le bord qu'elle va passer de son propre chef. */
+let outing: Side | null = null
+/** Demande de passage envoyée : on attend la réponse sans la répéter. */
+let asked = 0
+const edgeX = (side: Side) => (side === 'left' ? 0 : Math.max(0, window.innerWidth - SIZE))
+const outside = (side: Side) => (side === 'left' ? -SIZE : window.innerWidth)
+/** Passage d'un bord en cours : position de départ, d'arrivée et heure. */
+let crossing: { from: number; to: number; since: number } | null = null
+const travelling = ref(false)
+function startCrossing(from: number, to: number) {
+  crossing = { from, to, since: performance.now() }
+  travelling.value = true
+  x.value = from
+  facingLeft.value = to < from
+  target.value = null
+  lift.value = 0
+  drag = null
+  // Partie pendant qu'on la tenait : la fenêtre doit redevenir traversable.
+  if (dragging.value) emit('drag', false)
+  dragging.value = false
+}
 
 const x = ref(Math.round(window.innerWidth * props.start))
 const lift = ref(0)
@@ -44,7 +91,10 @@ const dragging = ref(false)
 const stage = computed(() => stageFor(props.creature.xp))
 const currentMood = computed(() => mood(props.creature, props.away))
 const walking = computed(
-  () => target.value !== null && !props.action && !dragging.value && stage.value !== 'egg',
+  () =>
+    (travelling.value || (target.value !== null && !props.action)) &&
+    !dragging.value &&
+    stage.value !== 'egg',
 )
 
 /** Tenue par la souris, ou en train de retomber. */
@@ -67,6 +117,7 @@ const animation = computed(() => {
     return props.creature.xp > (STAGE_XP.baby * 2) / 3 ? EGG_ANIMATIONS.crack : EGG_ANIMATIONS.idle
   }
   if (held.value) return ANIMATIONS.held
+  if ((travelling.value || props.leaveTo) && walking.value) return ANIMATIONS.walk
   if (props.action) return ANIMATIONS[props.action]
   switch (currentMood.value) {
     case 'sleep':
@@ -151,30 +202,94 @@ watch(
   { immediate: true },
 )
 watch(x, (v) => emit('move', v), { immediate: true })
+/** Le bas du moniteur sous ses pieds. */
+const ground = computed(() => floorAt(props.floors, x.value + SIZE / 2)?.lift ?? 0)
+
+watch(
+  () => [props.enter, props.exit] as const,
+  ([enter, exit], was) => {
+    if (exit) startCrossing(x.value, outside(exit))
+    else if (enter && (!was || enter !== was[0] || was[1])) {
+      startCrossing(outside(enter), edgeX(enter))
+    } else if (was?.[1]) {
+      crossing = null
+      travelling.value = false
+      x.value = Math.min(Math.max(0, x.value), edgeX('right'))
+    }
+  },
+  { immediate: true },
+)
+
+function ask(side: Side) {
+  if (Date.now() - asked < 3000) return
+  asked = Date.now()
+  emit('edge', side)
+}
 
 onMounted(() => {
   const dt = 0.05
   moveTimer = window.setInterval(() => {
+    if (crossing) {
+      const done = Math.min(1, (performance.now() - crossing.since) / CROSS_MS)
+      x.value = crossing.from + (crossing.to - crossing.from) * done
+      // Partie, elle attend hors champ d'être retirée.
+      if (done === 1 && !props.exit) {
+        crossing = null
+        travelling.value = false
+      }
+      return
+    }
     if (dragging.value) return
     // La fenêtre peut avoir changé de taille (résolution, écran).
     const right = Math.max(0, window.innerWidth - SIZE)
     x.value = Math.min(x.value, right)
     if (target.value !== null) target.value = Math.min(target.value, right)
     if (lift.value > 0) lift.value = Math.max(0, lift.value - 900 * dt)
+    // Un ordre passe avant l'humeur ; un œuf glisse aussitôt.
+    if (props.leaveTo) {
+      outing = null
+      target.value = edgeX(props.leaveTo)
+      if (stage.value === 'egg' || Math.abs(target.value - x.value) < 1) return ask(props.leaveTo)
+      return step(target.value, RUN_SPEED * dt)
+    }
+    const { bounds } = props
+    if (bounds) {
+      const min = Math.min(bounds.left, right)
+      const max = Math.max(min, Math.min(right, bounds.left + bounds.width - SIZE))
+      if (x.value < min - 1 || x.value > max + 1) {
+        outing = null
+        target.value = x.value < min ? min : max
+        return step(target.value, RUN_SPEED * dt)
+      }
+    }
     const calm = currentMood.value === 'happy' || currentMood.value === 'request'
     if (!calm || props.paused || props.action || stage.value === 'egg') {
       target.value = null
+      outing = null
       return
     }
     if (target.value === null) {
-      if (Math.random() < 0.006) target.value = Math.random() * (window.innerWidth - SIZE)
+      if (Math.random() >= 0.006) return
+      const sides = (['left', 'right'] as const).filter((s) => props.neighbors[s])
+      const free = !props.owner && !bounds && Date.now() - born > SETTLE_MS
+      if (free && sides.length && Math.random() < TRAVEL_ODDS) {
+        outing = sides[Math.floor(Math.random() * sides.length)]!
+        target.value = edgeX(outing)
+      } else {
+        const min = bounds ? Math.min(bounds.left, right) : 0
+        const max = bounds ? Math.min(right, bounds.left + bounds.width - SIZE) : right
+        target.value = min + Math.random() * Math.max(0, max - min)
+      }
       return
     }
-    const delta = target.value - x.value
-    facingLeft.value = delta < 0
-    const move = WALK_SPEED * dt
-    if (Math.abs(delta) <= move) target.value = null
-    else x.value += Math.sign(delta) * move
+    if (outing && Math.abs(target.value - x.value) <= WALK_SPEED * dt) {
+      x.value = target.value
+      target.value = null
+      ask(outing)
+      outing = null
+      return
+    }
+    step(target.value, WALK_SPEED * dt)
   }, dt * 1000)
 })
 onUnmounted(() => {
@@ -183,11 +298,21 @@ onUnmounted(() => {
   window.clearTimeout(landTimer)
 })
 
+function step(goal: number, move: number) {
+  const delta = goal - x.value
+  facingLeft.value = delta < 0
+  if (Math.abs(delta) <= move) {
+    x.value = goal
+    if (!props.leaveTo) target.value = null
+  } else x.value += Math.sign(delta) * move
+}
+
 function down(e: PointerEvent) {
+  if (crossing) return
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   drag = {
     dx: e.clientX - x.value,
-    dy: e.clientY + lift.value,
+    dy: e.clientY + ground.value + lift.value,
     startX: e.clientX,
     startY: e.clientY,
     moved: false,
@@ -202,19 +327,26 @@ function movePointer(e: PointerEvent) {
     emit('drag', true)
   }
   x.value = Math.min(Math.max(0, e.clientX - drag.dx), window.innerWidth - SIZE)
-  lift.value = Math.min(Math.max(0, drag.dy - e.clientY), window.innerHeight - SIZE)
+  const height = Math.min(drag.dy - e.clientY, window.innerHeight - SIZE)
+  lift.value = Math.max(0, height - ground.value)
 }
 function up() {
   if (drag && !drag.moved) emit('select')
-  if (dragging.value) emit('drag', false)
+  const released = dragging.value
+  if (released) emit('drag', false)
   drag = null
   dragging.value = false
   target.value = null
+  // Posée contre un bord : on la pousse sur l'écran d'à côté.
+  if (released && !props.owner) {
+    if (x.value <= 2 && props.neighbors.left) emit('edge', 'left')
+    else if (x.value >= edgeX('right') - 2 && props.neighbors.right) emit('edge', 'right')
+  }
 }
 </script>
 
 <template>
-  <div class="creature" :style="{ left: `${x}px`, bottom: `${lift}px` }">
+  <div class="creature" :style="{ left: `${x}px`, bottom: `${ground + lift}px` }">
     <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">{{ owner }}</div>
     <div v-if="paused" class="bubble">⏸</div>
     <div v-else-if="bubble" class="bubble" :class="`bubble-${scene}`">

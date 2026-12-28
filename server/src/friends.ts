@@ -3,8 +3,11 @@
  * affichées) ; seuls deux espaces qui se sont ajoutés l'un l'autre le voient.
  */
 import { createHash } from 'node:crypto'
+import { creatureId } from './world.js'
 
 export interface Visitor {
+  /** Numéro chez son maître : absent des anciens clients, qui ne l'envoient pas. */
+  id?: number
   species: string
   stage: string
   variant: string
@@ -41,6 +44,7 @@ export function parseProfile(raw: any): Profile | null {
       .filter((c: any) => word(c?.species) && word(c.stage) && word(c.variant) && Array.isArray(c.aptitudes))
       .slice(0, 3)
       .map((c: any) => ({
+        ...(creatureId(c.id) && { id: c.id }),
         species: c.species,
         stage: c.stage,
         variant: c.variant,

@@ -143,12 +143,104 @@ test("deux amis ne se voient qu'après s'être ajoutés l'un l'autre", async () 
   await ana.publish('Ana', [bob.friendCode])
   expect(bob.seen.at(-1) ?? []).toEqual([])
   await bob.publish('Bob', [ana.friendCode])
-  expect(ana.seen.at(-1)).toEqual([
-    {
-      code: bob.friendCode,
-      name: 'Bob',
-      creatures: [{ species: 'cat', stage: 'child', variant: 'rare', aptitudes: ['code'] }],
-    },
-  ])
+  // Amis, mais personne n'a encore été envoyé.
+  expect(ana.seen.at(-1)).toEqual([{ code: bob.friendCode, name: 'Bob', creatures: [] }])
   expect(bob.seen.at(-1)).toMatchObject([{ name: 'Ana' }])
+})
+
+/** Un écran qui suit la rangée ; `world()` attend le prochain état qui convient. */
+function screen_(device: string, screen: string, key: string) {
+  const socket = io(URL, { auth: { key, device, screen }, transports: ['websocket'], reconnection: false })
+  sockets.push(socket)
+  let last: any
+  let seen: any[] = []
+  socket.on('world', (w) => (last = w))
+  socket.on('visitors', (v) => (seen = v))
+  const spaces: SpaceMessage[] = []
+  socket.on('space', (m: SpaceMessage) => spaces.push(m))
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 150; i++) {
+      if (ok()) return
+      await new Promise((r) => setTimeout(r, 20))
+    }
+    throw new Error(`jamais vu : ${JSON.stringify({ last, seen })}`)
+  }
+  return {
+    socket,
+    spaces,
+    until,
+    world: async (ok: (w: any) => boolean) => {
+      await until(() => !!last && ok(last))
+      return last
+    },
+    visitors: () => seen,
+  }
+}
+
+test('une créature passe de bord en bord, sous ordre ou non', async () => {
+  const key = 'encore-un-code-assez-long-0000'
+  const pc = screen_('desktop', 'ecran-pc-1', key)
+  await pc.world((w) => w.home === 'ecran-pc-1')
+  const phone = screen_('phone', 'ecran-tel-1', key)
+  await pc.world((w) => w.screens.length === 2)
+
+  // Seul l'écran qui la porte peut la faire passer.
+  phone.socket.emit('cross', { id: 1, to: 'ecran-pc-1' })
+  pc.socket.emit('cross', { id: 1, to: 'ecran-tel-1' })
+  await phone.world((w) => w.places['1'] === 'ecran-tel-1')
+
+  pc.socket.emit('send', { id: 1, to: 'ecran-pc-1', minutes: 0.005 })
+  expect((await phone.world((w) => w.pins['1'])).pins['1'].left).toBeGreaterThan(0)
+  phone.socket.emit('cross', { id: 1, to: 'ecran-pc-1' })
+  await pc.world((w) => !w.places['1'])
+  // L'ordre échu s'efface.
+  await pc.world((w) => !w.pins['1'])
+
+  pc.socket.emit('order', { screens: ['ecran-tel-1', 'ecran-pc-1'] })
+  await pc.world((w) => w.screens[0].id === 'ecran-tel-1')
+
+  // Page masquée : ce qu'elle portait rentre.
+  pc.socket.emit('cross', { id: 2, to: 'ecran-tel-1' })
+  await pc.world((w) => w.places['2'] === 'ecran-tel-1')
+  phone.socket.emit('present', false)
+  await pc.world((w) => w.screens.length === 1 && !w.places['2'])
+})
+
+test('on envoie une créature chez un ami, puis on la rappelle', async () => {
+  const open = async (key: string, screen: string) => {
+    const device = screen_('desktop', screen, key)
+    await device.until(() => device.spaces.length > 0)
+    await device.socket.emitWithAck('push', { data: 'p' })
+    return { ...device, code: device.spaces[0]!.friendCode }
+  }
+  const ana = await open(KEY, 'ecran-ana-1')
+  const bob = await open('un-deuxieme-code-assez-long-000', 'ecran-bob-1')
+  const profile = (name: string, friend: string) => ({
+    name,
+    friends: [friend],
+    creatures: [{ id: 7, species: 'cat', stage: 'child', variant: 'rare', aptitudes: [] }],
+  })
+  ana.socket.emit('profile', profile('Ana', bob.code))
+  bob.socket.emit('profile', profile('Bob', ana.code))
+  await ana.until(() => ana.visitors().length === 1)
+
+  ana.socket.emit('send', { id: 7, to: `friend:${bob.code}`, minutes: null })
+  await ana.world((w) => w.pins['7'])
+  // Pas encore arrivée : elle doit d'abord passer le bord.
+  expect(bob.visitors()[0]?.creatures ?? []).toEqual([])
+  ana.socket.emit('cross', { id: 7, to: `friend:${bob.code}` })
+  await bob.until(() => bob.visitors()[0]?.creatures.length === 1)
+  await ana.world((w) => w.places['7'] === `friend:${bob.code}`)
+
+  ana.socket.emit('recall', { id: 7 })
+  await bob.until(() => bob.visitors()[0]?.creatures.length === 0)
+  await ana.world((w) => !w.places['7'] && !w.pins['7'])
+
+  // Bob retire Ana : ce qu'elle avait chez lui rentre tout seul.
+  ana.socket.emit('send', { id: 7, to: `friend:${bob.code}`, minutes: null })
+  await ana.world((w) => w.pins['7'])
+  ana.socket.emit('cross', { id: 7, to: `friend:${bob.code}` })
+  await ana.world((w) => w.places['7'] === `friend:${bob.code}`)
+  bob.socket.emit('profile', { ...profile('Bob', ana.code), friends: [] })
+  await ana.world((w) => !w.places['7'] && !w.pins['7'])
 })

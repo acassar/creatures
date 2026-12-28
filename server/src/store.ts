@@ -2,12 +2,16 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Profile } from './friends.js'
+import type { Pin } from './world.js'
 
 export interface Stored {
   revision: number
   /** Sauvegarde du client, jamais interprétée par le serveur. */
   data: string | null
   profile?: Profile
+  /** Rangée des écrans et ordres donnés aux créatures. */
+  order?: string[]
+  pins?: Record<string, Pin>
 }
 
 /** Un fichier par espace, nommé d'après l'empreinte du code : le code n'est pas écrit. */

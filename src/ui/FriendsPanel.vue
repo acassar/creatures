@@ -44,8 +44,8 @@ const nameOf = (code: string) => props.friends.find((f) => f.code === code)
       <button @click="emit('act', { kind: 'friend', code: f, friend: false })">Retirer</button>
     </div>
     <p class="note">
-      Quand vous vous êtes ajoutés tous les deux, leurs créatures viennent vous voir. Ils voient ton
-      pseudo et l'apparence de tes créatures affichées, rien d'autre.
+      Quand vous vous êtes ajoutés tous les deux, envoyez-vous vos créatures depuis l'onglet
+      Compagnon (« Envoyer vers »). Ils voient ton pseudo et l'apparence de tes créatures affichées, rien d'autre.
     </p>
   </template>
 </template>

@@ -6,11 +6,24 @@ import type { Friend } from './core/friends'
 import { localDate, newGame, tick } from './core/game'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import type { GameState, Need, Settings, Species } from './core/types'
+import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
 import { createSync, type SyncStatus } from './sync'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
 const MAX_STEP_SECONDS = 5
+
+const SCREEN_KEY = 'creatures-screen'
+/** Propre à cet appareil, hors de la sauvegarde partagée. */
+function screenId(): string {
+  let id = localStorage.getItem(SCREEN_KEY)
+  if (!id) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8))
+    id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    localStorage.setItem(SCREEN_KEY, id)
+  }
+  return id
+}
 
 export function useGame() {
   const today = () => localDate(new Date())
@@ -27,6 +40,9 @@ export function useGame() {
   const syncStatus = ref<SyncStatus>('off')
   const friendCode = ref('')
   const friends = shallowRef<Friend[]>([])
+  const world = shallowRef<World | null>(null)
+  const floors = shallowRef<Floor[]>([])
+  const screen = screenId()
   /** Un autre appareil fait vivre les créatures. */
   const following = computed(() => syncStatus.value === 'follower')
   const sync = createSync({
@@ -36,6 +52,11 @@ export function useGame() {
     status: (next) => (syncStatus.value = next),
     friendCode: (code) => (friendCode.value = code),
     visitors: (list) => (friends.value = list),
+    // Le téléphone coupé du serveur garde ce qu'il montrait.
+    world: (next) => {
+      const { url, key } = settings.value.sync
+      if (next || bridge.device !== 'phone' || !url || !key) world.value = next
+    },
   })
   let last = performance.now()
   let stopTicking: (() => void) | undefined
@@ -46,7 +67,11 @@ export function useGame() {
   let sinceSave = 0
 
   /** Une autre fenêtre VS Code tient la partie : on ne fait que la relire. */
-  let passive = false
+  const passive = ref(false)
+  /** Elle montre alors les créatures à notre place. */
+  const elsewhere = computed(
+    () => passive.value && !!settings.value.sync.url && !!settings.value.sync.key,
+  )
   async function reload() {
     const json = await bridge.load()
     const save = json === null ? null : parseSave(json, today())
@@ -55,8 +80,8 @@ export function useGame() {
     settings.value = save.settings
   }
   async function setOwner(owner: boolean) {
-    passive = !owner
-    if (passive) return sync.disconnect()
+    passive.value = !owner
+    if (passive.value) return sync.disconnect()
     await reload()
     connect()
   }
@@ -64,7 +89,7 @@ export function useGame() {
   function persist() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
-    if (!ready.value || passive) return Promise.resolve()
+    if (!ready.value || passive.value) return Promise.resolve()
     sync.push()
     return bridge.save(JSON.stringify({ state: state.value, settings: settings.value }))
   }
@@ -76,9 +101,12 @@ export function useGame() {
       const now = performance.now()
       const elapsed = Math.min((now - last) / 1000, MAX_STEP_SECONDS)
       last = now
-      if (passive) return await reload()
+      if (passive.value) return await reload()
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
-      fullscreen.value = snapshot.fullscreen
+      // Plusieurs moniteurs : on ne cache tout que s'ils sont tous couverts.
+      fullscreen.value = floors.value.length
+        ? floors.value.every((f) => f.covered)
+        : snapshot.fullscreen
       if (!settings.value.paused) {
         // Le téléphone ne détecte rien : synchronisé, il ne compte pas comme actif.
         const blind = bridge.device === 'phone' && syncStatus.value !== 'off'
@@ -124,7 +152,7 @@ export function useGame() {
   }
 
   function connect() {
-    sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device)
+    sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device, screen)
   }
 
   function updateSettings(patch: Partial<Settings>) {
@@ -161,6 +189,16 @@ export function useGame() {
     ready.value = true
     if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
     connect()
+    await bridge.onFloors?.((next) => {
+      // La liste arrive chaque seconde : ne prévenir que d'un changement.
+      if (JSON.stringify(next) !== JSON.stringify(floors.value)) floors.value = next
+    })
+    await bridge.onVisible?.((visible) => sync.show(visible))
+    if (bridge.device === 'phone') {
+      const seen = () => sync.show(document.visibilityState === 'visible')
+      document.addEventListener('visibilitychange', seen)
+      seen()
+    }
     last = performance.now()
     stopTicking = await bridge.onTick(() => void step())
     await bridge.onOwner?.((owner) => void setOwner(owner))
@@ -183,6 +221,11 @@ export function useGame() {
     loadFailed,
     syncStatus,
     following,
+    world,
+    floors,
+    screen,
+    elsewhere,
+    sync,
     friendCode,
     friends,
     act,

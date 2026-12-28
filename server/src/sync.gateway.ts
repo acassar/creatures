@@ -1,5 +1,6 @@
 import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway } from '@nestjs/websockets'
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets'
+import type { OnModuleDestroy } from '@nestjs/common'
 import type { Server, Socket } from 'socket.io'
 import { config } from './config.js'
 import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
@@ -14,11 +15,33 @@ import {
   type SpaceMessage,
 } from './protocol.js'
 import { Store, type Stored } from './store.js'
+import {
+  SCREEN_ID,
+  creatureId,
+  cross,
+  describe,
+  expire,
+  friendOf,
+  recall,
+  row,
+  see,
+  send,
+  type Screen,
+  type World,
+} from './world.js'
+
+interface Device_ extends Member {
+  /** Absent des anciens clients, qui ne montrent pas de rangée d'écrans. */
+  screen?: string
+  /** Faux quand sa vue est repliée ou sa page masquée. */
+  present: boolean
+}
 
 interface Space {
   id: string
   stored: Stored
-  members: Map<string, Member>
+  members: Map<string, Device_>
+  world: World
   leader: string | null
   /** Les écritures d'un même espace se suivent. */
   writing: Promise<unknown>
@@ -30,16 +53,21 @@ interface Space {
   cors: { origin: true },
   maxHttpBufferSize: MAX_DATA_BYTES * 2,
 })
-export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly store = new Store(config().dataDir, config().maxSpaces)
   private readonly spaces = new Map<string, Promise<Space>>()
 
   private server: Server | undefined
+  private readonly clock = setInterval(() => void this.expireAll(), 1000)
+
+  onModuleDestroy() {
+    clearInterval(this.clock)
+  }
 
   afterInit(server: Server) {
     this.server = server
     server.use((socket, next) => {
-      const { key, device } = socket.handshake.auth as { key?: unknown; device?: unknown }
+      const { key, device, screen } = socket.handshake.auth as Record<string, unknown>
       if (typeof key !== 'string' || key.length < MIN_KEY_LENGTH || key.length > 200) {
         return next(new Error('bad-key'))
       }
@@ -51,7 +79,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         async (room) => {
           if (!room) return next(new Error('full'))
           await this.space(id)
-          socket.data = { id, device }
+          socket.data = { id, device, screen: typeof screen === 'string' && SCREEN_ID.test(screen) ? screen : undefined }
           next()
         },
       ).catch(() => next(new Error('storage')))
@@ -61,17 +89,24 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   async handleConnection(socket: Socket) {
     const space = await this.space(socket.data.id as string)
     if (socket.disconnected) return
-    space.members.set(socket.id, { id: socket.id, device: socket.data.device as Device })
+    const screen = socket.data.screen as string | undefined
+    space.members.set(socket.id, { id: socket.id, device: socket.data.device as Device, screen, present: true })
     await socket.join(socket.data.id as string)
     this.elect(space, socket)
     socket.emit('space', this.message(space, socket.id))
     socket.emit('visitors', await this.visitors(space))
+    if (screen && see(space.world, screen, this.connected(space))) void this.keep(space)
+    await this.prune(space)
+    this.tell(space)
   }
 
   async handleDisconnect(socket: Socket) {
     const space = await this.space(socket.data.id as string)
+    const member = space.members.get(socket.id)
     if (!space.members.delete(socket.id)) return
     this.elect(space)
+    this.leave(space, member?.screen)
+    this.tell(space)
     // Un code essayé sans rien enregistrer ne laisse rien derrière lui.
     if (!space.members.size && !space.stored.revision) this.spaces.delete(socket.data.id as string)
   }
@@ -110,6 +145,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   async profile(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
     const space = await this.space(socket.data.id as string)
     const profile = parseProfile(body)
+    // Les anciens clients n'envoient pas de numéro : rien à envoyer chez un ami.
     // Rien avant la première sauvegarde : un profil seul ne crée pas d'espace.
     if (!profile || space.leader !== socket.id) return
     const written = space.writing.then(async (): Promise<Profile | null | undefined> => {
@@ -136,6 +172,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       for (const other of this.spaces.values()) {
         const target = await other
         if (!target.members.size || !codes.has(friendCode(target.id))) continue
+        // Un ami retiré, d'un côté ou de l'autre : celle qui était chez lui rentre.
+        if (await this.prune(target)) this.tell(target)
         this.server?.to(target.id).emit('visitors', await this.visitors(target))
       }
     } catch (error) {
@@ -152,6 +190,165 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     socket.nsp.to(space.leader).emit('relay', { from: socket.id, body })
   }
 
+  /** La créature passe le bord de l'écran qui la porte. */
+  @SubscribeMessage('cross')
+  async cross(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const { id, to } = (body ?? {}) as { id?: unknown; to?: unknown }
+    const from = space.members.get(socket.id)?.screen
+    if (!from || !creatureId(id) || typeof to !== 'string') return
+    const friend = friendOf(to)
+    if (!cross(space.world, this.screens(space), this.home(space), from, id, to)) return
+    this.tell(space)
+    if (friend) {
+      await this.keep(space)
+      await this.showTo(friend)
+    }
+  }
+
+  /** « Va là », pour un temps ou jusqu'à nouvel ordre. */
+  @SubscribeMessage('send')
+  async send(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const { id, to, minutes } = (body ?? {}) as { id?: unknown; to?: unknown; minutes?: unknown }
+    if (!creatureId(id) || typeof to !== 'string') return
+    if (minutes !== null && typeof minutes !== 'number') return
+    const friend = friendOf(to)
+    // Chez un ami seulement si vous vous êtes ajoutés tous les deux.
+    if (friend && !(await this.visitors(space)).some((f) => f.code === friend)) return
+    const before = friendOf(space.world.pins[id]?.to ?? '')
+    if (!send(space.world, id, to, minutes, Date.now())) return
+    this.tell(space)
+    await this.keep(space)
+    if (before) await this.showTo(before)
+  }
+
+  @SubscribeMessage('recall')
+  async recall(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const { id } = (body ?? {}) as { id?: unknown }
+    const screen = space.members.get(socket.id)?.screen
+    if (!screen || !creatureId(id)) return
+    const before = friendOf(space.world.pins[id]?.to ?? '')
+    recall(space.world, id, screen)
+    this.tell(space)
+    await this.keep(space)
+    if (before) await this.showTo(before)
+  }
+
+  /** Nouvel ordre de la rangée, choisi dans les réglages. */
+  @SubscribeMessage('order')
+  async order(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const screens = (body as { screens?: unknown } | null)?.screens
+    if (!Array.isArray(screens)) return
+    const known = space.world.order
+    const next = [...new Set(screens)].filter((s): s is string => known.includes(s as string))
+    // Ceux qu'on ne nous cite pas (absents) restent, au bout.
+    space.world.order.splice(0, known.length, ...next, ...known.filter((s) => !next.includes(s)))
+    this.tell(space)
+    await this.keep(space)
+  }
+
+  /** Une vue repliée ou une page masquée n'est plus un écran. */
+  @SubscribeMessage('present')
+  async present(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const member = space.members.get(socket.id)
+    if (!member || typeof body !== 'boolean' || member.present === body) return
+    member.present = body
+    if (!body) this.leave(space, member.screen)
+    this.tell(space)
+  }
+
+  private async prune(space: Space): Promise<boolean> {
+    const pins = Object.entries(space.world.pins).filter(([, pin]) => friendOf(pin.to))
+    if (!pins.length) return false
+    const mutual = new Set((await this.visitors(space)).map((f) => f.code))
+    let pruned = false
+    for (const [id, pin] of pins) {
+      if (mutual.has(friendOf(pin.to)!)) continue
+      delete space.world.pins[id]
+      space.world.places.delete(Number(id))
+      pruned = true
+    }
+    if (pruned) await this.keep(space)
+    return pruned
+  }
+
+  private connected(space: Space): Screen[] {
+    const present = new Map<string, Screen>()
+    for (const m of space.members.values()) {
+      if (m.screen && m.present) present.set(m.screen, { id: m.screen, device: m.device })
+    }
+    return [...present.values()]
+  }
+
+  private screens(space: Space): Screen[] {
+    return row(space.world, this.connected(space))
+  }
+
+  /** L'accueil est l'écran du meneur : c'est là que vivent celles sans place. */
+  private home(space: Space): string | null {
+    const screens = this.screens(space)
+    const leader = space.members.get(space.leader ?? '')?.screen
+    return screens.find((s) => s.id === leader)?.id ?? screens[0]?.id ?? null
+  }
+
+  private leave(space: Space, screen: string | undefined) {
+    if (!screen || this.screens(space).some((s) => s.id === screen)) return
+    for (const [id, place] of space.world.places) if (place === screen) space.world.places.delete(id)
+  }
+
+  private tell(space: Space) {
+    const message = describe(space.world, this.screens(space), this.home(space), Date.now())
+    this.server?.to(space.id).emit('world', message)
+  }
+
+  /** Rangée et ordres survivent au redémarrage, avec la sauvegarde. */
+  private keep(space: Space): Promise<unknown> {
+    const written = space.writing.then(async () => {
+      if (!space.stored.revision) return
+      const next = { ...space.stored, order: space.world.order, pins: space.world.pins }
+      try {
+        await this.store.write(space.id, next)
+        space.stored = next
+      } catch (error) {
+        console.error('Écriture impossible', error)
+      }
+    })
+    space.writing = written
+    return written
+  }
+
+  /** Renvoie ses visiteurs à l'ami de ce code, s'il est là. */
+  private async showTo(code: string) {
+    try {
+      for (const other of this.spaces.values()) {
+        const target = await other
+        if (!target.members.size || friendCode(target.id) !== code) continue
+        this.server?.to(target.id).emit('visitors', await this.visitors(target))
+      }
+    } catch (error) {
+      console.error('Amis illisibles', error)
+    }
+  }
+
+  private async expireAll() {
+    for (const pending of this.spaces.values()) {
+      const space = await pending.catch(() => null)
+      if (!space) continue
+      const done = expire(space.world, Date.now())
+      if (!done.length) continue
+      this.tell(space)
+      await this.keep(space)
+      for (const pin of done) {
+        const friend = friendOf(pin.to)
+        if (friend) await this.showTo(friend)
+      }
+    }
+  }
+
   private space(id: string): Promise<Space> {
     let space = this.spaces.get(id)
     if (!space) {
@@ -159,6 +356,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         id,
         stored,
         members: new Map(),
+        world: { order: stored.order ?? [], pins: stored.pins ?? {}, places: new Map() },
         leader: null,
         writing: Promise.resolve(),
       }))
@@ -183,9 +381,25 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       const code = friendCode(id)
       if (id === space.id || !wanted.has(code)) continue
       const open = this.spaces.get(id)
-      const profile = open ? (await open).stored.profile : (await this.store.read(id)).profile
+      let other = open ? await open : undefined
+      let stored = other?.stored ?? (await this.store.read(id))
+      // Après un redémarrage, l'espace d'un visiteur à durée limitée est rouvert :
+      // sans cela l'horloge ne le rappellerait pas.
+      const timed = Object.values(stored.pins ?? {}).some((p) => p.to === `friend:${own}` && p.until !== null)
+      if (!other && timed) {
+        other = await this.space(id)
+        stored = other.stored
+      }
+      const profile = stored.profile
       if (profile?.friends.includes(own)) {
-        found.push({ code, name: profile.name, creatures: profile.creatures })
+        // Seules celles qui sont arrivées chez nous et dont le temps court encore.
+        const pins = other?.world.pins ?? stored.pins ?? {}
+        const here = (n: number) => {
+          const pin = pins[n]
+          return !!pin?.arrived && pin.to === `friend:${own}` && (pin.until === null || pin.until > Date.now())
+        }
+        const creatures = profile.creatures.filter((c) => c.id !== undefined && here(c.id))
+        found.push({ code, name: profile.name, creatures })
       }
     }
     return found
