@@ -53,6 +53,7 @@ function setHidden(next: boolean) {
   window.clearTimeout(farewellTimer)
   if (next) {
     panel.value = null
+    guest.value = null
     farewellTimer = window.setTimeout(() => (farewell.value = false), 6000)
   }
 }
@@ -257,7 +258,7 @@ onUnmounted(() => {
     <button v-if="allAway && !panel" class="hit elsewhere" @click="panel = 'status'">
       Elles sont ailleurs
     </button>
-    <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter" :style="atRight">
+    <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
       <StarterPanel @start="game.start" @join="panel = 'settings'" />
     </section>
     <section
@@ -349,7 +350,7 @@ onUnmounted(() => {
       :style="{ left: `${panelLeft}px`, ...above(monitor?.lift) }"
     >
       <header class="bar">
-        <strong>Créature en visite</strong>
+        <strong class="title">Créature en visite</strong>
         <button class="close" aria-label="Fermer le menu" title="Fermer" @click="guest = null">
           ×
         </button>
