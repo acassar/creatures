@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mood, requests } from '../core/game'
 import { STAGE_XP, stageFor } from '../core/rules'
 import type { GameState } from '../core/types'
-import { ANIMATIONS, COLUMNS, EGG_ANIMATIONS, FRAME, sheetUrl, type AnimationName } from './sprites'
+import { ANIMATIONS, COLUMNS, EGG_ANIMATIONS, FRAME, sheetUrl, iconUrl, type AnimationName, type Icon } from './sprites'
 
 const props = defineProps<{ state: GameState; action: AnimationName | null; paused: boolean }>()
 const emit = defineEmits<{ select: []; move: [x: number]; drag: [dragging: boolean] }>()
@@ -26,11 +26,26 @@ const walking = computed(
   () => target.value !== null && !props.action && !dragging.value && stage.value !== 'egg',
 )
 
+/** Tenue par la souris, ou en train de retomber. */
+const held = computed(() => stage.value !== 'egg' && (dragging.value || lift.value > 0))
+const landed = ref(false)
+let landTimer: number | undefined
+watch(
+  () => !dragging.value && lift.value === 0,
+  (onGround, was) => {
+    if (!onGround || was !== false) return
+    landed.value = true
+    window.clearTimeout(landTimer)
+    landTimer = window.setTimeout(() => (landed.value = false), 350)
+  },
+)
+
 const animation = computed(() => {
   if (stage.value === 'egg') {
     // L'œuf se fissure dans le dernier tiers avant d'éclore.
     return props.state.xp > (STAGE_XP.baby * 2) / 3 ? EGG_ANIMATIONS.crack : EGG_ANIMATIONS.idle
   }
+  if (held.value) return ANIMATIONS.held
   if (props.action) return ANIMATIONS[props.action]
   switch (currentMood.value) {
     case 'sleep':
@@ -41,24 +56,46 @@ const animation = computed(() => {
       return ANIMATIONS.sulk
     case 'angry':
       return ANIMATIONS.angry
+    case 'bored':
+      return ANIMATIONS.bored
+    case 'request':
+      return walking.value ? ANIMATIONS.walk : ANIMATIONS.request
     default:
       return walking.value ? ANIMATIONS.walk : ANIMATIONS.idle
   }
 })
 
-const bubble = computed(() => {
-  if (stage.value === 'egg' || props.action) return ''
-  if (props.paused) return '⏸'
-  const m = currentMood.value
-  if (m === 'sleep') return 'z z'
-  if (m === 'happy' || m === 'celebrate') return ''
-  const need = requests(props.state)[0]
-  const icon = need === 'hunger' ? '🍎' : '⚽'
-  return m === 'angry' ? `💢 ${icon}` : m === 'sulk' ? `… ${icon}` : icon
+/** Ce qu'elle vit à l'instant : un soin en cours passe avant l'humeur. */
+const scene = computed(() => {
+  if (stage.value === 'egg') return 'egg'
+  if (held.value) return 'held'
+  return props.action ?? currentMood.value
 })
 
-// Fâchée, elle tourne le dos à ce qu'elle regardait.
-const mirrored = computed(() => facingLeft.value !== (currentMood.value === 'angry' && !props.action))
+const need = computed<Icon>(() => (requests(props.state)[0] === 'play' ? 'ball' : 'apple'))
+
+const bubble = computed<Icon | null>(() =>
+  ['request', 'bored', 'sulk', 'angry'].includes(scene.value) ? need.value : null,
+)
+
+// Symboles animés autour d'elle : [image, nombre].
+const EFFECTS: Partial<Record<string, [Icon, number]>> = {
+  sleep: ['sleep', 3],
+  celebrate: ['spark', 6],
+  joy: ['heart', 4],
+  angry: ['anger', 2],
+  sulk: ['cloud', 1],
+  eat: ['apple', 1],
+  play: ['ball', 1],
+}
+const effect = computed(() => EFFECTS[scene.value])
+// Les plus rares scintillent en permanence.
+const glints = computed(() =>
+  props.state.variant === 'legendary' ? 4 : props.state.variant === 'epic' ? 2 : 0,
+)
+
+// Fâchée ou boudeuse, elle tourne le dos à ce qu'elle regardait.
+const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
 
 const sprite = computed(() => {
   const col = frame.value % animation.value.frames
@@ -111,6 +148,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.clearInterval(frameTimer)
   window.clearInterval(moveTimer)
+  window.clearTimeout(landTimer)
 })
 
 function down(e: PointerEvent) {
@@ -145,14 +183,28 @@ function up() {
 
 <template>
   <div class="creature" :style="{ left: `${x}px`, bottom: `${lift}px` }">
-    <div v-if="bubble" class="bubble">{{ bubble }}</div>
+    <div v-if="paused" class="bubble">⏸</div>
+    <div v-else-if="bubble" class="bubble" :class="`bubble-${scene}`">
+      <img :src="iconUrl(bubble)" alt="" />
+    </div>
     <div
-      class="sprite hit"
-      :style="sprite"
-      @pointerdown="down"
-      @pointermove="movePointer"
-      @pointerup="up"
-      @pointercancel="up"
-    />
+      class="body"
+      :class="[`body-${scene}`, stage !== 'egg' && `aura-${state.variant}`, { landed }]"
+    >
+      <div
+        class="sprite hit"
+        :style="sprite"
+        @pointerdown="down"
+        @pointermove="movePointer"
+        @pointerup="up"
+        @pointercancel="up"
+      />
+    </div>
+    <div v-if="effect && !paused" :key="scene" class="effects" :class="`effects-${scene}`">
+      <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
+    </div>
+    <div v-if="stage !== 'egg' && glints" class="effects glints">
+      <img v-for="n in glints" :key="n" :src="iconUrl('spark')" :class="`fx fx-${n}`" alt="" />
+    </div>
   </div>
 </template>

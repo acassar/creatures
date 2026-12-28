@@ -22,9 +22,11 @@ const creatureX = ref(0)
 const dragging = ref(false)
 let actionTimer: number | undefined
 
-const panelLeft = computed(() =>
-  Math.min(Math.max(8, creatureX.value - 100), window.innerWidth - 348),
-)
+// À côté de la créature, pour ne pas cacher ses réactions.
+const panelLeft = computed(() => {
+  const before = creatureX.value - 372
+  return before >= 8 ? before : creatureX.value + 176
+})
 
 function play(name: AnimationName, ms: number) {
   action.value = name
