@@ -9,7 +9,8 @@
     "test": "vitest run --dir tests",
     "build:vscode": "vue-tsc --noEmit && vite build --mode vscode",
     "tauri": "tauri",
-    "sprites": "python3 tools/sprites/build.py"
+    "sprites": "python3 tools/sprites/build.py",
+    "decor": "python3 tools/decor.py"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
