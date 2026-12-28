@@ -20,22 +20,331 @@ body,
   position: absolute;
   bottom: 100%;
   left: 50%;
-  transform: translate(-50%, 30px);
-  padding: 2px 10px;
-  border: 2px solid #211c38;
-  border-radius: 10px;
+  translate: -50% 24px;
+  padding: 6px 10px;
+  border: 3px solid #211c38;
+  border-radius: 14px;
   background: #fff;
   color: #211c38;
   font-size: 18px;
-  white-space: nowrap;
+  pointer-events: none;
+  animation: pop 1.2s ease-in-out infinite;
+}
+.bubble img,
+.fx {
+  image-rendering: pixelated;
+  zoom: 3;
+}
+.bubble img {
+  display: block;
+}
+.bubble-angry {
+  background: #ffd9d9;
+  animation-duration: 0.4s;
+}
+.bubble-bored,
+.bubble-sulk {
+  opacity: 0.8;
+  animation: none;
+}
+
+/* Le mouvement du corps dit l'humeur même de loin. */
+.body {
+  transform-origin: 50% 100%;
+}
+.body-celebrate {
+  animation: jump 0.64s ease-in-out infinite;
+}
+.body-joy {
+  animation: wiggle 0.5s ease-in-out infinite;
+}
+.body-request {
+  animation: hop 1.6s ease-in-out infinite;
+}
+.body-angry {
+  filter: sepia(0.6) hue-rotate(-50deg) saturate(2.4);
+  animation: shake 0.18s linear infinite;
+}
+.body-sulk {
+  filter: saturate(0.25) brightness(0.8);
+}
+.body-bored {
+  filter: saturate(0.7);
+}
+.body-sleep {
+  filter: brightness(0.82);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+/* Balancement quand on la tient, écrasement à l'atterrissage. */
+.body-held {
+  transform-origin: 50% 10%;
+  animation: swing 0.6s ease-in-out infinite;
+}
+.body.landed {
+  animation: land 0.35s ease-out;
+}
+/* Halo des variantes rares : posé sur le sprite pour laisser le filtre d'humeur. */
+.aura-epic .sprite {
+  filter: drop-shadow(0 0 5px #b57bff);
+}
+.aura-legendary .sprite {
+  animation: glow 1.8s ease-in-out infinite;
+}
+.glints .fx {
+  zoom: 2;
+  opacity: 0;
+  animation: glint 2.4s ease-in-out infinite;
+}
+.effects.glints .fx-1 {
+  left: 6px;
+  top: 30px;
+}
+.effects.glints .fx-2 {
+  left: 60px;
+  top: 22px;
+  animation-delay: 1.2s;
+}
+.effects.glints .fx-3 {
+  left: 16px;
+  top: 8px;
+  animation-delay: 0.6s;
+}
+.effects.glints .fx-4 {
+  left: 52px;
+  top: 52px;
+  animation-delay: 1.8s;
+}
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes land {
+  30% {
+    transform: scale(1.3, 0.7);
+  }
+  65% {
+    transform: scale(0.9, 1.12);
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px #ffe36a);
+  }
+  50% {
+    filter: drop-shadow(0 0 10px #ffb020);
+  }
+}
+@keyframes glint {
+  50% {
+    opacity: 1;
+    rotate: 45deg;
+  }
+}
+
+.effects {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
 }
+.fx {
+  position: absolute;
+}
+/* Positions en pixels avant agrandissement (×3). */
+.effects-sleep .fx {
+  left: 34px;
+  top: 18px;
+  opacity: 0;
+  animation: drift 2.4s linear infinite;
+}
+.effects-joy .fx {
+  top: 18px;
+  opacity: 0;
+  animation: rise 1.4s ease-out infinite;
+}
+.effects-celebrate .fx {
+  animation: twinkle 0.7s ease-in-out infinite;
+}
+.effects .fx-1 {
+  animation-delay: 0s;
+}
+.effects .fx-2 {
+  animation-delay: 0.35s;
+}
+.effects .fx-3 {
+  animation-delay: 0.7s;
+}
+.effects .fx-4 {
+  animation-delay: 1.05s;
+}
+.effects-sleep .fx-2 {
+  animation-delay: 0.8s;
+}
+.effects-sleep .fx-3 {
+  animation-delay: 1.6s;
+}
+.effects-joy .fx-1,
+.effects-joy .fx-3 {
+  left: 4px;
+}
+.effects-joy .fx-2,
+.effects-joy .fx-4 {
+  left: 34px;
+}
+.effects-celebrate .fx-1 {
+  left: -6px;
+  top: 4px;
+}
+.effects-celebrate .fx-2 {
+  left: 45px;
+  top: 2px;
+}
+.effects-celebrate .fx-3 {
+  left: -9px;
+  top: 26px;
+}
+.effects-celebrate .fx-4 {
+  left: 48px;
+  top: 24px;
+}
+.effects-celebrate .fx-5 {
+  left: 12px;
+  top: -8px;
+  animation-delay: 0.2s;
+}
+.effects-celebrate .fx-6 {
+  left: 30px;
+  top: -6px;
+  animation-delay: 0.5s;
+}
+.effects-angry .fx {
+  top: 2px;
+  animation: throb 0.45s ease-in-out infinite;
+}
+.effects-angry .fx-1 {
+  left: 0;
+}
+.effects-angry .fx-2 {
+  left: 40px;
+}
+.effects-sulk .fx {
+  left: 16px;
+  top: -2px;
+  animation: hover 2s ease-in-out infinite;
+}
+.effects-eat .fx {
+  left: 40px;
+  top: 34px;
+  animation: eaten 4s steps(4) forwards;
+}
+.effects-play .fx {
+  left: 40px;
+  top: 36px;
+  animation: bounce 0.8s ease-in infinite alternate;
+}
+
+@keyframes pop {
+  50% {
+    scale: 1.18;
+  }
+}
+@keyframes jump {
+  50% {
+    transform: translateY(-48px) scale(0.94, 1.08);
+  }
+  90% {
+    transform: scale(1.12, 0.88);
+  }
+}
+@keyframes wiggle {
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes hop {
+  10%,
+  30% {
+    transform: translateY(-18px);
+  }
+  0%,
+  20%,
+  40% {
+    transform: none;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.05, 0.92);
+  }
+}
+@keyframes drift {
+  20% {
+    opacity: 1;
+  }
+  100% {
+    translate: 14px -22px;
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  20% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 -22px;
+    opacity: 0;
+  }
+}
+@keyframes twinkle {
+  50% {
+    scale: 0.4;
+    opacity: 0.4;
+  }
+}
+@keyframes throb {
+  50% {
+    scale: 1.35;
+  }
+}
+@keyframes hover {
+  50% {
+    translate: 3px 1px;
+  }
+}
+@keyframes eaten {
+  to {
+    scale: 0;
+  }
+}
+@keyframes bounce {
+  to {
+    translate: 6px -28px;
+  }
+}
+
 .panel {
   position: absolute;
-  bottom: 160px;
+  bottom: 8px;
   box-sizing: border-box;
   width: 340px;
-  max-height: calc(100% - 168px);
+  max-height: calc(100% - 16px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

@@ -131,8 +131,8 @@ pub fn classify(path: &str, games: &[String]) -> Category {
 
 /// `async` pour ne pas bloquer le fil de la fenêtre pendant la lecture du média.
 #[tauri::command]
-pub async fn activity(games: Vec<String>, paused: bool) -> Snapshot {
-    platform::snapshot(&games, paused)
+pub async fn activity(window: tauri::WebviewWindow, games: Vec<String>, paused: bool) -> Snapshot {
+    platform::snapshot(&window, &games, paused)
 }
 
 #[cfg(not(windows))]
@@ -140,7 +140,7 @@ mod platform {
     use super::{Category, Snapshot};
 
     /// Seul Windows est pris en charge en V1.
-    pub fn snapshot(_games: &[String], _paused: bool) -> Snapshot {
+    pub fn snapshot(_own: &tauri::WebviewWindow, _games: &[String], _paused: bool) -> Snapshot {
         Snapshot {
             idle_seconds: 0,
             category: Category::Other,
@@ -184,9 +184,7 @@ mod platform {
         },
     };
 
-    const MONITORINFOF_PRIMARY: u32 = 1;
-
-    pub fn snapshot(games: &[String], paused: bool) -> Snapshot {
+    pub fn snapshot(own: &tauri::WebviewWindow, games: &[String], paused: bool) -> Snapshot {
         // SAFETY : lecture seule de l'état de la fenêtre au premier plan.
         let window = unsafe { GetForegroundWindow() };
         Snapshot {
@@ -198,7 +196,9 @@ mod platform {
                 program_path(window).map_or(Category::Other, |p| classify(&p, games))
             },
             music: !paused && music_playing().unwrap_or(false),
-            fullscreen: is_fullscreen(window),
+            fullscreen: own
+                .hwnd()
+                .is_ok_and(|own| is_fullscreen(window, HWND(own.0))),
         }
     }
 
@@ -246,8 +246,9 @@ mod platform {
         Some(String::from_utf16_lossy(&buffer[..length as usize]))
     }
 
-    /// Vrai si une autre application couvre tout l'écran principal, sans barre de titre.
-    fn is_fullscreen(window: HWND) -> bool {
+    /// Vrai si une autre application couvre tout l'écran de la créature, sans barre
+    /// de titre.
+    fn is_fullscreen(window: HWND, own: HWND) -> bool {
         // SAFETY : toutes les destinations sont valides et dimensionnées.
         unsafe {
             if window.is_invalid() || process_id(window) == GetCurrentProcessId() {
@@ -278,7 +279,7 @@ mod platform {
                 return false;
             }
             let screen = info.rcMonitor;
-            info.dwFlags & MONITORINFOF_PRIMARY != 0
+            monitor == MonitorFromWindow(own, MONITOR_DEFAULTTONEAREST)
                 && rect.left <= screen.left
                 && rect.top <= screen.top
                 && rect.right >= screen.right
