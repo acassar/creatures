@@ -2,6 +2,8 @@
 export interface PendingUpdate {
   /** Sous Windows, ferme l'application puis la relance à jour. */
   install(): Promise<void>
+  /** Libère l'installeur téléchargé qu'on n'installera pas. */
+  close(): Promise<void>
 }
 
 export const RETRY_MS = 5 * 60_000
@@ -16,12 +18,19 @@ export function autoUpdate(host: {
   let pending: PendingUpdate | null = null
   let checked = -Infinity
   let running = false
+  async function drop() {
+    const old = pending
+    pending = null
+    await old?.close().catch(() => {})
+  }
   async function step() {
     if (running) return
     running = true
     try {
-      if (!pending && Date.now() - checked >= CHECK_MS) {
+      // Même avec une version en attente : une plus récente a pu sortir depuis.
+      if (Date.now() - checked >= CHECK_MS) {
         checked = Date.now()
+        await drop()
         pending = await host.find()
       }
       if (pending && !host.busy()) {
@@ -30,7 +39,7 @@ export function autoUpdate(host: {
       }
     } catch (error) {
       // Hors ligne ou fichier refusé : on recommencera à la prochaine heure.
-      pending = null
+      await drop()
       console.error('Mise à jour impossible', error)
     } finally {
       running = false

@@ -9,7 +9,10 @@ describe('mise à jour automatique', () => {
     const calls: string[] = []
     let busy = true
     const stop = autoUpdate({
-      find: async () => ({ install: async () => void calls.push('install') }),
+      find: async () => ({
+        install: async () => void calls.push('install'),
+        close: async () => {},
+      }),
       busy: () => busy,
       save: async () => void calls.push('save'),
     })
@@ -24,7 +27,7 @@ describe('mise à jour automatique', () => {
   it('réessaie une heure après, sans installer si la sauvegarde échoue', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const install = vi.fn(async () => {})
-    const find = vi.fn(async () => ({ install }))
+    const find = vi.fn(async () => ({ install, close: async () => {} }))
     const stop = autoUpdate({
       find,
       busy: () => false,
@@ -35,6 +38,29 @@ describe('mise à jour automatique', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(find).toHaveBeenCalledTimes(2)
     expect(install).not.toHaveBeenCalled()
+    stop()
+  })
+  it('remplace une version en attente par la plus récente', async () => {
+    const calls: string[] = []
+    let latest = 1
+    let busy = true
+    const stop = autoUpdate({
+      find: async () => {
+        const n = latest
+        return {
+          install: async () => void calls.push(`install ${n}`),
+          close: async () => void calls.push(`close ${n}`),
+        }
+      },
+      busy: () => busy,
+      save: async () => {},
+    })
+    await vi.advanceTimersByTimeAsync(1)
+    latest = 2
+    await vi.advanceTimersByTimeAsync(CHECK_MS)
+    busy = false
+    await vi.advanceTimersByTimeAsync(RETRY_MS)
+    expect(calls.slice(0, 2)).toEqual(['close 1', 'install 2'])
     stop()
   })
 })

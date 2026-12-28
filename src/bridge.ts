@@ -61,8 +61,13 @@ const tauri: Bridge = {
     const update = await check({ timeout: 30_000 })
     if (!update) return null
     // Le délai de la recherche ne doit pas couper un téléchargement lent.
-    await update.download(undefined, { timeout: 10 * 60_000 })
-    return { install: () => update.install() }
+    try {
+      await update.download(undefined, { timeout: 10 * 60_000 })
+    } catch (error) {
+      await update.close().catch(() => {})
+      throw error
+    }
+    return { install: () => update.install(), close: () => update.close() }
   },
   activity: (games, paused) => invoke('activity', { games, paused }),
   load: () => invoke('load_save'),

@@ -46,7 +46,7 @@ Pour que le VPS le fasse seul chaque nuit, ajoute avec `crontab -e` (adapte le
 chemin) :
 
 ```cron
-0 4 * * * cd $HOME/creatures/server && git pull --ff-only && docker compose up -d --build > maj.log 2>&1
+0 4 * * * cd $HOME/creatures/server && { git pull --ff-only && docker compose up -d --build; } > maj.log 2>&1
 ```
 
 La page du téléphone prend la nouvelle version quand on la recharge.

@@ -55,7 +55,12 @@ jobs:
         working-directory: vscode
       - name: Numéroter et empaqueter
         working-directory: vscode
+        env:
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
         run: |
+          npm run build
+          node test.mjs
+          if [ -n "$PUBKEY" ]; then npm pkg set updaterPublicKey="$PUBKEY"; fi
           npm version "$(node ../tools/version.mjs)" --no-git-tag-version --allow-same-version
           npm run package
       - uses: actions/upload-artifact@v4
@@ -143,6 +148,12 @@ jobs:
     concurrency: publication
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Le CLI Tauri signe l'extension.
+      - run: npm ci
       - uses: actions/download-artifact@v4
         with:
           name: creature-installeur-windows
@@ -151,6 +162,11 @@ jobs:
         with:
           name: creature-vscode
           path: publication
+      - name: Signer l'extension
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri signer sign -p "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" publication/creature.vsix
       - name: Publier
         env:
           GH_TOKEN: ${{ github.token }}

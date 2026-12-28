@@ -15,7 +15,7 @@ premier lancement (« Informations complémentaires » puis « Exécuter quand m
 
 Chaque changement sur `main` publie une version. L'application la cherche au
 lancement puis toutes les heures, l'installe et se relance (jamais par-dessus un
-plein écran). La sauvegarde est conservée. Le numéro est en bas des **Réglages**.
+plein écran, menu ouvert ou créatures cachées). La sauvegarde est conservée. Le numéro est en bas des **Réglages**.
 
 ### Clé de signature (une seule fois)
 

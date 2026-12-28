@@ -32,6 +32,8 @@ export function useGame() {
   const settings = ref<Settings>({ ...DEFAULT_SETTINGS })
   const fullscreen = ref(false)
   const version = ref('')
+  /** Menu ouvert ou créatures cachées : une relance le ferait perdre. */
+  const held = ref(false)
   const ready = ref(false)
   const cheats = ref({
     enabled: false,
@@ -212,8 +214,9 @@ export function useGame() {
     if (bridge.findUpdate && !import.meta.env.DEV) {
       stopUpdates = autoUpdate({
         find: bridge.findUpdate,
-        // Pas de fenêtre d'installation par-dessus un jeu ou une vidéo.
-        busy: () => fullscreen.value || floors.value.some((f) => f.covered),
+        // Ni par-dessus un jeu ou une vidéo, ni en pleine saisie, ni pour faire
+        // réapparaître des créatures cachées.
+        busy: () => held.value || fullscreen.value || floors.value.some((f) => f.covered),
         save: persist,
       })
     }
@@ -231,6 +234,7 @@ export function useGame() {
     cheats,
     fullscreen,
     version,
+    held,
     ready,
     loadFailed,
     syncStatus,
