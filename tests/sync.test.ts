@@ -84,4 +84,11 @@ describe('synchro', () => {
     expect(parseAction({ kind: 'starter', species: 'licorne' })).toBeNull()
     expect(parseAction(null)).toBeNull()
   })
+  it("ne remplace pas une partie commencée par une vide, et suit l'absence du meneur", () => {
+    const t = setup(withXp(0))
+    t.receive('space', { data: packState(newGame(today)), leader: true })
+    expect(t.state.creatures).toHaveLength(1)
+    t.receive('space', { data: packState({ ...withXp(5), away: true }), leader: false })
+    expect(t.state.away).toBe(true)
+  })
 })

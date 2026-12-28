@@ -52,4 +52,17 @@ export function parseActivity(raw: any): Activity | null {
 
 /** La partie échangée entre appareils ; les réglages restent sur chacun. */
 export const packState = (state: GameState) => JSON.stringify({ state })
-export const unpackState = (data: string, today: string) => parseSave(data, today)?.state ?? null
+export function unpackState(data: string, today: string): GameState | null {
+  const state = parseSave(data, today)?.state
+  if (!state) return null
+  // La lecture d'une sauvegarde réveille tout le monde ; en direct, on suit le meneur.
+  const raw = JSON.parse(data).state
+  return {
+    ...state,
+    away: raw.away === true,
+    creatures: state.creatures.map((c, i) => ({
+      ...c,
+      celebrateSeconds: Number(raw.creatures?.[i]?.celebrateSeconds) || 0,
+    })),
+  }
+}

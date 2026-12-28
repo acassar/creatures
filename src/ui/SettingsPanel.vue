@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { Demand, Settings } from '../core/types'
-import type { SyncStatus } from '../sync'
+import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 
 const props = defineProps<{ settings: Settings; syncStatus: SyncStatus }>()
 const emit = defineEmits<{ update: [patch: Partial<Settings>] }>()
@@ -11,6 +11,7 @@ const STATUS: Record<SyncStatus, string> = {
   connecting: 'Connexion au serveur…',
   leader: 'Connecté. Cet appareil fait vivre les créatures.',
   follower: 'Connecté. Un autre appareil fait vivre les créatures.',
+  refused: 'Le serveur refuse la connexion (code invalide ou serveur plein). Nouvel essai bientôt.',
 }
 
 const games = ref(props.settings.games.join('\n'))
@@ -29,7 +30,9 @@ function generate() {
   const bytes = crypto.getRandomValues(new Uint8Array(20))
   key.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
+const short = computed(() => key.value.trim() !== '' && key.value.trim().length < MIN_KEY_LENGTH)
 function saveSync() {
+  if (short.value) return
   emit('update', { sync: { url: url.value.trim(), key: key.value.trim() } })
 }
 </script>
@@ -67,6 +70,7 @@ function saveSync() {
     <button @click="generate">Créer un code</button>
     <button @click="saveSync">Connecter</button>
   </div>
+  <p v-if="short" class="note">Le code doit faire au moins {{ MIN_KEY_LENGTH }} caractères.</p>
   <p class="note">{{ STATUS[syncStatus] }}</p>
   <p class="note">
     Seul le nom du programme au premier plan est lu, puis oublié. La synchro n'envoie que l'état des

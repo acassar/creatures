@@ -6,7 +6,6 @@ import {
   DAILY_ACTIVITY_XP,
   DAILY_CARE_BONUSES,
   DAILY_SUCCESSES,
-  EGG_EVERY_XP,
   IDLE_AFTER_SECONDS,
   MAX_CREATURES,
   MAX_SHOWN,
@@ -18,6 +17,7 @@ import {
   drainPerSecond,
   drawSpecies,
   drawVariant,
+  eggTier,
   stageFor,
 } from './rules'
 import { STARTERS } from './species'
@@ -164,10 +164,8 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
 /** Compte l'XP du joueur et donne un œuf à chaque palier franchi. */
 function earnEggs(state: GameState, gained: number, random?: () => number): GameState {
   const playerXp = state.playerXp + gained
-  // La tolérance évite de rater un palier pour un arrondi.
-  const tier = (xp: number) => Math.floor((xp + 1e-6) / EGG_EVERY_XP)
   let next = { ...state, playerXp }
-  for (let t = tier(state.playerXp); t < tier(playerXp); t++) next = addEgg(next, random)
+  for (let t = eggTier(state.playerXp); t < eggTier(playerXp); t++) next = addEgg(next, random)
   return next
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { shownCount } from '../core/game'
-import { EGG_EVERY_XP, MAX_CREATURES, MAX_SHOWN, stageFor } from '../core/rules'
+import { MAX_CREATURES, MAX_SHOWN, stageFor, xpToNextEgg } from '../core/rules'
 import { SPECIES } from '../core/species'
 import type { Creature, GameState } from '../core/types'
 import { STAGES, VARIANTS } from './labels'
@@ -11,9 +11,7 @@ const props = defineProps<{ state: GameState }>()
 const emit = defineEmits<{ show: [id: number, shown: boolean] }>()
 
 const count = computed(() => shownCount(props.state))
-const nextEgg = computed(() =>
-  Math.ceil(EGG_EVERY_XP - (props.state.playerXp % EGG_EVERY_XP)),
-)
+const nextEgg = computed(() => xpToNextEgg(props.state.playerXp))
 const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX_SHOWN)
 </script>
 

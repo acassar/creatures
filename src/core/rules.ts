@@ -62,6 +62,11 @@ export function stageFor(xp: number): Stage {
   return STAGES.findLast((s) => xp >= STAGE_XP[s]) ?? 'egg'
 }
 
+/** Nombre de paliers d'œufs franchis ; la tolérance évite d'en rater un par arrondi. */
+export const eggTier = (playerXp: number) => Math.floor((playerXp + 1e-6) / EGG_EVERY_XP)
+export const xpToNextEgg = (playerXp: number) =>
+  Math.ceil((eggTier(playerXp) + 1) * EGG_EVERY_XP - playerXp - 1e-6)
+
 /** `roll` est un nombre dans [0, 1[. */
 export function drawRarity(roll: number): Rarity {
   let left = roll * 100

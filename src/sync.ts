@@ -16,7 +16,16 @@ import {
 import type { Activity, GameState } from './core/types'
 
 export type Device = 'desktop' | 'vscode' | 'phone'
-export type SyncStatus = 'off' | 'connecting' | 'leader' | 'follower'
+export type SyncStatus =
+  | 'off'
+  | 'connecting'
+  | 'leader'
+  | 'follower'
+  /** Le serveur a refusé : code trop court, plus de place, erreur de disque. */
+  | 'refused'
+
+export const MIN_KEY_LENGTH = 24
+const RETRY_MS = 30_000
 
 /** Au-delà, l'activité d'un appareil n'est plus prise en compte. */
 const ACTIVITY_TTL_MS = 5000
@@ -28,10 +37,22 @@ export interface Game {
   status(status: SyncStatus): void
 }
 
+/** Une partie avec des créatures vaut mieux qu'une vide ; puis on compare l'XP. */
+function ahead(a: GameState, b: GameState): number {
+  const score = (s: GameState) => [
+    Math.min(1, s.creatures.length),
+    s.playerXp,
+    s.creatures.reduce((sum, c) => sum + c.xp, 0),
+  ]
+  const other = score(b)
+  return score(a).map((v, i) => v - other[i]!).find((d) => d !== 0) ?? 0
+}
+
 export function createSync(game: Game, open: typeof io = io) {
   let socket: Socket | undefined
   let status: SyncStatus = 'off'
   let fresh = true
+  let retry: ReturnType<typeof setTimeout> | undefined
   const activities = new Map<string, { activity: Activity; at: number }>()
 
   const set = (next: SyncStatus) => {
@@ -50,9 +71,9 @@ export function createSync(game: Game, open: typeof io = io) {
     if (fresh) {
       fresh = false
       // À la connexion, la partie la plus avancée l'emporte : rien n'est perdu.
-      if (remote && remote.playerXp >= local.playerXp) game.replace(remote)
+      if (remote && ahead(remote, local) >= 0) game.replace(remote)
       else if (message.leader) push()
-      else if (local.playerXp > 0) socket?.emit('relay', { kind: 'offer', data: packState(local) })
+      else if (local.creatures.length) socket?.emit('relay', { kind: 'offer', data: packState(local) })
     } else if (remote && !message.leader) {
       game.replace(remote)
     }
@@ -67,7 +88,7 @@ export function createSync(game: Game, open: typeof io = io) {
     }
     if (body?.kind === 'offer') {
       const offered = typeof body.data === 'string' ? unpackState(body.data, game.today()) : null
-      if (!offered || offered.playerXp <= game.state().playerXp) return
+      if (!offered || ahead(offered, game.state()) <= 0) return
       game.replace(offered)
     } else {
       const action = parseAction(body)
@@ -90,9 +111,16 @@ export function createSync(game: Game, open: typeof io = io) {
         fresh = true
         set('connecting')
       })
-      socket.on('connect_error', () => set('connecting'))
+      const opened = socket
+      socket.on('connect_error', () => {
+        // Après un refus, Socket.io ne réessaie pas de lui-même.
+        if (opened.active) return set('connecting')
+        set('refused')
+        retry = setTimeout(() => opened.connect(), RETRY_MS)
+      })
     },
     disconnect() {
+      clearTimeout(retry)
       socket?.disconnect()
       socket = undefined
       fresh = true

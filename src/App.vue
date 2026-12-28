@@ -124,7 +124,7 @@ onUnmounted(() => window.clearInterval(regionTimer))
       @drag="onDrag"
     />
     <section v-if="!state.creatures.length && !panel && !fullscreen" class="panel hit starter">
-      <StarterPanel @choose="game.choose" />
+      <StarterPanel @choose="game.choose" @join="panel = 'settings'" />
     </section>
     <section v-else-if="panel && !fullscreen" class="panel hit" :style="{ left: `${panelLeft}px` }">
       <button class="close" aria-label="Fermer" @click="panel = null">×</button>

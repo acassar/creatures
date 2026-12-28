@@ -3,7 +3,7 @@ import { SPECIES, STARTERS } from '../core/species'
 import type { Species } from '../core/types'
 import Portrait from './Portrait.vue'
 
-const emit = defineEmits<{ choose: [species: Species] }>()
+const emit = defineEmits<{ choose: [species: Species]; join: [] }>()
 </script>
 
 <template>
@@ -15,4 +15,5 @@ const emit = defineEmits<{ choose: [species: Species] }>()
       {{ SPECIES[s].name }}
     </button>
   </div>
+  <button @click="emit('join')">J'ai déjà une partie sur un autre appareil</button>
 </template>

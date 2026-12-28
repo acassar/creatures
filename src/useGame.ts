@@ -57,9 +57,15 @@ export function useGame() {
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
       fullscreen.value = snapshot.fullscreen
       if (!settings.value.paused) {
-        const own = simulate(snapshot, cheats.value.simulation)
+        // Le téléphone ne détecte rien : synchronisé, il ne compte pas comme actif.
+        const blind = bridge.device === 'phone' && syncStatus.value !== 'off'
+        const own = simulate(
+          blind ? { idleSeconds: 3600, category: 'other', music: false } : snapshot,
+          cheats.value.simulation,
+        )
         if (following.value) {
-          sync.report({ idleSeconds: own.idleSeconds, category: own.category, music: own.music })
+          if (!blind)
+            sync.report({ idleSeconds: own.idleSeconds, category: own.category, music: own.music })
         } else {
           const activity = sync.merged(own)
           // Par tranches d'une minute pour que l'accéléré reste fidèle.

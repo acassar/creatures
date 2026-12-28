@@ -10,7 +10,8 @@ export const RANK: Record<Device, number> = { desktop: 2, vscode: 1, phone: 0 }
 
 export const MIN_KEY_LENGTH = 24
 export const MAX_DATA_BYTES = 64 * 1024
-export const MAX_RELAY_BYTES = 1024
+/** Un suiveur peut proposer sa partie entière au meneur. */
+export const MAX_RELAY_BYTES = 16 * 1024
 
 /** Serveur → appareil, à la connexion et à chaque changement. */
 export interface SpaceMessage {
