@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "test": "vitest run",
+    "test": "vitest run --dir tests",
     "tauri": "tauri",
     "sprites": "python3 tools/sprites/build.py"
   },
