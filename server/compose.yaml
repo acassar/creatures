@@ -1,0 +1,11 @@
+services:
+  creatures:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Écoute seulement en local : le proxy HTTPS du VPS s'en charge.
+      - '127.0.0.1:${PORT:-3000}:3000'
+    volumes:
+      - data:/data
+volumes:
+  data:
