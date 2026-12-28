@@ -52,8 +52,12 @@ export function useTravel(game: Game) {
     // moniteur tombe avec celui que le serveur connaissait.
     for (const id of Object.keys(monitorPins).map(Number)) {
       const pin = w?.pins[id]
-      const gone = !!w && !!previous?.pins[id] && !pin
-      if (!gone && (!pin || pin.to === screen)) continue
+      // Seul un changement compte : un ordre pas encore reçu par le serveur laisse
+      // voir l'ancien. Au premier message, on rattrape ce qui s'est fait sans nous.
+      const changed = previous
+        ? previous.pins[id]?.to === screen && pin?.to !== screen
+        : !!pin && pin.to !== screen
+      if (!w || !changed) continue
       delete monitorPins[id]
       saveMonitors()
     }

@@ -381,12 +381,19 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       const code = friendCode(id)
       if (id === space.id || !wanted.has(code)) continue
       const open = this.spaces.get(id)
-      const space_ = open ? await open : undefined
-      const stored = space_?.stored ?? (await this.store.read(id))
+      let other = open ? await open : undefined
+      let stored = other?.stored ?? (await this.store.read(id))
+      // Après un redémarrage, l'espace d'un visiteur à durée limitée est rouvert :
+      // sans cela l'horloge ne le rappellerait pas.
+      const timed = Object.values(stored.pins ?? {}).some((p) => p.to === `friend:${own}` && p.until !== null)
+      if (!other && timed) {
+        other = await this.space(id)
+        stored = other.stored
+      }
       const profile = stored.profile
       if (profile?.friends.includes(own)) {
         // Seules celles qui sont arrivées chez nous et dont le temps court encore.
-        const pins = space_?.world.pins ?? stored.pins ?? {}
+        const pins = other?.world.pins ?? stored.pins ?? {}
         const here = (n: number) => {
           const pin = pins[n]
           return !!pin?.arrived && pin.to === `friend:${own}` && (pin.until === null || pin.until > Date.now())

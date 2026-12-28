@@ -54,7 +54,8 @@ export function useGame() {
     visitors: (list) => (friends.value = list),
     // Le téléphone coupé du serveur garde ce qu'il montrait.
     world: (next) => {
-      if (next || bridge.device !== 'phone' || !settings.value.sync.key) world.value = next
+      const { url, key } = settings.value.sync
+      if (next || bridge.device !== 'phone' || !url || !key) world.value = next
     },
   })
   let last = performance.now()
