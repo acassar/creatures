@@ -8,6 +8,7 @@ import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
+import PocketPanel from './ui/PocketPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
 import ScreensPanel from './ui/ScreensPanel.vue'
@@ -15,6 +16,7 @@ import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
 import type { AnimationName } from './ui/sprites'
 import { useGame } from './useGame'
+import { useSteps } from './useSteps'
 import { useTravel, type Resident } from './useTravel'
 import { useWidget } from './useWidget'
 
@@ -27,6 +29,7 @@ const { world, floors, screen, sync } = game
 const travel = useTravel(game)
 const { residents } = travel
 useWidget(game)
+const { takeAlong, error: pocketError } = useSteps(game)
 /** Cachées ou sous un plein écran, elles ne partent pas d'elles-mêmes. */
 const STAY = { left: false, right: false }
 
@@ -196,7 +199,7 @@ onUnmounted(() => {
       v-show="!travel.covered(places[r.key])"
       :key="r.key"
       :creature="r.creature"
-      :away="!r.owner && state.away"
+      :away="!r.owner && !r.creature.pocket && state.away"
       :start="STARTS[i % STARTS.length]!"
       :action="r.owner ? null : (actions[r.creature.id]?.name ?? null)"
       :turn="r.owner ? 0 : (actions[r.creature.id]?.turn ?? 0)"
@@ -246,7 +249,7 @@ onUnmounted(() => {
       <template v-if="panel === 'status' && current">
         <StatusPanel
           :creature="current"
-          :away="state.away"
+          :away="!current.pocket && state.away"
           :paused="settings.paused"
           @care="onCare"
           @pet="play(current.id, 'joy', 2000)"
@@ -263,7 +266,14 @@ onUnmounted(() => {
             </option>
           </select>
         </label>
-        <TravelPanel :key="current.id" :travel="travel" :id="current.id" />
+        <PocketPanel
+          :creature="current"
+          :synced="syncStatus !== 'off'"
+          :step-xp="state.day.date === game.today() ? state.day.stepXp : 0"
+          :error="pocketError"
+          @take="takeAlong"
+        />
+        <TravelPanel v-if="!current.pocket" :key="current.id" :travel="travel" :id="current.id" />
       </template>
       <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />
       <FriendsPanel

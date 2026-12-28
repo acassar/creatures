@@ -83,6 +83,12 @@ sur le téléphone, puis autorise l'installation depuis cette source. Dans
 créature et son humeur ; toucher *Nourrir* ou *Jouer* ouvre l'appli et fait le soin.
 Il se met à jour quand l'appli est ouverte.
 
+**Créature de poche** : dans l'onglet **Compagnon**, *L'emmener sur le téléphone*
+(depuis le PC avec la synchro, ou depuis l'appli). Elle disparaît du PC, et sur le
+téléphone gagne 1 XP tous les 50 pas, 200 XP par jour au plus. Les pas sont comptés
+par le téléphone (services Google Play, sans compte) : seul leur nombre est utilisé.
+Ils sont relevés à l'ouverture de l'appli. *La faire rentrer* la ramène.
+
 ### Clé de signature Android (une seule fois)
 
 Android n'accepte une mise à jour que si elle est signée avec la même clé. Avec un

@@ -9,6 +9,9 @@ export const DAILY_CARE_BONUSES = 3
 export const SUCCESS_XP = 15
 export const SUCCESS_CODE_MINUTES = 15
 export const DAILY_SUCCESSES = 5
+/** La créature emportée gagne de l'XP en marchant : 200 au plus, soit 10 000 pas. */
+export const STEPS_PER_XP = 50
+export const DAILY_STEP_XP = 200
 /** Rencontre avec les créatures d'un ami : une fois par jour et par ami. */
 export const MEETING_XP = 20
 export const DAILY_MEETINGS = 3

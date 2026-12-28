@@ -1,3 +1,3 @@
 [default]
-description = "Widget d'accueil"
-permissions = ["allow-widget", "allow-pin", "allow-launch"]
+description = "Widget d'accueil et podomètre"
+permissions = ["allow-widget", "allow-pin", "allow-launch", "allow-permit", "allow-steps"]
