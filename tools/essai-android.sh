@@ -12,4 +12,9 @@ if ! adb shell pidof "$id" > /dev/null; then
   echo "::error title=Essai Android::l'application s'est arrêtée"
   exit 1
 fi
+# Le widget est bien déclaré, et un soin demandé depuis lui ne casse rien.
+adb shell dumpsys appwidget | grep -q PocketWidget || { echo "::error title=Essai Android::widget absent"; exit 1; }
+adb shell am start -n "$id/.MainActivity" --es care hunger > /dev/null
+sleep 10
+adb shell pidof "$id" > /dev/null || { echo "::error title=Essai Android::arrêt après le soin"; exit 1; }
 echo "::notice title=Essai Android::installation et lancement réussis"

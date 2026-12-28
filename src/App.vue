@@ -16,6 +16,7 @@ import TravelPanel from './ui/TravelPanel.vue'
 import type { AnimationName } from './ui/sprites'
 import { useGame } from './useGame'
 import { useTravel, type Resident } from './useTravel'
+import { useWidget } from './useWidget'
 
 type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'cheats'
 
@@ -25,6 +26,7 @@ const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus, frie
 const { world, floors, screen, sync } = game
 const travel = useTravel(game)
 const { residents } = travel
+useWidget(game)
 /** Cachées ou sous un plein écran, elles ne partent pas d'elles-mêmes. */
 const STAY = { left: false, right: false }
 

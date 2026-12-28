@@ -7,13 +7,21 @@ import { getVersion } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { check } from '@tauri-apps/plugin-updater'
-import type { Activity } from './core/types'
+import type { Activity, Need } from './core/types'
 import type { Floor } from './core/world'
 import type { Device } from './sync'
 import type { PendingUpdate } from './update'
 
 export interface Snapshot extends Activity {
   fullscreen: boolean
+}
+
+export interface WidgetContent {
+  title: string
+  status: string
+  /** PNG en base64. */
+  image: string
+  care: boolean
 }
 
 export interface Region {
@@ -37,6 +45,14 @@ export interface Bridge {
   onFloors?(handler: (floors: Floor[]) => void): Promise<unknown>
   /** VS Code : la vue est visible ou repliée. */
   onVisible?(handler: (visible: boolean) => void): Promise<unknown>
+  /** Téléphone : le widget d'accueil et ce qui a fait ouvrir l'application. */
+  widget?: {
+    show(content: WidgetContent): Promise<unknown>
+    /** Propose de le poser sur l'accueil ; faux si le lanceur ne sait pas. */
+    pin(): Promise<boolean>
+    /** Le soin demandé depuis le widget, une seule fois. */
+    launch(): Promise<Need | null>
+  }
   version(): Promise<string>
   /** Bureau : la version publiée plus récente, déjà téléchargée et vérifiée. */
   findUpdate?(): Promise<PendingUpdate | null>
@@ -101,6 +117,11 @@ const android: Bridge = {
   setHitRegions: async () => {},
   onTray: async () => {},
   onTick: everySecond,
+  widget: {
+    show: (content) => invoke('plugin:pocket|widget', { ...content }),
+    pin: async () => (await invoke<{ asked: boolean }>('plugin:pocket|pin')).asked,
+    launch: async () => (await invoke<{ care?: Need }>('plugin:pocket|launch')).care ?? null,
+  },
 }
 
 const KEY = 'creatures-save'
