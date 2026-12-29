@@ -128,7 +128,7 @@ test('en ligne ou absent : rien ne part chez un ami absent', async () => {
   expect(await send()).toMatchObject({ to: `friend:${b.friendCode}` })
 
   // Parti avant qu'elle n'arrive : l'ordre est annulé au bord de l'écran.
-  const screen = io(URL, { auth: { key: keyA, device: 'desktop', screen: 'ecran-a' }, transports: ['websocket'] })
+  const screen = io(URL, { auth: { key: keyA, device: 'desktop', screen: 'ecran-pc-1' }, transports: ['websocket'] })
   sockets.push(screen)
   await wait()
   sockets.filter((s) => (s.auth as any).key === keyB).forEach((s) => s.disconnect())
