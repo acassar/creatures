@@ -157,8 +157,9 @@ test("deux amis ne se voient qu'après s'être ajoutés l'un l'autre", async () 
   expect(bob.seen.at(-1) ?? []).toEqual([])
   await bob.publish('Bob', [ana.friendCode])
   // Amis, mais personne n'a encore été envoyé.
-  expect(ana.seen.at(-1)).toEqual([{ code: bob.friendCode, name: 'Bob', creatures: [] }])
-  expect(bob.seen.at(-1)).toMatchObject([{ name: 'Ana' }])
+  // La pause de `publish` ne garantit pas l'arrivée du message sur une machine chargée.
+  await expect.poll(() => ana.seen.at(-1)).toEqual([{ code: bob.friendCode, name: 'Bob', creatures: [] }])
+  await expect.poll(() => bob.seen.at(-1)).toMatchObject([{ name: 'Ana' }])
 })
 
 /** Un écran qui suit la rangée ; `world()` attend le prochain état qui convient. */

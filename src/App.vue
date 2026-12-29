@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import type { SceneKind } from './core/scenes'
+import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { title } from './core/title'
 import type { Creature as CreatureState, Need } from './core/types'
@@ -193,10 +194,7 @@ async function onTray(tray: TrayAction) {
 }
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
-  // Un champ en cours de saisie est validé avant de disparaître.
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  panel.value = null
-  guest.value = null
+  closeMenu()
 }
 /** Rien n'en sort : la visiteuse réagit ici, sans toucher à la partie de son maître. */
 function onGuest(name: AnimationName) {
@@ -250,13 +248,35 @@ function onDrag(active: boolean) {
   dragging.value = active
   sendRegions()
 }
+const menuOpen = computed(() => panel.value !== null || guest.value !== null)
+function closeMenu() {
+  // Un champ en cours de saisie est validé avant de disparaître.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  panel.value = null
+  guest.value = null
+}
+/** Toucher à côté du menu le ferme (sur le bureau, ces clics traversent la fenêtre). */
+function onPointerDown(e: PointerEvent) {
+  if (menuOpen.value && !(e.target as Element).closest('.hit')) closeMenu()
+}
+// Sur la page du téléphone, « retour » ferme le menu au lieu de quitter.
+watch(menuOpen, (open) => {
+  if (!isHome) return
+  // Après un rechargement, l'entrée du menu peut être restée : on la réutilise.
+  if (open) history[history.state?.menu ? 'replaceState' : 'pushState']({ menu: true }, '')
+  else if (history.state?.menu) history.back()
+})
 onMounted(() => {
+  window.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('popstate', closeMenu)
   void bridge.onTray(onTray)
   window.addEventListener('keydown', onKey)
   regionTimer = window.setInterval(sendRegions, 100)
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('pointerdown', onPointerDown)
+  window.removeEventListener('popstate', closeMenu)
   window.clearInterval(regionTimer)
   window.clearTimeout(farewellTimer)
 })
