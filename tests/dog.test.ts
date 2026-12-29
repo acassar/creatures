@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { addEgg, newGame } from '../src/core/game'
+import { addEgg, newGame, rename, update } from '../src/core/game'
 import { give, openGift } from '../src/core/gifts'
 import { drawSpecies } from '../src/core/rules'
 import { parseSave } from '../src/core/save'
+import { title } from '../src/core/title'
 import { FLIES, POOP_EVERY, STINK, newSmell, tickSmell } from '../src/core/smell'
 
 const today = '2026-12-29'
@@ -37,6 +38,22 @@ describe('le chien, unique', () => {
       gift: { kind: 'egg', species: 'dog', variant: 'common' },
     })
     expect(state.uniques).toEqual(['dog'])
+  })
+})
+
+describe('Monch', () => {
+  const egg = addEgg(newGame(today), lucky)
+  const hatched = update(egg, 1, (c) => ({ ...c, xp: 9000 }))
+
+  it('porte son nom une fois éclos, pas avant', () => {
+    expect(title(egg.creatures[0]!)).not.toBe('Monch')
+    expect(title(hatched.creatures[0]!)).toBe('Monch')
+  })
+
+  it('ne se renomme pas, même s’il a été nommé dans l’œuf', () => {
+    expect(rename(hatched, 1, 'Rex').creatures[0]!.nickname).toBe('')
+    const named = update(rename(egg, 1, 'Rex'), 1, (c) => ({ ...c, xp: 9000 }))
+    expect(title(named.creatures[0]!)).toBe('Monch')
   })
 })
 

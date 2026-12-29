@@ -3,10 +3,9 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } f
 import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName } from './core/items'
 import type { Place } from './core/outings'
-import { SPECIES } from './core/species'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
-import { title } from './core/title'
+import { givenName, title } from './core/title'
 import { t } from './i18n'
 import type { Creature as CreatureState, Need } from './core/types'
 import CollectionPanel from './ui/CollectionPanel.vue'
@@ -381,9 +380,9 @@ onUnmounted(() => {
     <button v-if="news && !panel" class="hit toast" :style="atRight" @click="openNews">
       {{
         t(
-          `${news.creature.nickname || SPECIES[news.creature.species].name} est de retour avec : ${itemName(news.item)}`,
-          `${news.creature.nickname || SPECIES[news.creature.species].name} is back with: ${itemName(news.item)}`,
-          `${news.creature.nickname || SPECIES[news.creature.species].name} ist zurück mit: ${itemName(news.item)}`,
+          `${title(news.creature)} est de retour avec : ${itemName(news.item)}`,
+          `${title(news.creature)} is back with: ${itemName(news.item)}`,
+          `${title(news.creature)} ist zurück mit: ${itemName(news.item)}`,
         )
       }}
     </button>
@@ -441,7 +440,7 @@ onUnmounted(() => {
             @change="selected = Number(($event.target as HTMLSelectElement).value)"
           >
             <option v-for="c in shown" :key="c.id" :value="c.id">
-              {{ c.nickname || `${stageFor(c.xp) === 'egg' ? t('Œuf', 'Egg', 'Ei') : title(c)} ${t('n°', 'no.', 'Nr.')} ${c.id}` }} ·
+              {{ givenName(c) || `${stageFor(c.xp) === 'egg' ? t('Œuf', 'Egg', 'Ei') : title(c)} ${t('n°', 'no.', 'Nr.')} ${c.id}` }} ·
               {{ c.outing ? t('En sortie', 'Out on a trip', 'Unterwegs') : travel.status(c.id).place }}
             </option>
           </select>
