@@ -61,6 +61,8 @@ export function useGame() {
   let connectingSince = 0
   const stillConnecting = (now: number) =>
     syncStatus.value === 'connecting' && now - connectingSince < CONNECT_WAIT_MS
+  // Une coupure redonne le même délai qu'au lancement.
+  watch(syncStatus, (next) => next === 'connecting' && (connectingSince = performance.now()))
   const sync = createSync({
     state: () => state.value,
     replace: (next) => (state.value = next),

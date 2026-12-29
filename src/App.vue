@@ -73,7 +73,8 @@ const places = reactive<Record<string, number>>({})
 function moved(r: Resident, x: number) {
   places[r.key] = x + 72
   lefts[r.key] = x
-  if (!r.owner) positions[r.creature.id] = x
+  // Celle qui part n'emmène pas le menu avec elle.
+  if (!r.owner && !r.exit) positions[r.creature.id] = x
 }
 const timers = new Map<string, number>()
 const STARTS = [0.75, 0.55, 0.35]
@@ -110,7 +111,7 @@ const FOUND_KEY = 'creatures-found'
 const seenFound = ref(Number(localStorage.getItem(FOUND_KEY)) || 0)
 const news = computed(() => {
   const found = state.value.found
-  if (!found || found.at <= seenFound.value) return null
+  if (!found || found.at === seenFound.value) return null
   const creature = state.value.creatures.find((c) => c.id === found.id)
   return creature ? { creature, item: found.item, at: found.at } : null
 })

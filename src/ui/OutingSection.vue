@@ -20,7 +20,11 @@ const clock = window.setInterval(() => (now.value = Date.now()), 1000)
 onUnmounted(() => window.clearInterval(clock))
 
 const remaining = computed(() => {
-  const minutes = Math.max(1, Math.ceil(((props.creature.outing?.until ?? 0) - now.value) / 60_000))
+  const outing = props.creature.outing
+  if (!outing) return ''
+  // L'horloge locale a jusqu'à une seconde de retard sur le départ.
+  const left = Math.min(outing.until - now.value, PLACES[outing.place].hours * 3_600_000)
+  const minutes = Math.max(1, Math.ceil(left / 60_000))
   const hours = Math.floor(minutes / 60)
   return hours ? `${hours} h ${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`
 })

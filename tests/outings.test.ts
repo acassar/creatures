@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, parseAction } from '../src/core/actions'
 import { profileOf, visitorCreature } from '../src/core/friends'
-import { care, newGame, startGame, tick, update } from '../src/core/game'
+import { care, meet, newGame, setFriend, startGame, tick, update } from '../src/core/game'
 import { addItem, wear } from '../src/core/items'
 import { PLACES, comeBack, leave, recall } from '../src/core/outings'
+import { live, nextRequest } from '../src/core/solo'
+import { summarize } from '../server/src/summary'
 import { STAGE_XP } from '../src/core/rules'
 import { DEFAULT_SETTINGS, parseSave } from '../src/core/save'
 
@@ -50,6 +52,31 @@ describe('sorties', () => {
     expect(only(later).xp).toBeGreaterThan(only(out).xp)
     expect(care(out, 1, 'hunger', TODAY)).toBe(out)
     expect(profileOf(out).creatures).toEqual([])
+  })
+})
+
+describe('sorties sans PC', () => {
+  const start = 1_000_000_000_000
+  const solo = () => ({ ...leave(hatched(), 1, 'garden', start), seenAt: start, visitAt: start })
+
+  it('les jauges baissent à partir du retour', () => {
+    const during = live(solo(), start + HOUR, TODAY, 'normal')
+    expect(only(during).gauges).toEqual({ hunger: 100, play: 100 })
+    const after = live(solo(), start + 25 * HOUR, TODAY, 'normal')
+    expect(only(after).gauges.hunger).toBeLessThan(30)
+  })
+
+  it('la prochaine demande se compte après le retour', () => {
+    const next = nextRequest(solo(), 'normal', start)!
+    expect(next.at).toBeGreaterThan(start + 5 * HOUR)
+    const data = JSON.stringify({ state: { ...solo(), nextRequest: next } })
+    expect(summarize(data, start)!.need).toBeNull()
+    expect(summarize(data, next.at)!.need).toBe(next.need)
+  })
+
+  it('toutes dehors, la rencontre du jour reste à faire', () => {
+    const out = setFriend(solo(), 'abcdefabcdef', true)
+    expect(meet(out, 'abcdefabcdef', TODAY)).toBe(out)
   })
 })
 
