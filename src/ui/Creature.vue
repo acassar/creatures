@@ -395,46 +395,49 @@ function up() {
 </script>
 
 <template>
-  <div class="creature" :style="{ left: `${x}px`, bottom: `${ground + lift}px` }">
-    <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">{{ owner }}</div>
-    <div v-if="paused" class="bubble">⏸</div>
-    <div v-else-if="bubble" class="bubble" :class="`bubble-${scene}`">
-      <img :src="iconUrl(bubble)" alt="" />
-    </div>
-    <div
-      class="body"
-      :class="[
-        `body-${scene}`,
-        stage !== 'egg' && `aura-${creature.variant}`,
-        cue?.leap && `leap-${cue.leap}`,
-        { landed },
-      ]"
-    >
+  <!-- Une seule racine : `v-show` doit la cacher avec ses crottes. -->
+  <div>
+    <div class="creature" :style="{ left: `${x}px`, bottom: `${ground + lift}px` }">
+      <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">{{ owner }}</div>
+      <div v-if="paused" class="bubble">⏸</div>
+      <div v-else-if="bubble" class="bubble" :class="`bubble-${scene}`">
+        <img :src="iconUrl(bubble)" alt="" />
+      </div>
       <div
-        class="sprite hit"
-        :style="sprite"
-        @pointerdown="down"
-        @pointermove="movePointer"
-        @pointerup="up"
-        @pointercancel="up"
-      />
+        class="body"
+        :class="[
+          `body-${scene}`,
+          stage !== 'egg' && `aura-${creature.variant}`,
+          cue?.leap && `leap-${cue.leap}`,
+          { landed },
+        ]"
+      >
+        <div
+          class="sprite hit"
+          :style="sprite"
+          @pointerdown="down"
+          @pointermove="movePointer"
+          @pointerup="up"
+          @pointercancel="up"
+        />
+      </div>
+      <div v-if="effect && !paused" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
+        <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
+      </div>
+      <div v-if="stage !== 'egg' && glints" class="effects glints">
+        <img v-for="n in glints" :key="n" :src="iconUrl('spark')" :class="`fx fx-${n}`" alt="" />
+      </div>
     </div>
-    <div v-if="effect && !paused" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
-      <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
-    </div>
-    <div v-if="stage !== 'egg' && glints" class="effects glints">
-      <img v-for="n in glints" :key="n" :src="iconUrl('spark')" :class="`fx fx-${n}`" alt="" />
-    </div>
+    <Smell
+      v-if="stage !== 'egg' && SPECIES[creature.species].smelly"
+      :id="creature.id"
+      :x="x"
+      :bottom="ground + lift"
+      :size="SIZE"
+      :facing-left="mirrored"
+      :floors="floors"
+      :can-poop="!away && !held && !travelling && !cue"
+      :paused="paused"
+    />
   </div>
-  <Smell
-    v-if="stage !== 'egg' && SPECIES[creature.species].smelly"
-    :id="creature.id"
-    :x="x"
-    :bottom="ground + lift"
-    :size="SIZE"
-    :facing-left="facingLeft"
-    :floors="floors"
-    :can-poop="!away && !held && !travelling && !cue"
-    :paused="paused"
-  />
 </template>

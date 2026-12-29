@@ -56,6 +56,11 @@ describe('un œuf offert', () => {
     fake.receive('space', { data: packState(remote), leader: true })
     expect(fake.state.creatures.map((c) => c.id)).toEqual([1])
   })
+  it('garde le souvenir d’une espèce unique obtenue sur l’autre copie', () => {
+    const fake = setup(withXp(500))
+    fake.receive('space', { data: packState({ ...withXp(100), uniques: ['dog'] }), leader: true })
+    expect(fake.state.uniques).toEqual(['dog'])
+  })
 })
 
 describe('synchro', () => {

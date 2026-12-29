@@ -1,3 +1,17 @@
+<script lang="ts">
+import type { Smell } from '../core/smell'
+
+interface Poop {
+  key: number
+  x: number
+  bottom: number
+  left: number
+}
+/** Gardé hors du composant : partie en sortie ou au repos, elle les retrouve. */
+const kept = new Map<number, { smell: Smell; poops: Poop[] }>()
+let key = 0
+</script>
+
 <script setup lang="ts">
 /** Odeur, mouches et crottes d'une créature qui pue. */
 import { onMounted, onUnmounted, ref, watch } from 'vue'
@@ -20,9 +34,10 @@ const props = defineProps<{
   paused: boolean
 }>()
 
-const smell = ref(newSmell())
-const poops = ref<{ key: number; x: number; bottom: number; left: number }[]>([])
-let key = 0
+const before = kept.get(props.id)
+const smell = ref(before?.smell ?? newSmell())
+const poops = ref<Poop[]>(before?.poops ?? [])
+watch([smell, poops], () => kept.set(props.id, { smell: smell.value, poops: poops.value }))
 
 function drop() {
   // Derrière elle, sans sortir de l'écran.
