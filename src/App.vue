@@ -146,7 +146,10 @@ const scenes = useScenes({
     !travel.covered(places[r.key]) &&
     !travel.leaveTo(r) &&
     (!!r.owner || !settings.value.paused),
-  area: travel.bounds,
+  // Un écran en plein écran à côté : on ne le traverse pas pour se rejoindre.
+  area: (r) =>
+    travel.bounds(r) ??
+    (floors.value.some((f) => f.covered) ? (travel.floor((lefts[r.key] ?? 0) + 72) ?? null) : null),
   away: computed(() => state.value.away),
   quiet: () => panel.value !== null || guest.value !== null,
 })

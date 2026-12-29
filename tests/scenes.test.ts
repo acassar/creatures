@@ -32,6 +32,20 @@ describe('scènes à deux', () => {
     expect(a2).toMatchObject({ x: stage.left, leap: 2 })
   })
 
+  it('à la poursuite, partent de leur place et ne s’empilent pas', () => {
+    for (const anchor of [0, 100, 300]) {
+      const stage = stageAt(anchor, 900, 0, 400)
+      expect(cuesAt('poursuite', 0, stage).map((c) => c.x)).toEqual([stage.left, stage.right])
+      const [a, b] = cuesAt('poursuite', 2000, stage)
+      expect(b.x - a.x).toBe(GAP)
+    }
+  })
+
+  it('garde la place de sauter par-dessus', () => {
+    const stage = stageAt(990, 995, 0, 1000, GAP)
+    expect(cuesAt('saute', 1000, stage)[0].x).toBe(stage.right + GAP)
+  })
+
   it('commence par saluer, puis varie', () => {
     expect(nextScene(null, () => 0)).toBe('salut')
     for (const kind of SCENES) {

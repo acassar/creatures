@@ -163,7 +163,11 @@ const scene = computed(() => {
 const need = computed<Icon>(() => (requests(props.creature)[0] === 'play' ? 'ball' : 'apple'))
 
 const bubble = computed<Icon | null>(() =>
-  ['request', 'bored', 'sulk', 'angry'].includes(scene.value) ? need.value : null,
+  ['request', 'bored', 'sulk', 'angry'].includes(scene.value) ||
+  // En pleine scène, elle réclame toujours.
+  (props.cue && currentMood.value === 'request')
+    ? need.value
+    : null,
 )
 
 // Symboles animés autour d'elle : [image, nombre].

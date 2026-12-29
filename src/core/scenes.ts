@@ -42,10 +42,13 @@ export const DURATIONS: Record<SceneKind, number> = {
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 
-/** Autour de `anchor`, côte à côte, sans sortir des limites. */
-export function stageAt(anchor: number, partner: number, min: number, max: number): Stage {
+/**
+ * Autour de `anchor`, côte à côte, sans sortir des limites. `room` : place à
+ * garder libre à droite.
+ */
+export function stageAt(anchor: number, partner: number, min: number, max: number, room = 0): Stage {
   const side = partner < anchor ? -1 : 1
-  const left = clamp(side < 0 ? anchor - GAP : anchor, min, Math.max(min, max - GAP))
+  const left = clamp(side < 0 ? anchor - GAP : anchor, min, Math.max(min, max - GAP - room))
   return { left, right: Math.min(left + GAP, max), min, max }
 }
 
@@ -81,20 +84,23 @@ export function cuesAt(kind: SceneKind, t: number, s: Stage): [Cue, Cue] {
     case 'poursuite': {
       // Du côté qui laisse le plus de place : aller, puis retour.
       const dir = s.max - s.right > s.left - s.min ? 1 : -1
-      const reach = dir * 320
+      // Les deux courent d'autant : elles ne finissent jamais l'une sur l'autre.
+      const reach = dir * Math.max(0, Math.min(320, dir > 0 ? s.max - s.right : s.left - s.min))
       const face = dir > 0 ? 'right' : 'left'
       const back = dir > 0 ? 'left' : 'right'
       if (t >= 6000) return pair('joy')
       const away = t < 3200
       const at = (from: number, started: boolean): Cue => ({
-        x: away && started ? clamp(from + reach, s.min, s.max) : from,
+        x: away && started ? from + reach : from,
         face: away ? face : back,
         pose: 'wait',
         run: true,
       })
-      // Celle du côté de la fuite part la première, l'autre la suit.
+      // Celle du côté de la fuite part la première, l'autre la suit. À l'instant 0,
+      // toutes deux sont à leur place : c'est là qu'elles se rejoignent d'abord.
+      const first = t > 0
       const late = t > 500
-      return dir > 0 ? [at(s.left, late), at(s.right, true)] : [at(s.left, true), at(s.right, late)]
+      return dir > 0 ? [at(s.left, late), at(s.right, first)] : [at(s.left, first), at(s.right, late)]
     }
   }
 }

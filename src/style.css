@@ -735,7 +735,8 @@ body,
     background-size: auto max(640px, 100dvh, 67vw);
   }
 }
-.home .creature {
+.home .creature,
+.home .rally {
   margin-bottom: 8dvh;
 }
 @media (max-width: 500px) {
@@ -781,7 +782,8 @@ body,
   box-sizing: border-box;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
-.mobile .creature {
+.mobile .creature,
+.mobile .rally {
   margin-bottom: max(8dvh, env(safe-area-inset-bottom));
 }
 .meet-code {

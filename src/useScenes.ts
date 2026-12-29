@@ -70,6 +70,13 @@ export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
     )
   }
 
+  /** Deux créatures retenues chacune sur son écran ne peuvent pas se rejoindre. */
+  function apart(a: Resident, b: Resident) {
+    const one = area(a)
+    const other = area(b)
+    return !!one && !!other && one.left !== other.left
+  }
+
   /** Un ami et l'une des nôtres, sinon deux des nôtres. */
   function pair(now: number): [Resident, Resident] | null {
     const ready = residents.value.filter((r) => able(r, now))
@@ -77,21 +84,25 @@ export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
     const friends = ready.filter((r) => r.owner)
     const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]!
     const fresh = friends.filter((r) => !greeted.has(r.key))
-    if (friends.length && own.length) return [pick(own), pick(fresh.length ? fresh : friends)]
-    if (own.length < 2) return null
-    const first = pick(own)
-    return [first, pick(own.filter((r) => r !== first))]
+    const couples = (hosts: Resident[], guests: Resident[]) =>
+      hosts.flatMap((a) =>
+        guests.filter((b) => b !== a && !apart(a, b)).map((b): [Resident, Resident] => [a, b]),
+      )
+    const visit = couples(own, fresh.length ? fresh : friends)
+    const options = visit.length ? visit : couples(own, own)
+    return options.length ? pick(options) : null
   }
 
   function begin(kind: SceneKind, [host, partner]: [Resident, Resident], now: number) {
     const bounds = area(host) ?? area(partner)
+    // Saute-mouton a besoin d'une case de plus, à droite.
+    const room = kind === 'saute' ? GAP : 0
     const min = bounds?.left ?? 0
     const max = Math.max(min, (bounds ? bounds.left + bounds.width : window.innerWidth) - SIZE)
-    const stage = stageAt(xs[host.key]!, xs[partner.key]!, min, max)
+    const stage = stageAt(xs[host.key]!, xs[partner.key]!, min, max, room)
     const leftFirst = xs[host.key]! <= xs[partner.key]!
     const keys: [string, string] = leftFirst ? [host.key, partner.key] : [partner.key, host.key]
     running = { kind, keys, stage, born: now, since: null }
-    greeted.add(partner.key)
     last = kind
   }
 
@@ -116,6 +127,8 @@ export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
       if (there || now - scene.born > APPROACH_MS) scene.since = now
     }
     if (t >= DURATIONS[scene.kind]) return end(now)
+    // Coupé trop tôt, le salut sera rejoué.
+    if (t > 1000) scene.keys.forEach((key) => greeted.add(key))
     const next = cuesAt(scene.kind, t, scene.stage)
     if (scene.since === null) next.forEach((c) => Object.assign(c, { pose: 'wait', run: true }))
     cues.value = { [scene.keys[0]]: next[0], [scene.keys[1]]: next[1] }
