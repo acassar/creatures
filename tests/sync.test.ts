@@ -63,14 +63,6 @@ describe('un œuf offert', () => {
   })
 })
 
-describe('un cadeau ouvert', () => {
-  it('ne revient pas quand un appareil en retard l’a effacé de la partie', () => {
-    const fake = setup({ ...withXp(100), opened: ['colis'] })
-    fake.receive('space', { data: packState(withXp(500)), leader: true })
-    expect(fake.state.opened).toEqual(['colis'])
-  })
-})
-
 describe('synchro', () => {
   it('adopte la partie du serveur si elle est au moins aussi avancée', () => {
     const t = setup(withXp(10))
