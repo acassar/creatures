@@ -20,6 +20,8 @@ const CONNECT_WAIT_MS = 10_000
 
 /** La page ne se crée un code qu'une fois : effacé, il le reste. */
 const AUTO_KEY = 'creatures-auto-key'
+/** Code donné à la main et pas encore rejoint : retenu si la page se ferme avant. */
+const JOIN_KEY = 'creatures-joining'
 const SCREEN_KEY = 'creatures-screen'
 /** Propre à cet appareil, hors de la sauvegarde partagée. */
 function screenId(): string {
@@ -62,6 +64,7 @@ export function useGame() {
     state: () => state.value,
     replace: (next) => (state.value = next),
     today,
+    joined: () => localStorage.removeItem(JOIN_KEY),
     status: (next) => {
       // Après une coupure aussi, on attend le serveur avant de faire vivre.
       if (next === 'connecting' && syncStatus.value !== 'connecting') {
@@ -195,10 +198,12 @@ export function useGame() {
     apply((s) => applyAction(s, action, today()))
   }
 
-  /** `join` : le code vient d'être donné à la main sur ce téléphone. */
-  function connect(join = false) {
+  /** `changed` : le code vient d'être donné à la main sur ce téléphone. */
+  function connect(changed = false) {
     const { url, key } = settings.value.sync
-    sync.connect(url, key, bridge.device, screen, join && bridge.device === 'phone')
+    const phone = bridge.device === 'phone'
+    if (phone && changed) localStorage.setItem(JOIN_KEY, key)
+    sync.connect(url, key, bridge.device, screen, phone && localStorage.getItem(JOIN_KEY) === key)
   }
 
   function updateSettings(patch: Partial<Settings>) {

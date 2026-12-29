@@ -49,6 +49,8 @@ export interface Game {
   /** Quelqu'un vient de taper notre code de rencontre. */
   met?(met: Met): void
   state(): GameState
+  /** La première partie de l'espace a été prise en compte. */
+  joined?(): void
   replace(state: GameState): void
   today(): string
   status(status: SyncStatus): void
@@ -104,6 +106,7 @@ export function createSync(game: Game, open: typeof io = io) {
       // Qui rejoint par un lien prend cette partie, même si la sienne est plus avancée.
       const wanted = joining && !!remote?.creatures.length
       joining = false
+      game.joined?.()
       if (remote && (wanted || ahead(remote, local) >= 0)) game.replace(remote)
       else if (message.leader) push()
       else if (local.creatures.length) socket?.emit('relay', { kind: 'offer', data: packState(local) })
