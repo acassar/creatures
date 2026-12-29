@@ -208,6 +208,17 @@ function onCare(need: Need) {
   game.care(id, need)
   play(own(id), need === 'hunger' ? 'eat' : 'play', 4000)
 }
+/** Le menu de l'icône près de l'horloge suit la langue. */
+const trayToggle = () => t('Afficher / cacher', 'Show / hide', 'Anzeigen / ausblenden')
+watchEffect(() => {
+  void bridge.setTrayLabels?.({
+    toggle: trayToggle(),
+    settings: t('Réglages', 'Settings', 'Einstellungen'),
+    cheats: t('Mode triche', 'Cheat mode', 'Schummelmodus'),
+    pause: t('Pause / reprise de la détection', 'Pause / resume detection', 'Erkennung pausieren / fortsetzen'),
+    quit: t('Quitter', 'Quit', 'Beenden'),
+  })
+})
 async function onTray(tray: TrayAction) {
   if (tray === 'quit') {
     try {
@@ -327,9 +338,9 @@ onUnmounted(() => {
   <div v-if="farewell && !fullscreen" class="toast" :style="atRight" role="status">
     {{
       t(
-        "À tout à l'heure ! Pour les faire revenir : icône près de l'horloge, « Afficher / cacher ».",
-        'See you soon! To bring them back: the icon next to the clock, “Afficher / cacher”.',
-        'Bis gleich! Zurückholen: Symbol neben der Uhr, „Afficher / cacher“.',
+        `À tout à l'heure ! Pour les faire revenir : icône près de l'horloge, « ${trayToggle()} ».`,
+        `See you soon! To bring them back: the icon next to the clock, “${trayToggle()}”.`,
+        `Bis gleich! Zurückholen: Symbol neben der Uhr, „${trayToggle()}“.`,
       )
     }}
   </div>

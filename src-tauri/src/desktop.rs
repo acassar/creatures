@@ -1,6 +1,7 @@
 //! La fenêtre transparente du bureau, l'icône près de l'horloge et les clics.
 
 use std::{
+    collections::HashMap,
     sync::Mutex,
     thread,
     time::{Duration, Instant},
@@ -9,7 +10,7 @@ use std::{
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, Wry,
 };
 
 use crate::{
@@ -31,6 +32,19 @@ pub fn set_hit_regions(state: State<'_, HitRegions>, regions: Vec<Region>) {
 #[tauri::command]
 pub fn quit(app: AppHandle) {
     app.exit(0);
+}
+
+/// Les entrées du menu, gardées pour les traduire.
+pub struct TrayItems(Vec<MenuItem<Wry>>);
+
+/// L'interface connaît la langue choisie : elle donne les libellés, par identifiant.
+#[tauri::command]
+pub fn set_tray_labels(items: State<'_, TrayItems>, labels: HashMap<String, String>) {
+    for item in &items.0 {
+        if let Some(label) = labels.get(item.id().as_ref()) {
+            let _ = item.set_text(label);
+        }
+    }
 }
 
 /// Un moniteur dans la fenêtre, en pixels CSS.
@@ -145,16 +159,22 @@ fn watch_window(app: AppHandle) {
 
 fn tray(app: &tauri::App) -> tauri::Result<()> {
     let handle = app.handle();
-    let item = |id: &str, label: &str| MenuItem::with_id(handle, id, label, true, None::<&str>);
-    let menu = Menu::new(handle)?;
-    menu.append(&item("toggle", "Afficher / cacher")?)?;
-    menu.append(&item("settings", "Réglages")?)?;
+    // En français jusqu'à ce que l'interface soit chargée.
+    let mut entries = vec![("toggle", "Afficher / cacher"), ("settings", "Réglages")];
     // Le mode triche disparaît avec la version 1.0.
     if app.package_info().version.major == 0 {
-        menu.append(&item("cheats", "Mode triche")?)?;
+        entries.push(("cheats", "Mode triche"));
     }
-    menu.append(&item("pause", "Pause / reprise de la détection")?)?;
-    menu.append(&item("quit", "Quitter")?)?;
+    entries.push(("pause", "Pause / reprise de la détection"));
+    entries.push(("quit", "Quitter"));
+    let menu = Menu::new(handle)?;
+    let mut items = Vec::new();
+    for (id, label) in entries {
+        let item = MenuItem::with_id(handle, id, label, true, None::<&str>)?;
+        menu.append(&item)?;
+        items.push(item);
+    }
+    app.manage(TrayItems(items));
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
