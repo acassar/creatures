@@ -63,6 +63,9 @@ plus être mises à jour et il faut réinstaller à la main.
 - « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
   le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
   de l'horloge, ou en relançant l'application.
+- **Relancer l'application** alors qu'elle tourne déjà rappelle aussi les
+  créatures envoyées ailleurs (autre écran, autre appareil, chez un ami). Celles
+  en sortie la finissent.
 - L'icône près de l'horloge donne les réglages et la pause.
 
 ## Langues

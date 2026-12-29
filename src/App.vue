@@ -219,7 +219,11 @@ async function onTray(tray: TrayAction) {
   } else if (!ready.value) return
   else if (tray === 'pause') game.updateSettings({ paused: !settings.value.paused })
   else if (tray === 'toggle') setHidden(!hidden.value)
-  else if (tray === 'show') setHidden(false)
+  // L'application relancée : elles reviennent, cachées comme envoyées.
+  else if (tray === 'show') {
+    setHidden(false)
+    travel.recallAll()
+  }
   else if (tray === 'settings') {
     setHidden(false)
     panel.value = tray
