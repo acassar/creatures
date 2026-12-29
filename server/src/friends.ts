@@ -12,6 +12,7 @@ export interface Visitor {
   stage: string
   variant: string
   aptitudes: string[]
+  wearing?: string
 }
 
 export interface Profile {
@@ -49,6 +50,7 @@ export function parseProfile(raw: any): Profile | null {
         stage: c.stage,
         variant: c.variant,
         aptitudes: c.aptitudes.filter(word).slice(0, 4),
+        ...(word(c.wearing) && { wearing: c.wearing }),
       })),
   }
 }

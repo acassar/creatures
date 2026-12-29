@@ -14,6 +14,7 @@ import {
   accessoryUrl,
   iconUrl,
   sheetUrl,
+  wornUrl,
   type AnimationName,
   type Icon,
 } from './sprites'
@@ -54,6 +55,7 @@ const emit = defineEmits<{
 /** Les humeurs où elle se promène ; dans les autres, elle reste sur place. */
 const WANDERING: Mood[] = ['happy', 'request', 'curious', 'playful', 'cuddly', 'excited', 'grumpy']
 
+const HATS = ['cap', 'flower', 'crown']
 const SCALE = 3
 const SIZE = FRAME * SCALE
 const WALK_SPEED = 40
@@ -193,9 +195,17 @@ const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
 const layers = computed(() => {
   const { species, variant } = props.creature
   const base = sheetUrl(species, stage.value, variant)
-  if (stage.value === 'egg' || stage.value === 'baby') return [base]
-  const worn = visibleAptitudes(props.creature).map((a) => accessoryUrl(species, stage.value, a))
-  return [...worn.reverse(), base]
+  if (stage.value === 'egg') return [base]
+  const { wearing } = props.creature
+  // Ce qu'on lui met prend la place de l'accessoire d'aptitude au même endroit.
+  const hidden = wearing === 'glasses' ? 'code' : wearing && HATS.includes(wearing) ? 'creative' : null
+  const aptitudes = stage.value === 'baby' ? [] : visibleAptitudes(props.creature)
+  const layers = aptitudes
+    .filter((a) => a !== hidden)
+    .map((a) => accessoryUrl(species, stage.value, a))
+  if (wearing) layers.push(wornUrl(species, stage.value, wearing))
+  // La première couche est au-dessus.
+  return [...layers.reverse(), base]
 })
 
 const sprite = computed(() => {

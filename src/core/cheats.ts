@@ -58,6 +58,14 @@ export const restart = (state: GameState, today: string): GameState => ({
   friends: state.friends,
 })
 
+/** Fait rentrer tout le monde de sortie au prochain battement. */
+export const endOutings = (state: GameState): GameState => ({
+  ...state,
+  creatures: state.creatures.map((c) =>
+    c.outing ? { ...c, outing: { ...c.outing, until: 0 } } : c,
+  ),
+})
+
 /** Une humeur forcée tient assez longtemps pour être regardée. */
 const FORCED_SECONDS = 3600
 

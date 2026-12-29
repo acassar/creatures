@@ -11,6 +11,8 @@ import {
   success,
   type Gift,
 } from './game'
+import { isAccessory, wear, type AccessoryId } from './items'
+import { isPlace, leave, recall, type Place } from './outings'
 import { parseSave } from './save'
 import type { Activity, GameState, Need } from './types'
 
@@ -19,6 +21,9 @@ export type Action =
   | { kind: 'starter' }
   | { kind: 'shown'; id: number; shown: boolean }
   | { kind: 'success' }
+  | { kind: 'wear'; id: number; accessory: AccessoryId | null }
+  | { kind: 'outing'; id: number; place: Place }
+  | { kind: 'comeback'; id: number }
   | { kind: 'name'; name: string }
   | { kind: 'rename'; id: number; nickname: string }
   | { kind: 'friend'; code: string; friend: boolean }
@@ -35,6 +40,12 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return setShown(state, action.id, action.shown)
     case 'success':
       return success(state, today)
+    case 'wear':
+      return wear(state, action.id, action.accessory)
+    case 'outing':
+      return leave(state, action.id, action.place, Date.now())
+    case 'comeback':
+      return recall(state, action.id)
     case 'name':
       return setName(state, action.name)
     case 'rename':
@@ -64,6 +75,14 @@ export function parseAction(raw: any): Action | null {
         : null
     case 'success':
       return { kind: 'success' }
+    case 'wear':
+      return id !== null && (raw.accessory === null || isAccessory(raw.accessory))
+        ? { kind: 'wear', id, accessory: raw.accessory }
+        : null
+    case 'outing':
+      return id !== null && isPlace(raw.place) ? { kind: 'outing', id, place: raw.place } : null
+    case 'comeback':
+      return id !== null ? { kind: 'comeback', id } : null
     case 'name':
       return typeof raw.name === 'string' ? { kind: 'name', name: raw.name } : null
     case 'rename':
