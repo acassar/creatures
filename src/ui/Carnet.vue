@@ -4,7 +4,7 @@ import { ALL_VARIANTS, carnet } from '../core/carnet'
 import { t } from '../i18n'
 import { SPECIES } from '../core/species'
 import type { Creature } from '../core/types'
-import { STAGES, VARIANTS } from './labels'
+import { STAGES, VARIANTS, RARITIES } from './labels'
 import Portrait from './Portrait.vue'
 
 const props = defineProps<{ creatures: Creature[] }>()
@@ -26,7 +26,7 @@ const colors = computed(
     <li v-for="p in pages" :key="p.species" :class="`rarity-${p.rarity}`">
       <span class="carnet-name">
         <strong>{{ p.found ? SPECIES[p.species].name : '???' }}</strong>
-        <span class="chip tint">{{ VARIANTS[p.rarity] }}</span>
+        <span class="chip tint">{{ RARITIES[p.rarity] }}</span>
       </span>
       <span class="carnet-row">
         <span

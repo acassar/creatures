@@ -84,12 +84,16 @@ function ahead(a: GameState, b: GameState): number {
   return score(a).map((v, i) => v - other[i]!).find((d) => d !== 0) ?? 0
 }
 
-/** La copie retenue, moins les œufs que l'autre sait avoir offerts. */
+/**
+ * La copie retenue, moins les œufs que l'autre sait avoir offerts. Une espèce unique
+ * obtenue d'un côté l'est pour les deux.
+ */
 function withoutGiven(kept: GameState, other: GameState): GameState {
   const given = [...new Set([...kept.given, ...other.given])]
   const creatures = kept.creatures.filter((c) => !given.includes(c.id))
   if (creatures.length && !creatures.some((c) => c.shown)) creatures[0] = { ...creatures[0]!, shown: true }
-  return { ...kept, given, creatures }
+  const uniques = [...new Set([...kept.uniques, ...other.uniques])]
+  return { ...kept, given, creatures, uniques }
 }
 
 export function createSync(game: Game, open: typeof io = io) {

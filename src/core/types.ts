@@ -3,7 +3,8 @@ import type { Outing } from './outings'
 
 export type Stage = 'egg' | 'baby' | 'child' | 'teen' | 'adult' | 'senior'
 export type Variant = 'common' | 'rare' | 'epic' | 'legendary'
-export type Rarity = Variant
+/** `unique` : une espèce qu'on ne tire qu'une fois ; aucune couleur n'a cette rareté. */
+export type Rarity = Variant | 'unique'
 /** 1 à 3 : les œufs proposés à la première connexion. */
 export type Shell = 0 | 1 | 2 | 3
 export type Species =
@@ -18,6 +19,7 @@ export type Species =
   | 'octopus'
   | 'dragon'
   | 'llama'
+  | 'dog'
 export type Category = 'code' | 'game' | 'creative' | 'other'
 export type Aptitude = 'code' | 'game' | 'creative' | 'music'
 export type Need = 'hunger' | 'play'
@@ -116,6 +118,8 @@ export interface GameState {
   opened: string[]
   /** Numéros des œufs offerts : jamais repris par une autre créature. */
   given: number[]
+  /** Espèces uniques déjà obtenues : jamais tirées de nouveau, même offertes. */
+  uniques: Species[]
   /** Dons et cadeaux ouverts : départage deux copies d'une partie. */
   trades: number
 }

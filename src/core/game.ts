@@ -24,6 +24,7 @@ import {
   eggTier,
   stageFor,
 } from './rules'
+import { isUnique } from './species'
 import { TEMPER_MIN, nextTemper, outdated } from './temper'
 import type { Activity, Creature, Demand, GameState, Mood, Need, Shell, Species } from './types'
 
@@ -47,6 +48,7 @@ export function newGame(today: string): GameState {
     friends: [],
     opened: [],
     given: [],
+    uniques: [],
     trades: 0,
   }
 }
@@ -84,10 +86,15 @@ export const nextId = (state: GameState) =>
 export function addEgg(state: GameState, random: () => number = Math.random): GameState {
   if (state.creatures.length >= MAX_CREATURES) return state
   const id = nextId(state)
-  const egg = newCreature(id, drawSpecies(random(), random()), random)
+  const obtained = [...state.uniques, ...state.creatures.map((c) => c.species)]
+  const egg = newCreature(id, drawSpecies(random(), random(), obtained), random)
   egg.shown = shownCount(state) < MAX_SHOWN
-  return { ...state, creatures: [...state.creatures, egg] }
+  return { ...state, creatures: [...state.creatures, egg], uniques: withUnique(state.uniques, egg.species) }
 }
+
+/** Retient une espèce unique obtenue. */
+export const withUnique = (uniques: Species[], species: Species): Species[] =>
+  isUnique(species) && !uniques.includes(species) ? [...uniques, species] : uniques
 
 /**
  * Le premier œuf : son allure se choisit à l'accueil, avec le pseudo. Ce qu'il contient

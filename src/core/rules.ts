@@ -1,5 +1,5 @@
-import { ALL_SPECIES, SPECIES } from './species'
-import type { Aptitude, Creature, Demand, Rarity, Species, Stage, Variant } from './types'
+import { ALL_SPECIES, SPECIES, isUnique } from './species'
+import type { Aptitude, Creature, Demand, Species, Stage, Variant } from './types'
 
 export const XP_PER_ACTIVE_SECOND = 1 / 60
 export const DAILY_ACTIVITY_XP = 240
@@ -42,12 +42,18 @@ export const MAX_CREATURES = 10
 export const MAX_SHOWN = 3
 
 /** Chances d'une rareté, en pourcentage : pour l'espèce comme pour la variante. */
-export const RARITY_ODDS: [Rarity, number][] = [
+export const RARITY_ODDS: [Variant, number][] = [
   ['common', 60],
   ['rare', 25],
   ['epic', 12],
   ['legendary', 3],
 ]
+
+/**
+ * Chances d'une espèce unique pas encore obtenue, en pourcentage. Elles sont prises
+ * sur les communes.
+ */
+export const UNIQUE_ODDS = 3
 
 /** Minutes à partir desquelles une aptitude se voit… */
 export const APTITUDE_MINUTES = 300
@@ -81,7 +87,7 @@ export const xpToNextEgg = (playerXp: number) =>
   Math.ceil((eggTier(playerXp) + 1) * EGG_EVERY_XP - playerXp - 1e-6)
 
 /** `roll` est un nombre dans [0, 1[. */
-export function drawRarity(roll: number): Rarity {
+export function drawRarity(roll: number): Variant {
   let left = roll * 100
   for (const [rarity, odds] of RARITY_ODDS) {
     if (left < odds) return rarity
@@ -92,8 +98,22 @@ export function drawRarity(roll: number): Rarity {
 
 export const drawVariant: (roll: number) => Variant = drawRarity
 
-/** Tire la rareté puis une espèce de cette rareté ; les doublons sont possibles. */
-export function drawSpecies(rarityRoll: number, speciesRoll: number): Species {
+/**
+ * Tire la rareté puis une espèce de cette rareté ; les doublons sont possibles,
+ * sauf pour les uniques : celles de `obtained` ne sortent plus.
+ */
+export function drawSpecies(
+  rarityRoll: number,
+  speciesRoll: number,
+  obtained: Species[] = [],
+): Species {
+  const uniques = ALL_SPECIES.filter((s) => isUnique(s) && !obtained.includes(s))
+  // La fin de la tranche commune (les premiers 60 %).
+  const end = RARITY_ODDS[0]![1]
+  const percent = rarityRoll * 100
+  if (uniques.length && percent >= end - UNIQUE_ODDS && percent < end) {
+    return uniques[Math.floor(speciesRoll * uniques.length)]!
+  }
   const rarity = drawRarity(rarityRoll)
   const pool = ALL_SPECIES.filter((s) => SPECIES[s].rarity === rarity)
   return pool[Math.floor(speciesRoll * pool.length)]!

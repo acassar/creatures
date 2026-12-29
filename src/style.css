@@ -630,6 +630,9 @@ body,
 .rarity-legendary {
   --tint: #ffb52e;
 }
+.rarity-unique {
+  --tint: #ff6fa5;
+}
 .frame {
   flex-shrink: 0;
   padding: 4px;
@@ -1029,4 +1032,79 @@ button.toast {
 }
 .carnet .rarity-common {
   --tint: #8d96bd;
+}
+
+/* Le chien : odeur, mouches et crottes. */
+.smell {
+  position: absolute;
+  pointer-events: none;
+}
+.smell img {
+  position: absolute;
+  image-rendering: pixelated;
+  zoom: 3;
+}
+.stink {
+  top: 14px;
+  opacity: 0;
+  animation: rise 2.4s ease-out infinite;
+}
+.stink-1 {
+  left: 2px;
+}
+.stink-2 {
+  left: 16px;
+  animation-delay: 0.8s;
+}
+.stink-3 {
+  left: 30px;
+  animation-delay: 1.6s;
+}
+.fly {
+  animation: buzz 1.6s linear infinite;
+}
+.fly-1 {
+  left: 4px;
+  top: 8px;
+}
+.fly-2 {
+  left: 24px;
+  top: 0;
+  animation-delay: -0.5s;
+  animation-direction: reverse;
+}
+.fly-3 {
+  left: 36px;
+  top: 14px;
+  animation-delay: -1.1s;
+}
+@keyframes buzz {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  20% {
+    translate: 6px -3px;
+  }
+  40% {
+    translate: 2px 4px;
+  }
+  60% {
+    translate: -6px 1px;
+  }
+  80% {
+    translate: -2px -5px;
+  }
+}
+.poop {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.poop img {
+  display: block;
+  image-rendering: pixelated;
+  zoom: 3;
 }

@@ -3,7 +3,7 @@
  * de ses œufs pas encore éclos. Objets et œufs changent de maison. Le serveur les
  * garde jusqu'à l'ouverture.
  */
-import { dayFor, newCreature, nextId, shownCount } from './game'
+import { dayFor, newCreature, nextId, shownCount, withUnique } from './game'
 import { addItem, isItem, type ItemId } from './items'
 import { CELEBRATE_SECONDS, MAX_CREATURES, MAX_SHOWN, stageFor } from './rules'
 import { SPECIES } from './species'
@@ -97,7 +97,7 @@ export function openGift(state: GameState, parcel: Parcel): GameState {
     egg.variant = gift.variant
     egg.shell = gift.shell ?? 0
     egg.shown = shownCount(state) < MAX_SHOWN
-    return { ...next, creatures: [...state.creatures, egg] }
+    return { ...next, creatures: [...state.creatures, egg], uniques: withUnique(state.uniques, egg.species) }
   }
   const creatures = state.creatures.map((c) =>
     c.shown && !c.outing && stageFor(c.xp) !== 'egg'

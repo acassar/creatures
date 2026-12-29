@@ -157,7 +157,8 @@ describe('œufs et compagnons', () => {
     for (let i = 0; i < 1000; i++) {
       const v = drawVariant(i / 1000)
       variants[v] = (variants[v] ?? 0) + 1
-      const r = SPECIES[drawSpecies(i / 1000, 0.99)].rarity
+      // Le chien déjà obtenu : l'espèce suit les mêmes chances que la couleur.
+      const r = SPECIES[drawSpecies(i / 1000, 0.99, ['dog'])].rarity
       species[r] = (species[r] ?? 0) + 1
     }
     const odds = { common: 600, rare: 250, epic: 120, legendary: 30 }
