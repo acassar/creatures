@@ -335,3 +335,15 @@ test('à rang égal, la page visible mène plutôt que la page masquée', async 
   hidden.socket.emit('present', false)
   expect((await seen.next()).leader).toBe(true)
 })
+
+test('le plus à jour mène : un PC en retard ne reprend pas la main', async () => {
+  const connect = (device: string, level?: number) => {
+    const socket = io(URL, { auth: { key: KEY, device, level }, transports: ['websocket'], reconnection: false })
+    sockets.push(socket)
+    return new Promise<SpaceMessage>((resolve) => socket.once('space', resolve))
+  }
+  // La version d'avant n'annonce aucun niveau.
+  expect((await connect('desktop')).leader).toBe(true)
+  expect((await connect('phone', 1)).leader).toBe(true)
+  expect((await connect('desktop')).leader).toBe(false)
+})

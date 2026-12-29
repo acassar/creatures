@@ -177,7 +177,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   afterInit(server: Server) {
     this.server = server
     server.use((socket, next) => {
-      const { key, device, screen } = socket.handshake.auth as Record<string, unknown>
+      const { key, device, screen, level } = socket.handshake.auth as Record<string, unknown>
       if (typeof key !== 'string' || key.length < MIN_KEY_LENGTH || key.length > 200) {
         return next(new Error('bad-key'))
       }
@@ -189,7 +189,12 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         async (room) => {
           if (!room) return next(new Error('full'))
           await this.space(id)
-          socket.data = { id, device, screen: typeof screen === 'string' && SCREEN_ID.test(screen) ? screen : undefined }
+          socket.data = {
+            id,
+            device,
+            screen: typeof screen === 'string' && SCREEN_ID.test(screen) ? screen : undefined,
+            level: Number.isInteger(level) && (level as number) > 0 ? Math.min(level as number, 1000) : 0,
+          }
           next()
         },
       ).catch(() => next(new Error('storage')))
@@ -200,7 +205,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const space = await this.space(socket.data.id as string)
     if (socket.disconnected) return
     const screen = socket.data.screen as string | undefined
-    space.members.set(socket.id, { id: socket.id, device: socket.data.device as Device, screen, present: true })
+    const level = socket.data.level as number
+    space.members.set(socket.id, { id: socket.id, device: socket.data.device as Device, screen, present: true, level })
     await socket.join(socket.data.id as string)
     this.elect(space, socket)
     socket.emit('space', this.message(space, socket.id))

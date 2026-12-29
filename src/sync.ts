@@ -8,6 +8,7 @@ import { mergeActivity, type Gift } from './core/game'
 import {
   applyAction,
   packState,
+  STATE_LEVEL,
   parseAction,
   parseActivity,
   unpackState,
@@ -192,7 +193,7 @@ export function createSync(game: Game, open: typeof io = io) {
       joining = join
       if (!url || !key) return
       set('connecting')
-      socket = open(url, { auth: { key, device, screen }, transports: ['websocket'] })
+      socket = open(url, { auth: { key, device, screen, level: STATE_LEVEL }, transports: ['websocket'] })
       socket.on('world', (world: World) => game.world?.(world))
       socket.on('space', onSpace)
       socket.on('relay', onRelay)
