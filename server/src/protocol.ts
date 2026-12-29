@@ -46,3 +46,7 @@ export interface Met {
 export type MeetReply =
   | { ok: true; code?: string; met?: Met }
   | { ok: false; reason: 'unknown' | 'slow-down' | 'gone' }
+
+export type GiftReply =
+  | { ok: true }
+  | { ok: false; reason: 'not-friend' | 'full' | 'invalid' | 'storage' }

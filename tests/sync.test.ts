@@ -47,6 +47,17 @@ function setup(initial: GameState) {
   }
 }
 
+describe('un œuf offert', () => {
+  it('ne revient pas avec une copie plus avancée qui l’avait encore', () => {
+    const egg = (id: number) => ({ ...withXp(0).creatures[0]!, id })
+    const stale = { ...withXp(500), creatures: [egg(1), egg(2)] }
+    const fake = setup(stale)
+    const remote = { ...withXp(100), creatures: [egg(1)], given: [2], trades: 1 }
+    fake.receive('space', { data: packState(remote), leader: true })
+    expect(fake.state.creatures.map((c) => c.id)).toEqual([1])
+  })
+})
+
 describe('synchro', () => {
   it('adopte la partie du serveur si elle est au moins aussi avancée', () => {
     const t = setup(withXp(10))

@@ -57,7 +57,7 @@ describe('sauvegarde', () => {
       '{"state":{"version":2,"creatures":[{"species":"licorne","aptitudes":{"code":null}}],"day":{"activityXp":"abc"}}}',
       today,
     )
-    expect(save?.state.day).toEqual({ date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] })
+    expect(save?.state.day).toEqual({ date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], treated: [] })
     expect(save?.state.creatures[0]).toMatchObject({ species: 'elephant', aptitudes: { code: 0 } })
   })
   it('refuse un fichier abîmé', () => {

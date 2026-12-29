@@ -3,6 +3,7 @@ import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import type { Friend } from './core/friends'
+import { canOpen, giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
@@ -54,6 +55,8 @@ export function useGame() {
   const friendCode = ref('')
   const friends = shallowRef<Friend[]>([])
   const world = shallowRef<World | null>(null)
+  /** Cadeaux reçus, pas encore ouverts. */
+  const parcels = shallowRef<Parcel[]>([])
   const floors = shallowRef<Floor[]>([])
   const screen = screenId()
   /** Un autre appareil fait vivre les créatures. */
@@ -79,6 +82,7 @@ export function useGame() {
     },
     friendCode: (code) => (friendCode.value = code),
     visitors: (list) => (friends.value = list),
+    parcels: (list) => (parcels.value = list),
     met: (met) => greeted(met),
     // Le téléphone coupé du serveur garde ce qu'il montrait.
     world: (next) => {
@@ -205,6 +209,37 @@ export function useGame() {
     apply((s) => applyAction(s, action, today()))
   }
 
+  /** Ce qui est déjà dans la partie (ouvert sans que le serveur le sache) ne se montre plus. */
+  const waiting = computed(() => parcels.value.filter((p) => !state.value.opened.includes(p.id)))
+  function openParcel(parcel: Parcel) {
+    if (canOpen(state.value, parcel.gift)) act({ kind: 'open', parcel })
+  }
+  /** Un envoi à la fois, même si le menu se ferme : le même œuf ne part pas deux fois. */
+  const offering = ref(false)
+  /** Le cadeau ne me quitte qu'une fois reçu par le serveur. */
+  async function offer(code: string, choice: Offer) {
+    const refused = { ok: false, reason: 'invalid' } as const
+    if (offering.value) return refused
+    let gift: GiftContent
+    if (choice.kind === 'egg') {
+      const egg = giftableEggs(state.value).find((c) => c.id === choice.id)
+      if (!egg) return refused
+      const { species, variant, shell } = egg
+      gift = { kind: 'egg', species, variant, ...(shell && { shell }) }
+    } else if (choice.kind === 'item') {
+      if (!state.value.items[choice.item]) return refused
+      gift = choice
+    } else gift = choice
+    offering.value = true
+    try {
+      const reply = await sync.gift(code, gift)
+      if (reply.ok) act({ kind: 'give', code, offer: choice })
+      return reply
+    } finally {
+      offering.value = false
+    }
+  }
+
   /** `changed` : le code vient d'être donné à la main sur ce téléphone. */
   function connect(changed = false) {
     const { url, key } = settings.value.sync
@@ -322,6 +357,10 @@ export function useGame() {
     sync,
     friendCode,
     friends,
+    parcels: waiting,
+    openParcel,
+    offer,
+    offering,
     meeting,
     greeted,
     act,

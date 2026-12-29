@@ -97,6 +97,8 @@ export interface GameState {
     successes: number
     /** Amis déjà rencontrés aujourd'hui. */
     met: string[]
+    /** Amis à qui une friandise a déjà été offerte aujourd'hui. */
+    treated: string[]
   }
   away: boolean
   /** Un PC (application ou VS Code) a fait vivre cette partie. */
@@ -110,6 +112,12 @@ export interface GameState {
   name: string
   /** Codes des amis ajoutés. */
   friends: string[]
+  /** Derniers cadeaux ouverts, pour qu'aucun ne compte deux fois. */
+  opened: string[]
+  /** Numéros des œufs offerts : jamais repris par une autre créature. */
+  given: number[]
+  /** Dons et cadeaux ouverts : départage deux copies d'une partie. */
+  trades: number
 }
 
 /** Notifications du téléphone, au plus par jour. */

@@ -14,6 +14,7 @@ import {
   type Action,
 } from './core/actions'
 import { profileOf, type Friend } from './core/friends'
+import { parseParcel, type GiftContent, type Parcel } from './core/gifts'
 import type { Activity, GameState } from './core/types'
 import type { World } from './core/world'
 
@@ -45,7 +46,14 @@ export interface MeetReply {
   reason?: 'unknown' | 'slow-down' | 'gone' | 'offline'
 }
 
+export interface GiftReply {
+  ok: boolean
+  reason?: 'not-friend' | 'full' | 'invalid' | 'storage' | 'offline'
+}
+
 export interface Game {
+  /** Les cadeaux qui attendent d'être ouverts. */
+  parcels?(parcels: Parcel[]): void
   /** Quelqu'un vient de taper notre code de rencontre. */
   met?(met: Met): void
   state(): GameState
@@ -66,12 +74,22 @@ function ahead(a: GameState, b: GameState): number {
   const score = (s: GameState) => [
     Math.min(1, s.creatures.length),
     s.playerXp,
+    // Un don retire de l'XP : la copie d'avant ne doit pas passer devant.
+    s.trades,
     s.creatures.reduce((sum, c) => sum + c.xp, 0),
     // À égalité, ne pas perdre une trouvaille rapportée hors ligne.
     s.found?.at ?? 0,
   ]
   const other = score(b)
   return score(a).map((v, i) => v - other[i]!).find((d) => d !== 0) ?? 0
+}
+
+/** La copie retenue, moins les œufs que l'autre sait avoir offerts. */
+function withoutGiven(kept: GameState, other: GameState): GameState {
+  const given = [...new Set([...kept.given, ...other.given])]
+  const creatures = kept.creatures.filter((c) => !given.includes(c.id))
+  if (creatures.length && !creatures.some((c) => c.shown)) creatures[0] = { ...creatures[0]!, shown: true }
+  return { ...kept, given, creatures }
 }
 
 export function createSync(game: Game, open: typeof io = io) {
@@ -89,9 +107,19 @@ export function createSync(game: Game, open: typeof io = io) {
     game.status(next)
   }
 
+  let parcels: Parcel[] = []
+  /** Cadeaux que la partie enregistrée contient : le serveur peut les oublier. */
+  function settle(saved: GameState) {
+    for (const p of parcels) if (saved.opened.includes(p.id)) socket?.emit('gift-done', { id: p.id })
+  }
+
   function push() {
     if (status !== 'leader') return
-    socket?.emit('push', { data: packState(game.state()) })
+    const state = game.state()
+    socket?.emit('push', { data: packState(state) }, (reply: { ok: boolean }) => {
+      // Plus meneur entre-temps : le suivant n'a pas forcément cette partie.
+      if (reply?.ok && status === 'leader') settle(state)
+    })
     // Le serveur ignore un profil inchangé.
     socket?.emit('profile', profileOf(game.state()))
   }
@@ -102,6 +130,7 @@ export function createSync(game: Game, open: typeof io = io) {
     const remote = message.data ? unpackState(message.data, game.today()) : null
     const local = game.state()
     set(message.leader ? 'leader' : 'follower')
+    if (remote) settle(remote)
     if (fresh) {
       fresh = false
       // À la connexion, la partie la plus avancée l'emporte : rien n'est perdu.
@@ -109,8 +138,12 @@ export function createSync(game: Game, open: typeof io = io) {
       const wanted = joining && !!remote?.creatures.length
       joining = false
       game.joined?.()
-      if (remote && (wanted || ahead(remote, local) >= 0)) game.replace(remote)
-      else if (message.leader) push()
+      if (remote && wanted) game.replace(remote)
+      else if (remote && ahead(remote, local) >= 0) game.replace(withoutGiven(remote, local))
+      else if (message.leader) {
+        if (remote) game.replace(withoutGiven(local, remote))
+        push()
+      }
       else if (local.creatures.length) socket?.emit('relay', { kind: 'offer', data: packState(local) })
     } else if (remote && !message.leader) {
       game.replace(remote)
@@ -127,7 +160,7 @@ export function createSync(game: Game, open: typeof io = io) {
     if (body?.kind === 'offer') {
       const offered = typeof body.data === 'string' ? unpackState(body.data, game.today()) : null
       if (!offered || ahead(offered, game.state()) <= 0) return
-      game.replace(offered)
+      game.replace(withoutGiven(offered, game.state()))
     } else {
       const action = parseAction(body)
       if (!action) return
@@ -160,10 +193,16 @@ export function createSync(game: Game, open: typeof io = io) {
       socket.on('relay', onRelay)
       socket.on('met', (met: Met) => game.met?.(met))
       socket.on('visitors', (friends: Friend[]) => game.visitors?.(friends))
+      socket.on('parcels', (list: unknown[]) => {
+        parcels = list.map(parseParcel).filter((p): p is Parcel => p !== null)
+        game.parcels?.(parcels)
+      })
       // Coupure : chacun continue seul, puis on se réconcilie au retour.
       socket.on('disconnect', () => {
         fresh = true
         set('connecting')
+        parcels = []
+        game.parcels?.([])
         game.world?.(null)
       })
       const opened = socket
@@ -182,10 +221,20 @@ export function createSync(game: Game, open: typeof io = io) {
       activities.clear()
       game.friendCode?.('')
       game.visitors?.([])
+      parcels = []
+      game.parcels?.([])
       game.world?.(null)
       set('off')
     },
     push,
+    async gift(to: string, gift: GiftContent): Promise<GiftReply> {
+      if (!socket?.connected) return { ok: false, reason: 'offline' }
+      try {
+        return await socket.timeout(5000).emitWithAck('gift', { to, gift })
+      } catch {
+        return { ok: false, reason: 'offline' }
+      }
+    },
     /** La créature passe le bord de cet écran. */
     cross(id: number, to: string) {
       socket?.emit('cross', { id, to })

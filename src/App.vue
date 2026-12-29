@@ -369,6 +369,14 @@ onUnmounted(() => {
     >
       <span><img :src="iconUrl('ball')" alt="" /></span>
     </div>
+    <button
+      v-if="game.parcels.value.length && !panel && !visited"
+      class="hit elsewhere gift"
+      :style="atRight"
+      @click="panel = 'friends'"
+    >
+      {{ t("Un cadeau t'attend", 'A gift is waiting for you', 'Ein Geschenk wartet auf dich') }}
+    </button>
     <button v-if="news && !panel" class="hit toast" :style="atRight" @click="openNews">
       {{
         t(
@@ -453,6 +461,10 @@ onUnmounted(() => {
         :code="friendCode"
         :friends="friends"
         :meeting="game.meeting.value"
+        :parcels="game.parcels.value"
+        :offer="game.offer"
+        :offering="game.offering.value"
+        @open="game.openParcel"
         :open="sync.meetOpen"
         :join="sync.meetJoin"
         @act="game.act"
