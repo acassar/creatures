@@ -17,6 +17,14 @@ import { isPlace, leave, recall, type Place } from './outings'
 import { parseSave } from './save'
 import type { Activity, GameState, Need, Shell } from './types'
 
+/**
+ * Ce que cette version sait garder et faire. Le serveur fait mener l'appareil le
+ * plus à jour : un meneur en retard ignore les gestes récents et efface de la
+ * partie ce qu'il ne connaît pas (cadeau qui revient, sortie aussitôt annulée).
+ * À augmenter avec chaque nouveau geste ou champ de la partie.
+ */
+export const STATE_LEVEL = 1
+
 export type Action =
   | { kind: 'care'; id: number; need: Need }
   | { kind: 'starter'; shell?: Shell; name?: string }

@@ -8,13 +8,14 @@ import { mergeActivity, type Gift } from './core/game'
 import {
   applyAction,
   packState,
+  STATE_LEVEL,
   parseAction,
   parseActivity,
   unpackState,
   type Action,
 } from './core/actions'
 import { profileOf, type Friend } from './core/friends'
-import { parseParcel, type GiftContent, type Parcel } from './core/gifts'
+import { MAX_OPENED, parseParcel, type GiftContent, type Parcel } from './core/gifts'
 import type { Activity, GameState } from './core/types'
 import type { World } from './core/world'
 
@@ -86,14 +87,16 @@ function ahead(a: GameState, b: GameState): number {
 
 /**
  * La copie retenue, moins les œufs que l'autre sait avoir offerts. Une espèce unique
- * obtenue d'un côté l'est pour les deux.
+ * obtenue d'un côté l'est pour les deux, un cadeau ouvert aussi.
  */
 function withoutGiven(kept: GameState, other: GameState): GameState {
   const given = [...new Set([...kept.given, ...other.given])]
   const creatures = kept.creatures.filter((c) => !given.includes(c.id))
   if (creatures.length && !creatures.some((c) => c.shown)) creatures[0] = { ...creatures[0]!, shown: true }
   const uniques = [...new Set([...kept.uniques, ...other.uniques])]
-  return { ...kept, given, creatures, uniques }
+  // Un cadeau ouvert d'un côté ne se rouvre pas, même si la copie retenue l'a oublié.
+  const opened = [...new Set([...other.opened, ...kept.opened])].slice(-MAX_OPENED)
+  return { ...kept, given, creatures, uniques, opened }
 }
 
 export function createSync(game: Game, open: typeof io = io) {
@@ -191,7 +194,7 @@ export function createSync(game: Game, open: typeof io = io) {
       joining = join
       if (!url || !key) return
       set('connecting')
-      socket = open(url, { auth: { key, device, screen }, transports: ['websocket'] })
+      socket = open(url, { auth: { key, device, screen, level: STATE_LEVEL }, transports: ['websocket'] })
       socket.on('world', (world: World) => game.world?.(world))
       socket.on('space', onSpace)
       socket.on('relay', onRelay)
