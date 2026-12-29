@@ -4,13 +4,11 @@ import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName } from './core/items'
 import type { Place } from './core/outings'
 import { SPECIES } from './core/species'
-import type { SceneKind } from './core/scenes'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { title } from './core/title'
 import { t } from './i18n'
 import type { Creature as CreatureState, Need } from './core/types'
-import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
@@ -27,10 +25,10 @@ import { useGame } from './useGame'
 import { useScenes } from './useScenes'
 import { useTravel, type Resident } from './useTravel'
 
-type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'cheats'
+type Panel = 'status' | 'collection' | 'friends' | 'settings'
 
 const game = useGame()
-const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus, friendCode, friends } =
+const { state, settings, fullscreen, ready, loadFailed, syncStatus, friendCode, friends } =
   game
 const { world, floors, screen, sync } = game
 const travel = useTravel(game)
@@ -39,7 +37,7 @@ const { refused: alertsRefused } = useAlerts(game)
 /** Cachées ou sous un plein écran, elles ne partent pas d'elles-mêmes. */
 const STAY = { left: false, right: false }
 
-// `?panel=cheats` ouvre un panneau directement pendant le développement.
+// `?panel=settings` ouvre un panneau directement pendant le développement.
 const panel = ref<Panel | null>(new URLSearchParams(location.search).get('panel') as Panel | null)
 const selected = ref(0)
 /** La visiteuse dont on a ouvert le panneau, par sa clé. */
@@ -189,12 +187,6 @@ const scenes = useScenes({
   quiet: () => panel.value !== null || guest.value !== null,
 })
 const { cues, ball } = scenes
-/** Mode triche : le menu se ferme pour laisser voir la scène. */
-function onScene(kind: SceneKind) {
-  panel.value = null
-  // Le temps que la joie du clic retombe.
-  window.setTimeout(() => scenes.force(kind), 1000)
-}
 function play(key: string, name: AnimationName, ms: number) {
   actions[key] = { name, turn: (actions[key]?.turn ?? 0) + 1 }
   window.clearTimeout(timers.get(key))
@@ -214,7 +206,6 @@ watchEffect(() => {
   void bridge.setTrayLabels?.({
     toggle: trayToggle(),
     settings: t('Réglages', 'Settings', 'Einstellungen'),
-    cheats: t('Mode triche', 'Cheat mode', 'Schummelmodus'),
     pause: t('Pause / reprise de la détection', 'Pause / resume detection', 'Erkennung pausieren / fortsetzen'),
     quit: t('Quitter', 'Quit', 'Beenden'),
   })
@@ -230,7 +221,7 @@ async function onTray(tray: TrayAction) {
   else if (tray === 'pause') game.updateSettings({ paused: !settings.value.paused })
   else if (tray === 'toggle') setHidden(!hidden.value)
   else if (tray === 'show') setHidden(false)
-  else if (tray === 'settings' || cheats.value.enabled) {
+  else if (tray === 'settings') {
     setHidden(false)
     panel.value = tray
   }
@@ -264,8 +255,7 @@ function select(c: CreatureState) {
   if (panel.value === 'status' && current.value?.id === c.id) panel.value = null
   else {
     selected.value = c.id
-    // Le panneau de triche reste ouvert : il suit la créature choisie.
-    if (panel.value !== 'cheats') panel.value = 'status'
+    panel.value = 'status'
     if (stageFor(c.xp) !== 'egg') play(own(c.id), 'joy', 900)
   }
 }
@@ -491,13 +481,6 @@ onUnmounted(() => {
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />
       </template>
-      <CheatPanel
-        v-else-if="panel === 'cheats' && cheats.enabled"
-        :game="game"
-        :target="current?.id ?? 0"
-        @restarted="panel = null"
-        @scene="onScene"
-      />
       <button v-if="canHide" class="hide" @click="setHidden(true)">
         {{ t('Cacher les créatures', 'Hide the creatures', 'Kreaturen ausblenden') }}
       </button>

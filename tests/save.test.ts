@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { cheatsEnabled, forceMood, restart, setStage } from '../src/core/cheats'
-import { mood, newCreature, newGame, startGame } from '../src/core/game'
+import { newCreature, newGame, startGame } from '../src/core/game'
+import { STAGE_XP } from '../src/core/rules'
 import { DEFAULT_SETTINGS, parseSave } from '../src/core/save'
-import type { Mood } from '../src/core/types'
 
 const today = '2026-12-28'
-const started = () => startGame(newGame(today), () => 0)
+const adult = () => {
+  const s = startGame(newGame(today), () => 0)
+  return { ...s, creatures: s.creatures.map((c) => ({ ...c, xp: STAGE_XP.adult })) }
+}
 
 describe('sauvegarde sans le champ computer', () => {
   it('reconnaît une partie venue d’un PC à ses aptitudes', () => {
@@ -19,27 +21,9 @@ describe('sauvegarde sans le champ computer', () => {
   })
 })
 
-describe('mode triche', () => {
-  it('disparaît à la version 1.0', () => {
-    expect(cheatsEnabled('0.3.0')).toBe(true)
-    expect(cheatsEnabled('1.0.0')).toBe(false)
-  })
-  it('repart de zéro en gardant le pseudo et les amis', () => {
-    const played = { ...setStage(started(), 1, 'adult'), playerXp: 5000, name: 'Sam', friends: ['a'] }
-    expect(restart(played, today)).toEqual({ ...newGame(today), name: 'Sam', friends: ['a'] })
-  })
-  it.each<Mood>(['happy', 'curious', 'dance', 'grumpy', 'request', 'bored', 'sulk', 'angry', 'sleep', 'celebrate'])(
-    'force l’humeur %s',
-    (target) => {
-      const s = forceMood(setStage(started(), 1, 'baby'), 1, target)
-      expect(mood(s.creatures[0]!, s.away)).toBe(target)
-    },
-  )
-})
-
 describe('sauvegarde', () => {
   it('relit ce qui a été écrit', () => {
-    const save = { state: setStage(started(), 1, 'adult'), settings: DEFAULT_SETTINGS }
+    const save = { state: adult(), settings: DEFAULT_SETTINGS }
     expect(parseSave(JSON.stringify(save), today)).toEqual(save)
   })
   it("reprend l'éléphant de la V1", () => {
