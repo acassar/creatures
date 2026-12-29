@@ -201,6 +201,13 @@ describe('amis', () => {
     expect(meet(once, code, today)).toBe(once)
     expect(first(meet(once, code, '2026-12-29')).xp).toBe(STAGE_XP.baby + 40)
   })
+  it('une rencontre compte une fois pour le prochain œuf', () => {
+    const near = { ...setFriend(baby(), code, true), playerXp: EGG_EVERY_XP - 1 }
+    const once = meet(near, code, today)
+    expect(once.playerXp).toBe(EGG_EVERY_XP + 19)
+    expect(once.creatures).toHaveLength(2)
+    expect(meet(once, code, today).playerXp).toBe(once.playerXp)
+  })
   it('refuse un code mal formé', () => {
     expect(setFriend(baby(), 'bonjour', true).friends).toEqual([])
   })

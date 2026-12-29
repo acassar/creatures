@@ -290,8 +290,13 @@ export function setFriend(state: GameState, code: string, friend: boolean): Game
   return { ...state, friends: [...others, code] }
 }
 
-/** Ses créatures croisent celles d'un ami : un peu d'XP et la fête. */
-export function meet(state: GameState, code: string, today: string): GameState {
+/** Ses créatures croisent celles d'un ami : un peu d'XP, aussi pour l'œuf, et la fête. */
+export function meet(
+  state: GameState,
+  code: string,
+  today: string,
+  random?: () => number,
+): GameState {
   const day = dayFor(state, today)
   if (state.away || !state.friends.includes(code)) return state
   if (day.met.includes(code) || day.met.length >= DAILY_MEETINGS) return state
@@ -304,7 +309,9 @@ export function meet(state: GameState, code: string, today: string): GameState {
       ? { ...c, xp: c.xp + MEETING_XP, celebrateSeconds: CELEBRATE_SECONDS }
       : c,
   )
-  return { ...state, creatures, day }
+  // Comme un commit : une fois par rencontre, quel que soit le nombre de créatures.
+  const next = { ...state, creatures, day }
+  return shown.length ? earnEggs(next, MEETING_XP, random) : next
 }
 
 export type Gift = 'hello' | 'treat' | 'ball'

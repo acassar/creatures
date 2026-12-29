@@ -132,7 +132,8 @@ Safari : colle le lien de ta partie dans ses réglages.
 
 Onglet **Amis** (la synchro doit être active) : échangez vos codes d'ami. Quand vous
 vous êtes ajoutés tous les deux, envoyez-vous des créatures (rubrique **Voyage**) :
-une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus). Ton ami
+une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus), qui
+comptent aussi pour le prochain œuf. Ton ami
 voit ton pseudo, l'apparence de tes créatures affichées et si ton appli est
 ouverte, rien d'autre. Il faut être sur le même serveur. L'onglet montre qui est
 **en ligne** (appli ouverte, page visible) ou **absent** : on n'envoie pas de
@@ -152,8 +153,8 @@ et de bonne humeur. Tes compagnons le font aussi entre eux, plus rarement.
 
 **Rencontre côte à côte** (même onglet) : l'un montre un code à quatre chiffres,
 l'autre le tape. Chacun choisit un salut, une friandise ou une balle pour l'autre :
-vous devenez amis, c'est la fête et 20 XP (une fois par jour et par ami), même PC
-éteint. Aucune position n'est utilisée. Le serveur doit être à jour.
+vous devenez amis, c'est la fête et 20 XP (une fois par jour et par ami, comptés
+aussi pour l'œuf), même PC éteint. Aucune position n'est utilisée. Le serveur doit être à jour.
 
 ## Vie privée
 
