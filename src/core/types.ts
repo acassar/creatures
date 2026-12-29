@@ -17,7 +17,19 @@ export type Category = 'code' | 'game' | 'creative' | 'other'
 export type Aptitude = 'code' | 'game' | 'creative' | 'music'
 export type Need = 'hunger' | 'play'
 export type Demand = 'calm' | 'normal' | 'demanding'
+/** Humeurs du moment, quand rien ne manque : elles évitent qu'elle soit toujours joyeuse. */
+export type Temper =
+  | 'curious'
+  | 'playful'
+  | 'cuddly'
+  | 'dreamy'
+  | 'focused'
+  | 'excited'
+  | 'dance'
+  | 'tired'
+  | 'grumpy'
 export type Mood =
+  | Temper
   | 'happy'
   | 'request'
   | 'bored'
@@ -49,6 +61,10 @@ export interface Creature {
   /** Minutes actives vécues par aptitude : elles font l'apparence. */
   aptitudes: Record<Aptitude, number>
   celebrateSeconds: number
+  /** Humeur du moment ; `null` : joyeuse. */
+  temper: Temper | null
+  /** Secondes actives avant d'en changer. */
+  temperSeconds: number
   /** Affichée : elle vit et grandit. Sinon elle se repose, figée. */
   shown: boolean
   /** Emportée sur le téléphone : une seule à la fois, et affichée. */

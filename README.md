@@ -50,6 +50,10 @@ plus être mises à jour et il faut réinstaller à la main.
 - Les créatures passent par cinq âges et portent les accessoires de ce qu'elles
   ont vécu avec toi : lunettes (code), casque (jeu), béret (création), notes
   (musique).
+- Quand rien ne leur manque, leur humeur change toutes les quelques minutes :
+  curieuses, joueuses, câlines, rêveuses, concentrées quand tu codes, surexcitées
+  quand tu joues, elles dansent sur ta musique, fatiguent la nuit ou grognent quand
+  une jauge baisse.
 - « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
   le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
   de l'horloge, ou en relançant l'application.

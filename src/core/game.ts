@@ -26,6 +26,7 @@ import {
   eggTier,
   stageFor,
 } from './rules'
+import { TEMPER_MIN, nextTemper, outdated } from './temper'
 import type { Activity, Creature, Demand, GameState, Mood, Need, Species } from './types'
 
 export const NEEDS: Need[] = ['hunger', 'play']
@@ -59,6 +60,8 @@ export function newCreature(
     ignoredSeconds: 0,
     aptitudes: { code: 0, game: 0, creative: 0, music: 0 },
     celebrateSeconds: 0,
+    temper: null,
+    temperSeconds: 0,
     shown: true,
     pocket: false,
   }
@@ -124,6 +127,8 @@ export interface TickOptions {
   demand: Demand
   random?: () => number
   ignoreDailyCap?: boolean
+  /** Heure locale : la nuit, elle fatigue. */
+  hour?: number
 }
 
 export function tick(state: GameState, activity: Activity, opts: TickOptions): GameState {
@@ -161,6 +166,14 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
       }
     }
     next.ignoredSeconds = requests(next).length ? next.ignoredSeconds + seconds : 0
+    if (hatched) {
+      next.temperSeconds -= seconds
+      if (next.temperSeconds <= 0 || outdated(next, activity)) {
+        const longDay = day.activityXp >= DAILY_ACTIVITY_XP
+        const context = { activity, hour: opts.hour, longDay }
+        Object.assign(next, nextTemper(next, context, opts.random ?? Math.random))
+      }
+    }
     return next
   })
 
@@ -188,6 +201,8 @@ export function care(state: GameState, id: number, need: Need, today: string): G
     gauges: { ...x.gauges, [need]: 100 },
     // Un soin suffit à la réconcilier.
     ignoredSeconds: 0,
+    temper: null,
+    temperSeconds: TEMPER_MIN,
   }))
 }
 
@@ -292,7 +307,7 @@ export function encounter(state: GameState, code: string, gift: Gift, today: str
 export function mood(c: Creature, away: boolean): Mood {
   if (away) return 'sleep'
   if (c.celebrateSeconds > 0) return 'celebrate'
-  if (requests(c).length === 0) return 'happy'
+  if (requests(c).length === 0) return c.temper ?? 'happy'
   if (c.ignoredSeconds >= ANGRY_AFTER) return 'angry'
   if (c.ignoredSeconds >= SULK_AFTER) return 'sulk'
   if (c.ignoredSeconds >= BORED_AFTER) return 'bored'

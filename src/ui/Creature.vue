@@ -3,12 +3,13 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mood, requests } from '../core/game'
 import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
 import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
-import type { Creature } from '../core/types'
+import type { Creature, Mood } from '../core/types'
 import {
   ANIMATIONS,
   COLUMNS,
   EGG_ANIMATIONS,
   FRAME,
+  MOOD_ANIMATIONS,
   accessoryUrl,
   iconUrl,
   sheetUrl,
@@ -46,6 +47,9 @@ const emit = defineEmits<{
   /** Arrivée à un bord qu'elle veut passer. */
   edge: [side: Side]
 }>()
+
+/** Les humeurs où elle se promène ; dans les autres, elle reste sur place. */
+const WANDERING: Mood[] = ['happy', 'request', 'curious', 'playful', 'cuddly', 'excited', 'grumpy']
 
 const SCALE = 3
 const SIZE = FRAME * SCALE
@@ -119,22 +123,9 @@ const animation = computed(() => {
   if (held.value) return ANIMATIONS.held
   if ((travelling.value || props.leaveTo) && walking.value) return ANIMATIONS.walk
   if (props.action) return ANIMATIONS[props.action]
-  switch (currentMood.value) {
-    case 'sleep':
-      return ANIMATIONS.sleep
-    case 'celebrate':
-      return ANIMATIONS.joy
-    case 'sulk':
-      return ANIMATIONS.sulk
-    case 'angry':
-      return ANIMATIONS.angry
-    case 'bored':
-      return ANIMATIONS.bored
-    case 'request':
-      return walking.value ? ANIMATIONS.walk : ANIMATIONS.request
-    default:
-      return walking.value ? ANIMATIONS.walk : ANIMATIONS.idle
-  }
+  const current = currentMood.value
+  if (walking.value && WANDERING.includes(current)) return ANIMATIONS.walk
+  return ANIMATIONS[MOOD_ANIMATIONS[current]]
 })
 
 /** Ce qu'elle vit à l'instant : un soin en cours passe avant l'humeur. */
@@ -159,6 +150,15 @@ const EFFECTS: Partial<Record<string, [Icon, number]>> = {
   sulk: ['cloud', 1],
   eat: ['apple', 1],
   play: ['ball', 1],
+  curious: ['question', 1],
+  playful: ['ball', 1],
+  cuddly: ['heart', 2],
+  dreamy: ['bubbles', 2],
+  focused: ['code', 1],
+  excited: ['spark', 3],
+  dance: ['note', 3],
+  tired: ['sleep', 1],
+  grumpy: ['scribble', 1],
 }
 const effect = computed(() => EFFECTS[scene.value])
 // Les plus rares scintillent en permanence.
@@ -262,8 +262,7 @@ onMounted(() => {
         return step(target.value, RUN_SPEED * dt)
       }
     }
-    const calm = currentMood.value === 'happy' || currentMood.value === 'request'
-    if (!calm || props.paused || props.action || stage.value === 'egg') {
+    if (!WANDERING.includes(currentMood.value) || props.paused || props.action || stage.value === 'egg') {
       target.value = null
       outing = null
       return

@@ -1,6 +1,7 @@
 import { cleanName, newCreature, newGame, shownCount } from './game'
 import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
+import { TEMPERS } from './temper'
 import type { Creature, GameState, Settings } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -41,6 +42,8 @@ function parseCreature(raw: any, id: number): Creature {
       creative: num(raw?.aptitudes?.creative, 0),
       music: num(raw?.aptitudes?.music, 0),
     },
+    temper: TEMPERS.includes(raw?.temper) ? raw.temper : null,
+    temperSeconds: num(raw?.temperSeconds, 0),
     shown: raw?.shown !== false,
     pocket: raw?.pocket === true && raw?.shown !== false,
   }
