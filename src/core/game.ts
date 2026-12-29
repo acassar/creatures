@@ -267,10 +267,25 @@ export function rename(state: GameState, id: number, nickname: string): GameStat
   return update(state, id, (c) => ({ ...c, nickname: cleanName(nickname) }))
 }
 
+const FRIEND_CODE = /^[0-9a-f]{12}$/
+
+/** Un code collé ou recopié : sans espaces, en minuscules. */
+export const cleanCode = (input: string) => input.replace(/\s/g, '').toLowerCase()
+
+export type FriendRefusal = 'invalid' | 'own' | 'duplicate' | 'full'
+
+/** Pourquoi ce code, déjà nettoyé, ne peut pas être ajouté ; `null` s'il le peut. */
+export function friendRefusal(friends: string[], own: string, code: string): FriendRefusal | null {
+  if (!FRIEND_CODE.test(code)) return 'invalid'
+  if (code === own) return 'own'
+  if (friends.includes(code)) return 'duplicate'
+  return friends.length >= MAX_FRIENDS ? 'full' : null
+}
+
 export function setFriend(state: GameState, code: string, friend: boolean): GameState {
   const others = state.friends.filter((f) => f !== code)
   if (!friend) return { ...state, friends: others }
-  if (!/^[0-9a-f]{12}$/.test(code) || others.length >= MAX_FRIENDS) return state
+  if (!FRIEND_CODE.test(code) || others.length >= MAX_FRIENDS) return state
   return { ...state, friends: [...others, code] }
 }
 

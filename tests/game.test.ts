@@ -7,6 +7,8 @@ import {
   mood,
   newGame,
   requests,
+  cleanCode,
+  friendRefusal,
   setFriend,
   setShown,
   shownCount,
@@ -201,5 +203,33 @@ describe('amis', () => {
   })
   it('refuse un code mal formé', () => {
     expect(setFriend(baby(), 'bonjour', true).friends).toEqual([])
+  })
+})
+
+describe('ajout d’un ami', () => {
+  const own = '0123456789ab'
+  const code = 'abcdefabcdef'
+  const refusal = (input: string, friends: string[] = []) => friendRefusal(friends, own, cleanCode(input))
+
+  it('nettoie les espaces et les majuscules', () => {
+    for (const input of [` ${code}`, `${code} `, `  ${code}\n`, 'abcd efab cdef', code.toUpperCase()]) {
+      expect(cleanCode(input)).toBe(code)
+      expect(refusal(input)).toBeNull()
+    }
+  })
+
+  it('explique chaque refus', () => {
+    expect(refusal(code.slice(1))).toBe('invalid')
+    expect(refusal(`${code}a`)).toBe('invalid')
+    expect(refusal('abcdefabcdeg')).toBe('invalid')
+    expect(refusal(` ${own.toUpperCase()}`)).toBe('own')
+    expect(refusal(code.toUpperCase(), [code])).toBe('duplicate')
+  })
+
+  it('refuse le 21e ami', () => {
+    const friends = Array.from({ length: 20 }, (_, i) => i.toString(16).padStart(12, '0'))
+    expect(refusal(code, friends.slice(1))).toBeNull()
+    expect(refusal(code, friends)).toBe('full')
+    expect(refusal(friends[3]!, friends)).toBe('duplicate')
   })
 })

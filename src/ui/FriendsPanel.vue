@@ -3,9 +3,10 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import type { Gift } from '../core/game'
-import { localDate } from '../core/game'
+import { cleanCode, friendRefusal, localDate, type FriendRefusal } from '../core/game'
 import { canOpen, giftableEggs, treatedToday, type Offer, type Parcel } from '../core/gifts'
 import { itemName, type ItemId } from '../core/items'
+import { MAX_FRIENDS } from '../core/rules'
 import type { GameState } from '../core/types'
 import { t, words } from '../i18n'
 import type { GiftReply, Met, MeetReply } from '../sync'
@@ -33,10 +34,32 @@ watch(
   (next) => (name.value = next),
 )
 const added = ref('')
-const valid = computed(() => /^[0-9a-f]{12}$/.test(added.value.trim()))
+const refused = ref<FriendRefusal | null>(null)
+watch(added, () => (refused.value = null))
+const REFUSALS = words({
+  invalid: [
+    'Code invalide : 12 caractères, chiffres et lettres de a à f.',
+    'Invalid code: 12 characters, digits and letters from a to f.',
+    'Ungültiger Code: 12 Zeichen, Ziffern und Buchstaben von a bis f.',
+  ],
+  own: ['C’est ton propre code.', 'That is your own code.', 'Das ist dein eigener Code.'],
+  duplicate: [
+    'Cet ami est déjà dans ta liste.',
+    'This friend is already on your list.',
+    'Diese Person ist schon in deiner Liste.',
+  ],
+  full: [
+    `Limite atteinte : ${MAX_FRIENDS} amis.`,
+    `Limit reached: ${MAX_FRIENDS} friends.`,
+    `Limit erreicht: ${MAX_FRIENDS} Freunde.`,
+  ],
+})
 function add() {
-  if (!valid.value || added.value.trim() === props.code) return
-  emit('act', { kind: 'friend', code: added.value.trim(), friend: true })
+  const code = cleanCode(added.value)
+  if (!code) return
+  refused.value = friendRefusal(props.state.friends, props.code, code)
+  if (refused.value) return
+  emit('act', { kind: 'friend', code, friend: true })
   added.value = ''
 }
 /** Retirer un ami demande un second clic. */
@@ -138,8 +161,9 @@ const waitingFor = (p: Parcel) =>
     </label>
     <MeetPanel :meeting="meeting" :open="open" :join="join" @met="emit('met', $event)" />
     <CopyField :label="t(&quot;Mon code d'ami, à leur donner&quot;, 'My friend code, to give them', 'Mein Freundescode zum Weitergeben')" :value="code" />
-    <label>{{ t("Code d'un ami", 'A friend’s code', 'Code eines Freundes') }} <input v-model="added" maxlength="12" @keyup.enter="add" /></label>
-    <button :disabled="!valid" @click="add">{{ t('Ajouter', 'Add', 'Hinzufügen') }}</button>
+    <label>{{ t("Code d'un ami", 'A friend’s code', 'Code eines Freundes') }} <input v-model="added" autocapitalize="none" autocomplete="off" spellcheck="false" @keyup.enter="add" /></label>
+    <button :disabled="!cleanCode(added)" @click="add">{{ t('Ajouter', 'Add', 'Hinzufügen') }}</button>
+    <p v-if="refused" class="note" role="alert">{{ REFUSALS[refused] }}</p>
     <div v-for="f in state.friends" :key="f" class="row">
       <span class="friend">
         {{
