@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue'
+import { t } from '../i18n'
 
 /** Un texte à recopier ailleurs (lien, code d'ami), sans avoir à le sélectionner. */
 const props = defineProps<{ label: string; value: string }>()
@@ -32,7 +33,7 @@ onUnmounted(() => window.clearTimeout(timer))
         readonly
         @focus="($event.target as HTMLInputElement).select()"
       />
-      <button type="button" @click="copy">{{ copied ? 'Copié !' : 'Copier' }}</button>
+      <button type="button" @click="copy">{{ copied ? t('Copié !', 'Copied!', 'Kopiert!') : t('Copier', 'Copy', 'Kopieren') }}</button>
     </span>
   </label>
 </template>

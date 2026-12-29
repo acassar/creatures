@@ -18,6 +18,7 @@ import {
   type Side,
 } from './core/world'
 import type { Game } from './useGame'
+import { t } from './i18n'
 
 export interface Resident {
   key: string
@@ -85,7 +86,7 @@ export function useTravel(game: Game) {
           const creature = visitorCreature(-1 - i, v)
           if (!creature) return
           const from = v.id === undefined ? undefined : { code: f.code, id: v.id }
-          here.set(`${f.code}-${v.id}`, { creature, owner: f.name || 'Ami', from })
+          here.set(`${f.code}-${v.id}`, { creature, owner: f.name || t('Ami', 'Friend', 'Freund'), from })
         })
     }
     return here
@@ -217,24 +218,31 @@ export function useTravel(game: Game) {
   const targets = computed(() => {
     const list: { to: string; label: string }[] = []
     if (floors.value.length > 1) {
-      floors.value.forEach((_, i) => list.push({ to: `monitor:${i}`, label: `PC, écran ${i + 1}` }))
+      floors.value.forEach((_, i) => list.push({ to: `monitor:${i}`, label: t(`PC, écran ${i + 1}`, `PC, screen ${i + 1}`, `PC, Bildschirm ${i + 1}`) }))
     }
     const w = world.value
     if (!w) return list
     for (const s of w.screens) {
       if (s.id === screen && floors.value.length > 1) continue
-      const label = screenName(w.screens, s.id) + (s.id === screen ? ' (ici)' : '')
+      const label = screenName(w.screens, s.id) + (s.id === screen ? t(' (ici)', ' (here)', ' (hier)') : '')
       list.push({ to: s.id, label })
     }
     for (const f of friends.value) {
-      list.push({ to: friendTarget(f.code), label: `Chez ${f.name || 'mon ami'}` })
+      list.push({ to: friendTarget(f.code), label: t(
+          `Chez ${f.name || 'mon ami'}`,
+          `To ${f.name || 'my friend'}`,
+          `Zu ${f.name || 'meinem Freund'}`,
+        ) })
     }
     return list
   })
 
   const placeName = (place: string) => {
     const code = friendOf(place)
-    if (code) return `Chez ${friends.value.find((f) => f.code === code)?.name || 'un ami'}`
+    if (code) {
+      const name = friends.value.find((f) => f.code === code)?.name
+      return t(`Chez ${name || 'un ami'}`, `At ${name || 'a friend'}’s`, `Bei ${name || 'einem Freund'}`)
+    }
     return screenName(world.value?.screens ?? [], place)
   }
 
@@ -247,14 +255,15 @@ export function useTravel(game: Game) {
     let order: string | null = null
     let left: number | null = null
     if (monitor) {
-      order = `PC, écran ${monitor.monitor + 1}`
+      const n = monitor.monitor + 1
+      order = t(`PC, écran ${n}`, `PC, screen ${n}`, `PC, Bildschirm ${n}`)
       left = monitor.until === null ? null : monitor.until - now.value
     } else if (pin) {
       order = placeName(pin.to)
       left = pin.left === null ? null : pin.left - (now.value - received.value)
     }
     return {
-      place: place === null || place === screen ? 'Ici' : placeName(place),
+      place: place === null || place === screen ? t('Ici', 'Here', 'Hier') : placeName(place),
       away: place !== null && place !== screen,
       order,
       minutes: left === null ? null : Math.max(1, Math.ceil(left / 60_000)),

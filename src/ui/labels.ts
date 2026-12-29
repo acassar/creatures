@@ -1,51 +1,52 @@
+import { words } from '../i18n'
 import type { SceneKind } from '../core/scenes'
 import type { Aptitude, Mood, Stage, Variant } from '../core/types'
 
-export const MOODS: Record<Mood, string> = {
-  happy: 'Joyeux',
-  curious: 'Curieux',
-  playful: 'Joueur',
-  cuddly: 'Câlin',
-  dreamy: 'Rêveur',
-  focused: 'Concentré',
-  excited: 'Surexcité',
-  dance: 'Danse',
-  tired: 'Fatigué',
-  grumpy: 'Grognon',
-  request: 'Réclame',
-  bored: "S'ennuie",
-  sulk: 'Boude',
-  angry: 'Fâché',
-  sleep: 'Dort',
-  celebrate: 'Fait la fête',
-}
-export const STAGES: Record<Stage, string> = {
-  egg: 'Œuf',
-  baby: 'Bébé',
-  child: 'Enfant',
-  teen: 'Ado',
-  adult: 'Adulte',
-  senior: 'Senior',
-}
-export const VARIANTS: Record<Variant, string> = {
-  common: 'commune',
-  rare: 'rare',
-  epic: 'épique',
-  legendary: 'légendaire',
-}
-export const APTITUDES: Record<Aptitude, string> = {
-  code: 'Codeur',
-  game: 'Gamer',
-  creative: 'Créatif',
-  music: 'Mélomane',
-}
+export const MOODS = words<Mood>({
+  happy: ['Joyeux', 'Happy', 'Fröhlich'],
+  curious: ['Curieux', 'Curious', 'Neugierig'],
+  playful: ['Joueur', 'Playful', 'Verspielt'],
+  cuddly: ['Câlin', 'Cuddly', 'Verschmust'],
+  dreamy: ['Rêveur', 'Dreamy', 'Verträumt'],
+  focused: ['Concentré', 'Focused', 'Konzentriert'],
+  excited: ['Surexcité', 'Excited', 'Aufgedreht'],
+  dance: ['Danse', 'Dancing', 'Tanzt'],
+  tired: ['Fatigué', 'Tired', 'Müde'],
+  grumpy: ['Grognon', 'Grumpy', 'Mürrisch'],
+  request: ['Réclame', 'Asking for you', 'Will etwas'],
+  bored: ["S'ennuie", 'Bored', 'Gelangweilt'],
+  sulk: ['Boude', 'Sulking', 'Schmollt'],
+  angry: ['Fâché', 'Angry', 'Wütend'],
+  sleep: ['Dort', 'Asleep', 'Schläft'],
+  celebrate: ['Fait la fête', 'Celebrating', 'Feiert'],
+})
+export const STAGES = words<Stage>({
+  egg: ['Œuf', 'Egg', 'Ei'],
+  baby: ['Bébé', 'Baby', 'Baby'],
+  child: ['Enfant', 'Child', 'Kind'],
+  teen: ['Ado', 'Teen', 'Teenager'],
+  adult: ['Adulte', 'Adult', 'Erwachsen'],
+  senior: ['Senior', 'Senior', 'Senior'],
+})
+export const VARIANTS = words<Variant>({
+  common: ['commune', 'common', 'gewöhnlich'],
+  rare: ['rare', 'rare', 'selten'],
+  epic: ['épique', 'epic', 'episch'],
+  legendary: ['légendaire', 'legendary', 'legendär'],
+})
+export const APTITUDES = words<Aptitude>({
+  code: ['Codeur', 'Coder', 'Programmierer'],
+  game: ['Gamer', 'Gamer', 'Gamer'],
+  creative: ['Créatif', 'Creative', 'Kreativ'],
+  music: ['Mélomane', 'Music lover', 'Musikfan'],
+})
 
-export const SCENE_NAMES: Record<SceneKind, string> = {
-  salut: 'Se saluer',
-  balle: 'Balle',
-  gouter: 'Goûter',
-  danse: 'Danse',
-  saute: 'Saute-mouton',
-  poursuite: 'Poursuite',
-  sieste: 'Sieste',
-}
+export const SCENE_NAMES = words<SceneKind>({
+  salut: ['Se saluer', 'Say hello', 'Begrüßen'],
+  balle: ['Balle', 'Ball', 'Ball'],
+  gouter: ['Goûter', 'Snack', 'Imbiss'],
+  danse: ['Danse', 'Dance', 'Tanz'],
+  saute: ['Saute-mouton', 'Leapfrog', 'Bockspringen'],
+  poursuite: ['Poursuite', 'Chase', 'Fangen'],
+  sieste: ['Sieste', 'Nap', 'Nickerchen'],
+})

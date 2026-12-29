@@ -1,6 +1,7 @@
 /** Sur téléphone : transmet au système le réglage des notifications. */
 import { onUnmounted, ref, watch } from 'vue'
 import { bridge } from './bridge'
+import { lang } from './i18n'
 import type { Alerts } from './core/types'
 import type { Game } from './useGame'
 
@@ -32,7 +33,7 @@ export function useAlerts(game: Game) {
     watch(
       () => {
         const { alerts, sync } = game.settings.value
-        return game.ready.value ? JSON.stringify({ max: PER_DAY[alerts], ...sync }) : ''
+        return game.ready.value ? JSON.stringify({ max: PER_DAY[alerts], ...sync, lang: lang() }) : ''
       },
       (json) => {
         if (!json) return

@@ -63,6 +63,12 @@ plus être mises à jour et il faut réinstaller à la main.
 - L'icône près de l'horloge donne les réglages, la pause et le **mode triche**
   (présent jusqu'à la version 1.0).
 
+## Langues
+
+La page et l'application existent en français, anglais et allemand : la langue est
+celle de l'appareil (anglais pour les autres) et se change dans **Réglages**. L'icône
+près de l'horloge et l'extension VS Code restent en français pour l'instant.
+
 ## Voyager
 
 Les écrans forment une rangée : chaque créature est sur un seul à la fois, sort par

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ALL_VARIANTS, carnet } from '../core/carnet'
+import { t } from '../i18n'
 import { SPECIES } from '../core/species'
 import type { Creature } from '../core/types'
 import { STAGES, VARIANTS } from './labels'
@@ -16,10 +17,10 @@ const colors = computed(
 </script>
 
 <template>
-  <h2>Carnet</h2>
+  <h2>{{ t('Carnet', 'Album', 'Album') }}</h2>
   <p class="note">
-    Espèces : {{ species }} / {{ pages.length }} · Variantes :
-    {{ colors }} / {{ pages.length * ALL_VARIANTS.length }}
+    {{ t('Espèces :', 'Species:', 'Arten:') }} {{ species }} / {{ pages.length }} ·
+    {{ t('Variantes :', 'Variants:', 'Varianten:') }} {{ colors }} / {{ pages.length * ALL_VARIANTS.length }}
   </p>
   <ul class="carnet">
     <li v-for="p in pages" :key="p.species" :class="`rarity-${p.rarity}`">
@@ -35,10 +36,10 @@ const colors = computed(
           role="img"
           :aria-label="
             v.stage
-              ? `${SPECIES[p.species].name}, variante ${VARIANTS[v.variant]}, ${STAGES[v.stage]}`
-              : `Variante ${VARIANTS[v.variant]} manquante`
+              ? `${SPECIES[p.species].name}, ${t('variante', 'variant', 'Variante')} ${VARIANTS[v.variant]}, ${STAGES[v.stage]}`
+              : t(`Variante ${VARIANTS[v.variant]} manquante`, `Variant ${VARIANTS[v.variant]} missing`, `Variante ${VARIANTS[v.variant]} fehlt`)
           "
-          :title="v.stage ? `${VARIANTS[v.variant]} · ${STAGES[v.stage]}` : `${VARIANTS[v.variant]} · à trouver`"
+          :title="v.stage ? `${VARIANTS[v.variant]} · ${STAGES[v.stage]}` : `${VARIANTS[v.variant]} · ${t('à trouver', 'still to find', 'noch zu finden')}`"
         >
           <Portrait :species="p.species" :stage="v.stage ?? 'adult'" :variant="v.variant" />
           <small>{{ VARIANTS[v.variant] }}</small>

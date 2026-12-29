@@ -32,6 +32,11 @@ describe('notifications de la page', () => {
     expect(decide(fed, hungry, noon, false)).toEqual({ watcher: fed })
     expect(decide(fed, hungry, new Date('2026-12-30T11:00:00Z'), false).message).toBeDefined()
   })
+  it('écrit dans la langue de la page', () => {
+    const de: Watcher = { ...parseWatcher({ ...raw, lang: 'de' })!, seen: calm }
+    expect(decide(de, hungry, noon, false).message).toBe('Deine Kreatur hat Hunger.')
+    expect(parseWatcher({ ...raw, lang: 'xx' })!.lang).toBe('fr')
+  })
   it('attend le matin', () => {
     const night = decide(watcher, hungry, new Date('2026-12-29T22:00:00Z'), false)
     expect(night).toEqual({ watcher })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { Gift } from '../core/game'
+import { t, words } from '../i18n'
 import type { Met, MeetReply } from '../sync'
 
 const props = defineProps<{
@@ -10,13 +11,33 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ met: [met: Met] }>()
 
-const GIFTS: Record<Gift, string> = { hello: 'un salut', treat: 'une friandise', ball: 'une balle' }
-const ERRORS = {
-  unknown: 'Ce code ne marche pas : demandes-en un nouveau.',
-  'slow-down': 'Trop d’essais : attends quelques minutes.',
-  gone: 'La personne n’est plus là : refaites un code.',
-  offline: 'Le serveur ne répond pas (est-il à jour ?).',
-}
+const GIFTS = words<Gift>({
+  hello: ['un salut', 'a hello', 'ein Hallo'],
+  treat: ['une friandise', 'a treat', 'ein Leckerli'],
+  ball: ['une balle', 'a ball', 'einen Ball'],
+})
+const ERRORS = words({
+  unknown: [
+    'Ce code ne marche pas : demandes-en un nouveau.',
+    'This code does not work: ask for a new one.',
+    'Dieser Code geht nicht: Frag nach einem neuen.',
+  ],
+  'slow-down': [
+    'Trop d’essais : attends quelques minutes.',
+    'Too many tries: wait a few minutes.',
+    'Zu viele Versuche: Warte ein paar Minuten.',
+  ],
+  gone: [
+    'La personne n’est plus là : refaites un code.',
+    'The other person has left: make a new code.',
+    'Die Person ist nicht mehr da: Erstellt einen neuen Code.',
+  ],
+  offline: [
+    'Le serveur ne répond pas (est-il à jour ?).',
+    'The server is not responding (is it up to date?).',
+    'Der Server antwortet nicht (ist er aktuell?).',
+  ],
+})
 
 const gift = ref<Gift>('hello')
 const mine = ref('')
@@ -46,19 +67,25 @@ watch(
 </script>
 
 <template>
-  <h3>Rencontre côte à côte</h3>
+  <h3>{{ t('Rencontre côte à côte', 'Meet side by side', 'Treffen vor Ort') }}</h3>
   <label>
-    Ce que j'offre
+    {{ t("Ce que j'offre", 'My gift', 'Mein Geschenk') }}
     <select v-model="gift">
       <option v-for="(name, key) in GIFTS" :key="key" :value="key">{{ name }}</option>
     </select>
   </label>
-  <button @click="show">Montrer un code</button>
+  <button @click="show">{{ t('Montrer un code', 'Show a code', 'Code zeigen') }}</button>
   <p v-if="mine" class="meet-code">{{ mine }}</p>
-  <label>Ou taper le sien <input v-model="theirs" inputmode="numeric" maxlength="4" @keyup.enter="enter" /></label>
-  <button :disabled="!valid" @click="enter">Rencontrer</button>
+  <label>{{ t('Ou taper le sien', 'Or type theirs', 'Oder den anderen eintippen') }} <input v-model="theirs" inputmode="numeric" maxlength="4" @keyup.enter="enter" /></label>
+  <button :disabled="!valid" @click="enter">{{ t('Rencontrer', 'Meet', 'Treffen') }}</button>
   <p v-if="error" class="note">{{ error }}</p>
   <p v-else-if="meeting" class="note" role="status">
-    Rencontre avec {{ meeting.name || 'un ami' }} : tu reçois {{ GIFTS[meeting.gift] }}.
+    {{
+      t(
+        `Rencontre avec ${meeting.name || 'un ami'} : tu reçois ${GIFTS[meeting.gift]}.`,
+        `You met ${meeting.name || 'a friend'}: you get ${GIFTS[meeting.gift]}.`,
+        `Du hast ${meeting.name || 'einen Freund'} getroffen und bekommst ${GIFTS[meeting.gift]}.`,
+      )
+    }}
   </p>
 </template>

@@ -5,6 +5,7 @@ import type { SceneKind } from './core/scenes'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { title } from './core/title'
+import { t } from './i18n'
 import type { Creature as CreatureState, Need } from './core/types'
 import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
@@ -284,11 +285,22 @@ onUnmounted(() => {
 
 <template>
   <div v-if="loadFailed" class="panel hit error" :style="atRight">
-    Impossible de lire la sauvegarde. Rien n'a été modifié : quitte depuis l'icône près de
-    l'horloge, puis relance.
+    {{
+      t(
+        "Impossible de lire la sauvegarde. Rien n'a été modifié : quitte depuis l'icône près de l'horloge, puis relance.",
+        'The save file could not be read. Nothing was changed: quit from the icon next to the clock, then start again.',
+        'Der Spielstand konnte nicht gelesen werden. Nichts wurde geändert: Beende über das Symbol neben der Uhr und starte neu.',
+      )
+    }}
   </div>
   <div v-if="farewell && !fullscreen" class="toast" :style="atRight" role="status">
-    À tout à l'heure ! Pour les faire revenir : icône près de l'horloge, « Afficher / cacher ».
+    {{
+      t(
+        "À tout à l'heure ! Pour les faire revenir : icône près de l'horloge, « Afficher / cacher ».",
+        'See you soon! To bring them back: the icon next to the clock, “Afficher / cacher”.',
+        'Bis gleich! Zurückholen: Symbol neben der Uhr, „Afficher / cacher“.',
+      )
+    }}
   </div>
   <!-- v-show : les créatures gardent leur place pendant le plein écran, ou cachées. -->
   <main v-if="ready" v-show="!fullscreen && !hidden">
@@ -327,7 +339,7 @@ onUnmounted(() => {
       <span><img :src="iconUrl('ball')" alt="" /></span>
     </div>
     <button v-if="allAway && !panel" class="hit elsewhere" @click="panel = 'status'">
-      Elles sont ailleurs
+      {{ t('Elles sont ailleurs', 'They are elsewhere', 'Sie sind woanders') }}
     </button>
     <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
       <StarterPanel
@@ -346,19 +358,19 @@ onUnmounted(() => {
       <header class="bar">
         <nav class="tabs">
           <button :aria-pressed="panel === 'status'" @click="panel = 'status'">
-            Compagnon
+            {{ t('Compagnon', 'Companion', 'Gefährte') }}
           </button>
           <button :aria-pressed="panel === 'collection'" @click="panel = 'collection'">
-            Collection
+            {{ t('Collection', 'Collection', 'Sammlung') }}
           </button>
           <button :aria-pressed="panel === 'friends'" @click="panel = 'friends'">
-            Amis
+            {{ t('Amis', 'Friends', 'Freunde') }}
           </button>
           <button :aria-pressed="panel === 'settings'" @click="panel = 'settings'">
-            Réglages
+            {{ t('Réglages', 'Settings', 'Einstellungen') }}
           </button>
         </nav>
-        <button class="close" aria-label="Fermer le menu" title="Fermer" @click="panel = null">
+        <button class="close" :aria-label="t('Fermer le menu', 'Close menu', 'Menü schließen')" :title="t('Fermer', 'Close', 'Schließen')" @click="panel = null">
           ×
         </button>
       </header>
@@ -374,13 +386,13 @@ onUnmounted(() => {
           @pet="play(own(current.id), 'joy', 2000)"
         />
         <label v-if="shown.length > 1">
-          Compagnon choisi
+          {{ t('Compagnon choisi', 'Selected companion', 'Gewählter Gefährte') }}
           <select
             :value="current.id"
             @change="selected = Number(($event.target as HTMLSelectElement).value)"
           >
             <option v-for="c in shown" :key="c.id" :value="c.id">
-              {{ c.nickname || `${stageFor(c.xp) === 'egg' ? 'Œuf' : title(c)} n° ${c.id}` }} ·
+              {{ c.nickname || `${stageFor(c.xp) === 'egg' ? t('Œuf', 'Egg', 'Ei') : title(c)} ${t('n°', 'no.', 'Nr.')} ${c.id}` }} ·
               {{ travel.status(c.id).place }}
             </option>
           </select>
@@ -416,7 +428,9 @@ onUnmounted(() => {
         @restarted="panel = null"
         @scene="onScene"
       />
-      <button v-if="canHide" class="hide" @click="setHidden(true)">Cacher les créatures</button>
+      <button v-if="canHide" class="hide" @click="setHidden(true)">
+        {{ t('Cacher les créatures', 'Hide the creatures', 'Kreaturen ausblenden') }}
+      </button>
     </section>
     <section
       v-else-if="visited && !fullscreen"
@@ -424,8 +438,8 @@ onUnmounted(() => {
       :style="{ left: `${panelLeft}px`, ...above(monitor?.lift) }"
     >
       <header class="bar">
-        <strong class="title">Créature en visite</strong>
-        <button class="close" aria-label="Fermer le menu" title="Fermer" @click="guest = null">
+        <strong class="title">{{ t('Créature en visite', 'Visiting creature', 'Kreatur zu Besuch') }}</strong>
+        <button class="close" :aria-label="t('Fermer le menu', 'Close menu', 'Menü schließen')" :title="t('Fermer', 'Close', 'Schließen')" @click="guest = null">
           ×
         </button>
       </header>

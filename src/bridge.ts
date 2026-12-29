@@ -37,7 +37,7 @@ export interface Bridge {
   /** VS Code : la vue est visible ou repliée. */
   onVisible?(handler: (visible: boolean) => void): Promise<unknown>
   /** Page : les notifications, fermée. Faux si refusées. */
-  alerts?(options: { max: number; url: string; key: string }): Promise<boolean>
+  alerts?(options: { max: number; url: string; key: string; lang: string }): Promise<boolean>
   /** Page : demander l'autorisation pendant le geste qui active les notifications. */
   askAlerts?(): void
   version(): Promise<string>
