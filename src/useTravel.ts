@@ -304,6 +304,7 @@ export function useTravel(game: Game) {
 
   return {
     residents,
+    isHome,
     neighbors,
     targets,
     leaveTo,

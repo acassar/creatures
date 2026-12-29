@@ -3,8 +3,10 @@
  * qu'il les ouvre : les deux n'ont pas besoin d'être là en même temps.
  */
 
+import { parseVisitor, type Visitor } from './friends.js'
+
 export type GiftContent =
-  | { kind: 'treat' }
+  | { kind: 'treat'; courier?: Visitor }
   | { kind: 'egg'; species: string; variant: string; shell?: number }
   | { kind: 'item'; item: string }
 
@@ -24,7 +26,10 @@ const word = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 
 /** Ne garde que les champs attendus ; `null` si la forme est mauvaise. */
 export function parseGift(raw: any): GiftContent | null {
-  if (raw?.kind === 'treat') return { kind: 'treat' }
+  if (raw?.kind === 'treat') {
+    const courier = parseVisitor(raw.courier)
+    return { kind: 'treat', ...(courier && { courier }) }
+  }
   if (raw?.kind === 'egg' && word(raw.species) && word(raw.variant)) {
     const shell = [1, 2, 3].includes(raw.shell) && { shell: raw.shell as number }
     return { kind: 'egg', species: raw.species, variant: raw.variant, ...shell }

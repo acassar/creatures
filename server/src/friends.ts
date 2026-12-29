@@ -39,6 +39,20 @@ export const friendCode = (spaceId: string): string =>
 
 const word = (v: unknown): v is string => typeof v === 'string' && v.length <= 20
 
+/** Une créature telle qu'un ami la voit, bornée ; `null` si la forme est mauvaise. */
+export function parseVisitor(c: any): Visitor | null {
+  if (!word(c?.species) || !word(c.stage) || !word(c.variant) || !Array.isArray(c.aptitudes)) return null
+  return {
+    ...(creatureId(c.id) && { id: c.id }),
+    species: c.species,
+    stage: c.stage,
+    variant: c.variant,
+    aptitudes: c.aptitudes.filter(word).slice(0, 4),
+    ...(word(c.wearing) && { wearing: c.wearing }),
+    ...([1, 2, 3].includes(c.shell) && { shell: c.shell as number }),
+  }
+}
+
 /** Ne garde que les champs attendus, bornés ; `null` si la forme est mauvaise. */
 export function parseProfile(raw: any): Profile | null {
   if (!word(raw?.name) || !Array.isArray(raw.friends) || !Array.isArray(raw.creatures)) return null
@@ -46,16 +60,8 @@ export function parseProfile(raw: any): Profile | null {
     name: raw.name,
     friends: raw.friends.filter((f: unknown) => typeof f === 'string' && /^[0-9a-f]{12}$/.test(f)).slice(0, 20),
     creatures: raw.creatures
-      .filter((c: any) => word(c?.species) && word(c.stage) && word(c.variant) && Array.isArray(c.aptitudes))
-      .slice(0, 3)
-      .map((c: any) => ({
-        ...(creatureId(c.id) && { id: c.id }),
-        species: c.species,
-        stage: c.stage,
-        variant: c.variant,
-        aptitudes: c.aptitudes.filter(word).slice(0, 4),
-        ...(word(c.wearing) && { wearing: c.wearing }),
-        ...([1, 2, 3].includes(c.shell) && { shell: c.shell as number }),
-      })),
+      .map(parseVisitor)
+      .filter((c: Visitor | null) => c !== null)
+      .slice(0, 3),
   }
 }

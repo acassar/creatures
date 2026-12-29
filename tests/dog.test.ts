@@ -25,7 +25,7 @@ describe('le chien, unique', () => {
 
   it('ne revient pas après avoir été offert', () => {
     const two = addEgg(addEgg(newGame(today), lucky), lucky)
-    const given = give(two, 'abcdefabcdef', { kind: 'egg', id: 1 }, today)
+    const given = give(two, { kind: 'egg', id: 1 })
     const loaded = parseSave(JSON.stringify({ state: given }), today)!.state
     expect(addEgg(loaded, lucky).creatures.at(-1)!.species).not.toBe('dog')
   })

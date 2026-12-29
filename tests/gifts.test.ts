@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { applyAction, parseAction } from '../src/core/actions'
+import { applyAction, packState, parseAction } from '../src/core/actions'
+import { visitorOf } from '../src/core/friends'
+import { parseSave } from '../src/core/save'
 import { addEgg, newGame, startGame } from '../src/core/game'
-import { canOpen, giftableEggs, type Parcel } from '../src/core/gifts'
-import { MAX_CREATURES, STAGE_XP } from '../src/core/rules'
+import { canOpen, giftableEggs, parseGift, type Parcel } from '../src/core/gifts'
+import { DAILY_TREATS, MAX_CREATURES, STAGE_XP, TREAT_XP } from '../src/core/rules'
 import type { GameState } from '../src/core/types'
 
 const today = '2026-12-29'
@@ -16,10 +18,9 @@ const hatched = (): GameState => {
 const parcel = (gift: Parcel['gift'], id = 'p1'): Parcel => ({ id, from: code, name: 'Diane', gift })
 
 describe('cadeaux', () => {
-  it('une friandise par ami et par jour', () => {
-    const once = applyAction(hatched(), { kind: 'give', code, offer: { kind: 'treat' } }, today)
-    expect(once.day.treated).toEqual([code])
-    expect(applyAction(once, { kind: 'give', code, offer: { kind: 'treat' } }, today)).toBe(once)
+  it('les friandises sont sans fin : les offrir ne change rien à ma partie', () => {
+    const state = hatched()
+    expect(applyAction(state, { kind: 'give', code, offer: { kind: 'treat' } }, today)).toBe(state)
   })
 
   it('un œuf offert quitte la maison, jamais la dernière créature', () => {
@@ -33,11 +34,37 @@ describe('cadeaux', () => {
     expect(addEgg(after, () => 0).creatures[1]!.id).toBe(3)
   })
 
-  it('la friandise nourrit, une seule fois par cadeau', () => {
+  it('une friandise reçue va au carton, puis nourrit qui la mange', () => {
     const open = { kind: 'open', parcel: parcel({ kind: 'treat' }) } as const
-    const fed = applyAction(hatched(), open, today)
+    const boxed = applyAction(hatched(), open, today)
+    expect(boxed.treats).toEqual([{ id: 'p1', from: 'Diane' }])
+    expect(boxed.creatures[0]!.gauges.hunger).toBe(10)
+    expect(applyAction(boxed, open, today)).toBe(boxed)
+    const eat = { kind: 'snack', id: 1, treat: 'p1' } as const
+    const fed = applyAction(boxed, eat, today)
+    expect(fed.treats).toEqual([])
     expect(fed.creatures[0]!.gauges.hunger).toBe(100)
-    expect(applyAction(fed, open, today)).toBe(fed)
+    expect(fed.creatures[0]!.xp).toBe(boxed.creatures[0]!.xp + TREAT_XP)
+    expect(fed.playerXp).toBe(boxed.playerXp + TREAT_XP)
+    expect(applyAction(fed, eat, today)).toBe(fed)
+    expect(parseSave(packState(boxed), today)!.state.treats).toEqual(boxed.treats)
+  })
+
+  it('l’XP des friandises a une limite par jour', () => {
+    let state = hatched()
+    const start = state.creatures[0]!.xp
+    for (let i = 0; i <= DAILY_TREATS; i++) {
+      state = applyAction(state, { kind: 'open', parcel: parcel({ kind: 'treat' }, `t${i}`) }, today)
+      state = applyAction(state, { kind: 'snack', id: 1, treat: `t${i}` }, today)
+    }
+    expect(state.treats).toEqual([])
+    expect(state.creatures[0]!.xp).toBe(start + DAILY_TREATS * TREAT_XP)
+  })
+
+  it('le porteur de la friandise arrive jusque chez l’ami, et rien d’autre', () => {
+    const courier = visitorOf(hatched().creatures[0]!)
+    expect(parseGift({ kind: 'treat', courier })).toEqual({ kind: 'treat', courier })
+    expect(parseGift({ kind: 'treat', courier: { species: 'licorne' } })).toEqual({ kind: 'treat' })
   })
 
   it('un œuf reçu garde son espèce et attend une place', () => {

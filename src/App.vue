@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
-import { itemName } from './core/items'
+import { itemName, type AccessoryId, type ItemId } from './core/items'
+import { friendTarget } from './core/world'
+import { visitorCreature, visitorOf } from './core/friends'
 import type { Place } from './core/outings'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { givenName, title } from './core/title'
 import { t } from './i18n'
 import type { Creature as CreatureState, Need } from './core/types'
+import Box from './ui/Box.vue'
+import BoxPanel from './ui/BoxPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
@@ -18,13 +22,14 @@ import StarterPanel from './ui/StarterPanel.vue'
 import ScreensPanel from './ui/ScreensPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
-import { iconUrl, type AnimationName } from './ui/sprites'
+import { iconUrl, itemUrl, type AnimationName } from './ui/sprites'
 import { useAlerts } from './useAlerts'
+import { useErrands } from './useErrands'
 import { useGame } from './useGame'
 import { useScenes } from './useScenes'
 import { useTravel, type Resident } from './useTravel'
 
-type Panel = 'status' | 'collection' | 'friends' | 'settings'
+type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'box'
 
 const game = useGame()
 const { state, settings, fullscreen, ready, loadFailed, syncStatus, friendCode, friends } =
@@ -67,7 +72,6 @@ watchEffect(
       guest.value !== null ||
       (choosing.value && !state.value.creatures.length)),
 )
-watch(panel, (open) => open && (guest.value = null))
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
 const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
@@ -129,6 +133,10 @@ function openNews() {
   guest.value = null
   panel.value = 'status'
 }
+function onVisit(id: number, code: string, minutes: number | null) {
+  travel.send(id, friendTarget(code), minutes)
+  panel.value = null
+}
 function onLeave(place: Place) {
   const { id } = current.value!
   // Partie chez un ami ou sur un autre écran, elle rentrera d'abord ici.
@@ -167,11 +175,142 @@ const panelLeft = computed(() => {
 })
 
 const own = (id: number) => `own-${id}`
+
+/** Une créature d'ami, le temps d'apporter sa friandise. */
+const delivery = ref<{ creature: CreatureState; owner: string; from: number } | null>(null)
+const DELIVERY = 'delivery'
+const { errands, run, busy } = useErrands(lefts, (key) =>
+  key === DELIVERY ? !!delivery.value : residents.value.some((r) => r.key === key && !r.exit),
+)
+
+// Le carton : sa place est propre à l'appareil, en part de la largeur.
+const BOX_WIDTH = 96
+const BOX_KEY = 'creatures-box'
+const width = ref(window.innerWidth)
+const onResize = () => (width.value = window.innerWidth)
+const boxPart = ref(Number(localStorage.getItem(BOX_KEY) ?? 0.08))
+const boxLeft = computed(() => Math.max(0, Math.min(1, boxPart.value)) * (width.value - BOX_WIDTH))
+const boxFloor = computed(() => travel.floor(boxLeft.value + BOX_WIDTH / 2))
+function moveBox(left: number) {
+  boxPart.value = Math.max(0, Math.min(1, left / Math.max(1, width.value - BOX_WIDTH)))
+  localStorage.setItem(BOX_KEY, String(boxPart.value))
+}
+const boxItems = computed(() => Object.keys(state.value.items) as ItemId[])
+/** Où se tient une créature devant le carton, et le bord le plus proche. */
+const atBox = () => Math.max(0, Math.min(boxLeft.value + BOX_WIDTH - 24, width.value - 144))
+const offEdge = () => (boxLeft.value < width.value / 2 ? -144 : width.value)
+
+/** Une des nôtres, ici et libre, la plus proche du carton. */
+function courier(): Resident | undefined {
+  const gap = (r: Resident) => Math.abs((lefts[r.key] ?? 0) - atBox())
+  return here.value
+    .filter((r) => stageFor(r.creature.xp) !== 'egg' && !busy(r.key) && !travel.leaveTo(r))
+    .sort((a, b) => gap(a) - gap(b))[0]
+}
+/** La friandise part tout de suite ; l'animation suit, si une créature est là. */
+async function sendTreat(code: string) {
+  const r = courier()
+  const reply = await game.offer(code, { kind: 'treat' }, r && visitorOf(r.creature))
+  if (reply.ok) {
+    panel.value = null
+    // Occupée pendant l'attente (elle mange, s'habille) : on ne la coupe pas.
+    if (r && !busy(r.key)) {
+      run(r.key, [
+        { to: atBox, pause: 700 },
+        { to: offEdge, carry: iconUrl('treat'), pause: 1500 },
+        { to: atBox },
+      ])
+    }
+  }
+  return reply
+}
+/** Elle va se servir au carton ; absente, le geste se fait sans elle. */
+function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
+  const key = own(id)
+  panel.value = null
+  const done = () => {
+    then()
+    play(key, name, ms)
+  }
+  if (here.value.some((r) => r.key === key)) run(key, [{ to: atBox, pause: 300, done }])
+  else done()
+}
+/** La friandise dont on lit le mot, puis celle qui tombe du carton. */
+const received = ref<{ id: string; from: string } | null>(null)
+// Un menu qui s'ouvre prend la place du mot et du panneau de la visiteuse.
+watch(panel, (open) => open && (guest.value = received.value = null))
+const falling = ref<{ x: number; bottom: number } | null>(null)
+function openBox() {
+  guest.value = null
+  if (received.value) return void (received.value = null)
+  const treat = state.value.treats[0]
+  // Personne pour la manger : le carton s'ouvre, avec le reste de son contenu.
+  if (treat && !falling.value && courier()) {
+    panel.value = null
+    received.value = treat
+  } else panel.value = panel.value === 'box' ? null : 'box'
+}
+/** « Merci » : elle tombe, et la créature libre la plus proche vient la manger. */
+function thank() {
+  const treat = received.value!
+  received.value = null
+  const r = courier()
+  // Personne pour la manger : elle reste dans le carton.
+  if (!r) return
+  falling.value = { x: atBox() + 40, bottom: boxFloor.value?.lift ?? 0 }
+  run(r.key, [
+    {
+      to: atBox,
+      pause: 800,
+      done: () => {
+        falling.value = null
+        game.act({ kind: 'snack', id: r.creature.id, treat: treat.id })
+        play(r.key, 'eat', 4000)
+      },
+    },
+  ])
+}
+const onTake = (id: number, accessory: AccessoryId) =>
+  fetch(id, () => game.act({ kind: 'wear', id, accessory }), 'joy', 2000)
+
+/** La trouvaille déjà rangée dans le carton, retenue même page rouverte. */
+const DROPPED_KEY = 'creatures-dropped'
+let dropped = Number(localStorage.getItem(DROPPED_KEY)) || 0
+const errandsTimer = window.setInterval(() => {
+  if (!ready.value || hidden.value || fullscreen.value || document.visibilityState === 'hidden') return
+  // Au retour d'une sortie, elle pose sa trouvaille dans le carton.
+  const found = news.value
+  if (found && found.at !== dropped) {
+    const r = here.value.find((x) => x.creature.id === found.creature.id)
+    if (r && !busy(r.key)) {
+      dropped = found.at
+      localStorage.setItem(DROPPED_KEY, String(found.at))
+      run(r.key, [{ to: atBox, carry: itemUrl(found.item), pause: 500 }])
+    }
+  }
+  // Sur un moniteur en plein écran, la livraison attend.
+  if (delivery.value || !travel.isHome.value || game.elsewhere.value || boxFloor.value?.covered) return
+  const parcel = game.parcels.value.find((p) => p.gift.kind === 'treat')
+  if (!parcel || parcel.gift.kind !== 'treat') return
+  const arrive = () => game.openParcel(parcel)
+  const creature = parcel.gift.courier && visitorCreature(-100, parcel.gift.courier)
+  if (!creature) return arrive()
+  delivery.value = { creature, owner: parcel.name || t('Ami', 'Friend', 'Freund'), from: offEdge() }
+  lefts[DELIVERY] = delivery.value.from
+  run(DELIVERY, [
+    { to: atBox, carry: iconUrl('treat'), pause: 900, done: arrive },
+    { to: offEdge, done: () => (delivery.value = null) },
+  ])
+}, 500)
+onUnmounted(() => {
+  window.clearInterval(errandsTimer)
+})
 const scenes = useScenes({
   residents,
   xs: lefts,
   free: (r) =>
     !actions[r.key]?.name &&
+    !busy(r.key) &&
     !dragging.value &&
     !hidden.value &&
     !fullscreen.value &&
@@ -284,12 +423,13 @@ function onDrag(active: boolean) {
   dragging.value = active
   sendRegions()
 }
-const menuOpen = computed(() => panel.value !== null || guest.value !== null)
+const menuOpen = computed(() => panel.value !== null || guest.value !== null || received.value !== null)
 function closeMenu() {
   // Un champ en cours de saisie est validé avant de disparaître.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   panel.value = null
   guest.value = null
+  received.value = null
 }
 /** Toucher à côté du menu le ferme (sur le bureau, ces clics traversent la fenêtre). */
 function onPointerDown(e: PointerEvent) {
@@ -305,6 +445,7 @@ watch(menuOpen, (open) => {
 onMounted(() => {
   window.addEventListener('pointerdown', onPointerDown)
   window.addEventListener('popstate', closeMenu)
+  window.addEventListener('resize', onResize)
   void bridge.onTray(onTray)
   window.addEventListener('keydown', onKey)
   regionTimer = window.setInterval(sendRegions, 100)
@@ -313,6 +454,7 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('pointerdown', onPointerDown)
   window.removeEventListener('popstate', closeMenu)
+  window.removeEventListener('resize', onResize)
   window.clearInterval(regionTimer)
   window.clearTimeout(farewellTimer)
 })
@@ -339,6 +481,17 @@ onUnmounted(() => {
   </div>
   <!-- v-show : les créatures gardent leur place pendant le plein écran, ou cachées. -->
   <main v-if="ready" v-show="!fullscreen && !hidden">
+    <Box
+      v-if="state.creatures.length && !boxFloor?.covered"
+      :left="boxLeft"
+      :bottom="boxFloor?.lift ?? 0"
+      :items="boxItems"
+      :treats="state.treats.length - (falling ? 1 : 0)"
+      :glow="state.treats.length > 0 && !falling && !received"
+      @open="openBox"
+      @move="moveBox"
+      @drag="onDrag"
+    />
     <Creature
       v-for="(r, i) in residents"
       v-show="!travel.covered(places[r.key])"
@@ -357,11 +510,57 @@ onUnmounted(() => {
       :enter="r.enter"
       :exit="r.exit"
       :cue="cues[r.key]"
+      :errand="errands[r.key]"
       @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
       @drag="onDrag"
     />
+    <Creature
+      v-if="delivery"
+      v-show="!travel.covered(places[DELIVERY])"
+      :creature="delivery.creature"
+      :away="false"
+      :start="0"
+      :from="delivery.from"
+      :action="null"
+      :turn="0"
+      :paused="false"
+      :owner="delivery.owner"
+      :floors="floors"
+      :bounds="null"
+      :neighbors="STAY"
+      :leave-to="null"
+      :enter="null"
+      :exit="null"
+      :errand="errands[DELIVERY]"
+      @move="places[DELIVERY] = (lefts[DELIVERY] = $event) + 72"
+      @drag="onDrag"
+    />
+    <img
+      v-if="falling && !boxFloor?.covered"
+      class="fallen"
+      :src="iconUrl('treat')"
+      alt=""
+      :style="{ left: `${falling.x}px`, bottom: `${falling.bottom}px` }"
+    />
+    <section
+      v-if="received && !panel && !boxFloor?.covered"
+      class="hit popup"
+      role="dialog"
+      :style="{ left: `${Math.max(8, Math.min(boxLeft - 72, width - 248))}px`, bottom: `${(boxFloor?.lift ?? 0) + 92}px` }"
+    >
+      <p>
+        {{
+          t(
+            `${received.from || 'Un ami'} nous a envoyé un cadeau : une friandise !`,
+            `${received.from || 'A friend'} sent us a gift: a treat!`,
+            `${received.from || 'Ein Freund'} hat uns ein Geschenk geschickt: ein Leckerli!`,
+          )
+        }}
+      </p>
+      <button @click="thank">{{ t('Merci', 'Thank you', 'Danke') }}</button>
+    </section>
     <div
       v-if="ball"
       class="rally"
@@ -374,7 +573,7 @@ onUnmounted(() => {
       <span><img :src="iconUrl('ball')" alt="" /></span>
     </div>
     <button
-      v-if="game.parcels.value.length && !panel && !visited"
+      v-if="game.parcels.value.some((p) => p.gift.kind !== 'treat') && !panel && !visited"
       class="hit elsewhere gift"
       :style="atRight"
       @click="panel = 'friends'"
@@ -407,7 +606,13 @@ onUnmounted(() => {
       class="panel hit"
       :style="{ left: `${panelLeft}px`, ...above(monitor?.lift) }"
     >
-      <header class="bar">
+      <header v-if="panel === 'box'" class="bar">
+        <strong class="title">{{ t('Le carton', 'The box', 'Der Karton') }}</strong>
+        <button class="close" :aria-label="t('Fermer le menu', 'Close menu', 'Menü schließen')" :title="t('Fermer', 'Close', 'Schließen')" @click="panel = null">
+          ×
+        </button>
+      </header>
+      <header v-else class="bar">
         <nav class="tabs">
           <button :aria-pressed="panel === 'status'" @click="panel = 'status'">
             {{ t('Compagnon', 'Companion', 'Gefährte') }}
@@ -426,7 +631,8 @@ onUnmounted(() => {
           ×
         </button>
       </header>
-      <template v-if="panel === 'status' && current">
+      <BoxPanel v-if="panel === 'box'" :state="state" @wear="onTake" />
+      <template v-else-if="panel === 'status' && current">
         <StatusPanel
           :key="current.id"
           :creature="current"
@@ -470,8 +676,10 @@ onUnmounted(() => {
         :code="friendCode"
         :friends="friends"
         :parcels="game.parcels.value"
+        :treat="sendTreat"
         @open="game.openParcel"
         @act="game.act"
+        @visit="onVisit"
       />
       <template v-else-if="panel === 'settings'">
         <SettingsPanel

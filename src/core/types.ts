@@ -89,6 +89,8 @@ export interface GameState {
   playerXp: number
   /** Objets possédés et non portés. */
   items: Items
+  /** Friandises reçues, qui attendent dans le carton. */
+  treats: { id: string; from: string }[]
   /** La dernière trouvaille rapportée d'une sortie, pour l'annoncer. */
   found: { id: number; item: ItemId; at: number } | null
   /** Compteurs remis à zéro chaque jour. */
@@ -99,8 +101,8 @@ export interface GameState {
     successes: number
     /** Amis déjà rencontrés aujourd'hui. */
     met: string[]
-    /** Amis à qui une friandise a déjà été offerte aujourd'hui. */
-    treated: string[]
+    /** Friandises d'amis mangées qui ont rapporté de l'XP. */
+    snacks: number
   }
   away: boolean
   /** Un PC (application ou VS Code) a fait vivre cette partie. */

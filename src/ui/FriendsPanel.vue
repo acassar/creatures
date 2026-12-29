@@ -1,22 +1,34 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import { cleanCode, friendRefusal, type FriendRefusal } from '../core/game'
 import { canOpen, type Parcel } from '../core/gifts'
 import { itemName } from '../core/items'
-import { MAX_FRIENDS } from '../core/rules'
+import { MAX_FRIENDS, stageFor } from '../core/rules'
+import { title } from '../core/title'
 import type { GameState } from '../core/types'
 import { t, words } from '../i18n'
 import CopyField from './CopyField.vue'
+import Portrait from './Portrait.vue'
+import type { GiftReply } from '../sync'
 
 const props = defineProps<{
   state: GameState
   code: string
   friends: Friend[]
   parcels: Parcel[]
+  /** Envoie une créature porter une friandise à cet ami. */
+  treat: (code: string) => Promise<GiftReply>
 }>()
-const emit = defineEmits<{ act: [action: Action]; open: [parcel: Parcel] }>()
+const emit = defineEmits<{
+  act: [action: Action]
+  open: [parcel: Parcel]
+  visit: [id: number, code: string, minutes: number | null]
+}>()
+
+/** Les friandises arrivent toutes seules : il n'y a rien à ouvrir. */
+const gifts = computed(() => props.parcels.filter((p) => p.gift.kind !== 'treat'))
 
 // Un brouillon local : lié à `state.name`, le champ serait réécrit à chaque
 // battement du jeu, pendant qu'on tape.
@@ -60,6 +72,38 @@ const adding = ref(false)
 function toggle(code: string) {
   options.value = options.value === code ? '' : code
   removing.value = ''
+  failed.value = ''
+}
+/** L'envoi de friandise refusé, et pourquoi. */
+const failed = ref('')
+const sending = ref(false)
+async function sendTreat(code: string) {
+  failed.value = ''
+  sending.value = true
+  const reply = await props.treat(code)
+  sending.value = false
+  if (reply.ok) return
+  failed.value =
+    reply.reason === 'full'
+      ? t(
+          'Son carton est déjà plein de friandises à recevoir.',
+          'Their box already has treats on the way.',
+          'In den Karton sind schon Leckerlis unterwegs.',
+        )
+      : t('La friandise n’est pas partie.', 'The treat was not sent.', 'Das Leckerli ging nicht raus.')
+}
+/** L'ami pour qui on choisit la créature à envoyer. */
+const visiting = ref('')
+const ownCreatures = computed(() => props.state.creatures.filter((c) => c.shown && !c.outing))
+const picked = ref(0)
+const pick = computed(() => ownCreatures.value.find((c) => c.id === picked.value) ?? ownCreatures.value[0])
+const minutes = ref<number | ''>('')
+const nameShown = (code: string) =>
+  nameOf(code)?.name || t('mon ami', 'my friend', 'meinem Freund')
+function sendCreature() {
+  if (!pick.value || nameOf(visiting.value)?.online === false) return
+  const duration = typeof minutes.value === 'number' && minutes.value > 0 ? minutes.value : null
+  emit('visit', pick.value.id, visiting.value, duration)
 }
 /** Retirer un ami demande un second clic. */
 const removing = ref('')
@@ -103,10 +147,42 @@ const waitingFor = (p: Parcel) =>
       )
     }}
   </p>
+  <template v-else-if="visiting">
+    <h3>{{ t(`Envoyer chez ${nameShown(visiting)}`, `Send to ${nameShown(visiting)}`, `Zu ${nameShown(visiting)} schicken`) }}</h3>
+    <fieldset v-if="ownCreatures.length" class="destinations">
+      <legend>{{ t('Quelle créature', 'Which creature', 'Welche Kreatur') }}</legend>
+      <div>
+        <label v-for="c in ownCreatures" :key="c.id">
+          <input type="radio" name="visitor" :checked="c.id === pick?.id" @change="picked = c.id" />
+          <Portrait :species="c.species" :stage="stageFor(c.xp)" :variant="c.variant" :shell="c.shell" />
+          {{ stageFor(c.xp) === 'egg' ? t('Œuf', 'Egg', 'Ei') : title(c) }}
+        </label>
+      </div>
+    </fieldset>
+    <p v-else class="note">
+      {{ t('Aucune créature disponible.', 'No creature available.', 'Keine Kreatur verfügbar.') }}
+    </p>
+    <label>
+      {{
+        t(
+          "Pendant combien de minutes (vide : jusqu'à nouvel ordre)",
+          'For how many minutes (empty: until further notice)',
+          'Für wie viele Minuten (leer: bis auf Weiteres)',
+        )
+      }}
+      <input v-model.number="minutes" type="number" min="1" max="43200" placeholder="∞" />
+    </label>
+    <div class="row">
+      <button :disabled="!pick || nameOf(visiting)?.online === false" @click="sendCreature">
+        {{ t('Envoyer', 'Send', 'Losschicken') }}
+      </button>
+      <button @click="visiting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
+    </div>
+  </template>
   <template v-else>
-    <template v-if="parcels.length">
+    <template v-if="gifts.length">
       <h3>{{ t('Cadeaux reçus', 'Gifts received', 'Erhaltene Geschenke') }}</h3>
-      <div v-for="p in parcels" :key="p.id" class="row">
+      <div v-for="p in gifts" :key="p.id" class="row">
         <span class="friend">{{
             t(
               `${p.name || 'Un ami'} t’offre ${label(p)}`,
@@ -137,8 +213,17 @@ const waitingFor = (p: Parcel) =>
         <button :aria-expanded="options === f" @click="toggle(f)">{{ t('Options', 'Options', 'Optionen') }}</button>
       </div>
       <div v-if="options === f" class="row actions">
+        <template v-if="nameOf(f)">
+          <button :disabled="sending" @click="sendTreat(f)">
+            {{ t('Envoyer une friandise', 'Send a treat', 'Leckerli schicken') }}
+          </button>
+          <button :disabled="nameOf(f)!.online === false" @click="visiting = f">
+            {{ t('Envoyer ma créature', 'Send my creature', 'Meine Kreatur schicken') }}
+          </button>
+        </template>
         <button @click="remove(f)">{{ removing === f ? t('Confirmer ?', 'Confirm?', 'Bestätigen?') : t('Retirer', 'Remove', 'Entfernen') }}</button>
       </div>
+      <p v-if="options === f && failed" class="note" role="alert">{{ failed }}</p>
     </template>
     <button :aria-expanded="adding" @click="adding = !adding">{{ t('Ajouter un ami', 'Add a friend', 'Freund hinzufügen') }}</button>
     <template v-if="adding">
@@ -149,9 +234,9 @@ const waitingFor = (p: Parcel) =>
       <p class="note">
         {{
           t(
-            "Quand vous vous êtes ajoutés tous les deux, envoyez-vous vos créatures depuis l'onglet Compagnon (« Envoyer vers »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
-            'Once you have both added each other, send your creatures from the Companion tab (“Send to”). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
-            'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch eure Kreaturen über den Tab „Gefährte“ („Ziel“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
+            "Quand vous vous êtes ajoutés tous les deux, envoyez-vous des friandises et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
+            'Once you have both added each other, send each other treats and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
+            'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch Leckerlis und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
           )
         }}
       </p>

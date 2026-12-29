@@ -45,6 +45,10 @@ const props = defineProps<{
   exit: Side | null
   /** Sa part de la scène en cours, à deux. */
   cue?: Cue
+  /** Course vers le carton ou hors de l'écran, et l'image de ce qu'elle porte. */
+  errand?: { x: number; carry: string | null }
+  /** Position d'apparition, pour une créature qui n'arrive que porter une friandise. */
+  from?: number
 }>()
 const emit = defineEmits<{
   select: []
@@ -91,7 +95,7 @@ function startCrossing(from: number, to: number) {
   dragging.value = false
 }
 
-const x = ref(Math.round(window.innerWidth * props.start))
+const x = ref(props.from ?? Math.round(window.innerWidth * props.start))
 const lift = ref(0)
 const facingLeft = ref(false)
 const frame = ref(0)
@@ -141,6 +145,7 @@ const animation = computed(() => {
   }
   if (held.value) return ANIMATIONS.held
   if ((travelling.value || props.leaveTo) && walking.value) return ANIMATIONS.walk
+  if (props.errand && walking.value) return ANIMATIONS.walk
   if (props.action) return ANIMATIONS[props.action]
   if (props.cue) return ANIMATIONS[moving.value ? 'walk' : POSES[props.cue.pose]]
   const current = currentMood.value
@@ -272,9 +277,20 @@ onMounted(() => {
       return
     }
     if (dragging.value) return
+    // Une course : elle peut sortir de l'écran, donc avant de la borner.
+    if (props.errand && !props.leaveTo) {
+      if (lift.value > 0) lift.value = Math.max(0, lift.value - 900 * dt)
+      outing = null
+      moving.value = Math.abs(props.errand.x - x.value) >= 1
+      if (moving.value) {
+        target.value = props.errand.x
+        step(props.errand.x, RUN_SPEED * dt)
+      } else target.value = null
+      return
+    }
     // La fenêtre peut avoir changé de taille (résolution, écran).
     const right = Math.max(0, window.innerWidth - SIZE)
-    x.value = Math.min(x.value, right)
+    x.value = Math.min(Math.max(0, x.value), right)
     if (target.value !== null) target.value = Math.min(target.value, right)
     if (lift.value > 0) lift.value = Math.max(0, lift.value - 900 * dt)
     // Un ordre passe avant l'humeur ; un œuf glisse aussitôt.
@@ -400,7 +416,8 @@ function up() {
     <div class="creature" :style="{ left: `${x}px`, bottom: `${ground + lift}px` }">
       <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">{{ owner }}</div>
       <div v-if="paused" class="bubble">⏸</div>
-      <div v-else-if="bubble" class="bubble" :class="`bubble-${scene}`">
+      <div v-else-if="errand?.carry" class="carried"><img :src="errand.carry" alt="" /></div>
+      <div v-else-if="bubble && !errand" class="bubble" :class="`bubble-${scene}`">
         <img :src="iconUrl(bubble)" alt="" />
       </div>
       <div
@@ -421,7 +438,7 @@ function up() {
           @pointercancel="up"
         />
       </div>
-      <div v-if="effect && !paused" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
+      <div v-if="effect && !paused && !(errand && walking)" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
         <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
       </div>
       <div v-if="stage !== 'egg' && glints" class="effects glints">

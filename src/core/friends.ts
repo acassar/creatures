@@ -31,15 +31,20 @@ export function profileOf(state: GameState) {
     friends: state.friends,
     creatures: state.creatures
       .filter((c) => c.shown && !c.outing)
-      .map((c): Visitor => ({
-        id: c.id,
-        species: c.species,
-        stage: stageFor(c.xp),
-        variant: c.variant,
-        aptitudes: visibleAptitudes(c),
-        ...(c.wearing && { wearing: c.wearing }),
-        ...(c.shell && { shell: c.shell }),
-      })),
+      .map(visitorOf),
+  }
+}
+
+/** Ce qu'un ami voit d'une créature. */
+export function visitorOf(c: Creature): Visitor {
+  return {
+    id: c.id,
+    species: c.species,
+    stage: stageFor(c.xp),
+    variant: c.variant,
+    aptitudes: visibleAptitudes(c),
+    ...(c.wearing && { wearing: c.wearing }),
+    ...(c.shell && { shell: c.shell }),
   }
 }
 

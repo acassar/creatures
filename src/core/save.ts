@@ -1,5 +1,5 @@
 import { cleanName, newCreature, newGame, shownCount, withUnique } from './game'
-import { MAX_OPENED } from './gifts'
+import { MAX_OPENED, MAX_TREATS } from './gifts'
 import { isAccessory, isItem, parseItems } from './items'
 import { parseOuting } from './outings'
 import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
@@ -77,6 +77,10 @@ function parseState(s: any, today: string): GameState | null {
     if (state.creatures.length && !shownCount(state)) state.creatures[0]!.shown = true
   }
   state.items = parseItems(s.items)
+  state.treats = (Array.isArray(s.treats) ? s.treats : [])
+    .filter((x: any) => typeof x?.id === 'string' && typeof x.from === 'string')
+    .map((x: any) => ({ id: x.id, from: x.from.slice(0, 20) }))
+    .slice(-MAX_TREATS)
   state.found =
     isItem(s.found?.item) && typeof s.found.id === 'number' && typeof s.found.at === 'number'
       ? { id: s.found.id, item: s.found.item, at: s.found.at }
@@ -87,7 +91,7 @@ function parseState(s: any, today: string): GameState | null {
     careBonuses: num(s.day?.careBonuses, 0),
     successes: num(s.day?.successes, 0),
     met: strings(s.day?.met),
-    treated: strings(s.day?.treated),
+    snacks: num(s.day?.snacks, 0),
   }
   // Sauvegarde d'avant ce champ : seul un PC détecte des aptitudes.
   state.computer =
