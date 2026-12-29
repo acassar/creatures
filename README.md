@@ -135,6 +135,10 @@ voit ton pseudo et l'apparence de tes créatures affichées, rien d'autre. Il fa
 caresser, de lui donner une friandise ou de jouer avec elle (elle réagit chez toi
 seulement).
 
+Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : salut,
+balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses
+et de bonne humeur. Tes compagnons le font aussi entre eux, plus rarement.
+
 **Rencontre côte à côte** (même onglet) : l'un montre un code à quatre chiffres,
 l'autre le tape. Chacun choisit un salut, une friandise ou une balle pour l'autre :
 vous devenez amis, c'est la fête et 20 XP (une fois par jour et par ami), même PC

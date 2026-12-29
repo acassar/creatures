@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mood, requests } from '../core/game'
+import type { Cue } from '../core/scenes'
 import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
 import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import type { Creature, Mood } from '../core/types'
@@ -39,6 +40,8 @@ const props = defineProps<{
   /** Bord par lequel elle arrive ou repart, en ce moment. */
   enter: Side | null
   exit: Side | null
+  /** Sa part de la scène en cours, à deux. */
+  cue?: Cue
 }>()
 const emit = defineEmits<{
   select: []
@@ -91,12 +94,14 @@ const frame = ref(0)
 const target = ref<number | null>(null)
 let drag: { dx: number; dy: number; startX: number; startY: number; moved: boolean } | null = null
 const dragging = ref(false)
+/** En route vers sa place dans une scène. */
+const moving = ref(false)
 
 const stage = computed(() => stageFor(props.creature.xp))
 const currentMood = computed(() => mood(props.creature, props.away))
 const walking = computed(
   () =>
-    (travelling.value || (target.value !== null && !props.action)) &&
+    (travelling.value || moving.value || (target.value !== null && !props.action)) &&
     !dragging.value &&
     stage.value !== 'egg',
 )
@@ -115,6 +120,16 @@ watch(
   },
 )
 
+/** La ligne de la planche pour chaque pose d'une scène. */
+const POSES = {
+  wait: 'idle',
+  joy: 'joy',
+  rally: 'play',
+  eat: 'eat',
+  dance: 'walk',
+  sleep: 'sleep',
+} as const
+
 const animation = computed(() => {
   if (stage.value === 'egg') {
     // L'œuf se fissure dans le dernier tiers avant d'éclore.
@@ -123,6 +138,7 @@ const animation = computed(() => {
   if (held.value) return ANIMATIONS.held
   if ((travelling.value || props.leaveTo) && walking.value) return ANIMATIONS.walk
   if (props.action) return ANIMATIONS[props.action]
+  if (props.cue) return ANIMATIONS[moving.value ? 'walk' : POSES[props.cue.pose]]
   const current = currentMood.value
   if (walking.value && WANDERING.includes(current)) return ANIMATIONS.walk
   return ANIMATIONS[MOOD_ANIMATIONS[current]]
@@ -132,13 +148,17 @@ const animation = computed(() => {
 const scene = computed(() => {
   if (stage.value === 'egg') return 'egg'
   if (held.value) return 'held'
-  return props.action ?? currentMood.value
+  return props.action ?? props.cue?.pose ?? currentMood.value
 })
 
 const need = computed<Icon>(() => (requests(props.creature)[0] === 'play' ? 'ball' : 'apple'))
 
 const bubble = computed<Icon | null>(() =>
-  ['request', 'bored', 'sulk', 'angry'].includes(scene.value) ? need.value : null,
+  ['request', 'bored', 'sulk', 'angry'].includes(scene.value) ||
+  // En pleine scène, elle réclame toujours.
+  (props.cue && currentMood.value === 'request')
+    ? need.value
+    : null,
 )
 
 // Symboles animés autour d'elle : [image, nombre].
@@ -262,6 +282,24 @@ onMounted(() => {
         return step(target.value, RUN_SPEED * dt)
       }
     }
+    if (props.cue) {
+      outing = null
+      const goal = Math.max(0, Math.min(props.cue.x, right))
+      moving.value = Math.abs(goal - x.value) >= 1
+      if (moving.value) {
+        target.value = goal
+        step(goal, (props.cue.run ? RUN_SPEED : WALK_SPEED) * dt)
+      } else {
+        target.value = null
+        facingLeft.value = props.cue.face === 'left'
+      }
+      return
+    }
+    // La scène finie, elle reste où elle est.
+    if (moving.value) {
+      moving.value = false
+      target.value = null
+    }
     if (!WANDERING.includes(currentMood.value) || props.paused || props.action || stage.value === 'egg') {
       target.value = null
       outing = null
@@ -353,7 +391,12 @@ function up() {
     </div>
     <div
       class="body"
-      :class="[`body-${scene}`, stage !== 'egg' && `aura-${creature.variant}`, { landed }]"
+      :class="[
+        `body-${scene}`,
+        stage !== 'egg' && `aura-${creature.variant}`,
+        cue?.leap && `leap-${cue.leap}`,
+        { landed },
+      ]"
     >
       <div
         class="sprite hit"

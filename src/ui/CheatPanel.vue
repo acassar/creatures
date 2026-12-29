@@ -14,14 +14,15 @@ import {
 } from '../core/cheats'
 import { addEgg } from '../core/game'
 import { STAGES as ORDER } from '../core/rules'
+import { SCENES, type SceneKind } from '../core/scenes'
 import { ALL_SPECIES, SPECIES } from '../core/species'
 import { TEMPERS } from '../core/temper'
 import type { Aptitude, GameState, Mood, Species, Variant } from '../core/types'
 import type { Game } from '../useGame'
-import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
+import { APTITUDES, MOODS, SCENE_NAMES, STAGES, VARIANTS } from './labels'
 
 const props = defineProps<{ game: Game; target: number }>()
-const emit = defineEmits<{ restarted: [] }>()
+const emit = defineEmits<{ restarted: []; scene: [kind: SceneKind] }>()
 const { cheats, apply, today, following, state } = props.game
 
 const creature = computed(() => state.value.creatures.find((c) => c.id === props.target))
@@ -110,6 +111,11 @@ function force(m: Mood) {
       <span>Humeur</span>
       <button v-for="[v, l] in moods" :key="v" @click="force(v)">{{ l }}</button>
     </div>
+    <div class="row">
+      <span>Scène</span>
+      <button v-for="k in SCENES" :key="k" @click="emit('scene', k)">{{ SCENE_NAMES[k] }}</button>
+    </div>
+    <p class="note">Il faut deux créatures écloses et de bonne humeur à l'écran.</p>
     <div class="row">
       <span>Jauges</span>
       <button @click="cheat((s, id) => setGauge(s, id, 'hunger', 0))">Affamer</button>

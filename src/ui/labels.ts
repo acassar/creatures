@@ -1,3 +1,4 @@
+import type { SceneKind } from '../core/scenes'
 import type { Aptitude, Mood, Stage, Variant } from '../core/types'
 
 export const MOODS: Record<Mood, string> = {
@@ -37,4 +38,14 @@ export const APTITUDES: Record<Aptitude, string> = {
   game: 'Gamer',
   creative: 'Créatif',
   music: 'Mélomane',
+}
+
+export const SCENE_NAMES: Record<SceneKind, string> = {
+  salut: 'Se saluer',
+  balle: 'Balle',
+  gouter: 'Goûter',
+  danse: 'Danse',
+  saute: 'Saute-mouton',
+  poursuite: 'Poursuite',
+  sieste: 'Sieste',
 }

@@ -101,6 +101,56 @@ body,
   animation: breathe 2.4s ease-in-out infinite;
 }
 
+/* Les scènes à deux. */
+.body-rally {
+  animation: hop 1.6s ease-in-out infinite;
+}
+.body.leap-1 {
+  animation: leap-a 1.35s ease-in-out;
+}
+.body.leap-2 {
+  animation: leap-b 1.35s ease-in-out;
+}
+@keyframes leap-a {
+  50% {
+    transform: translateY(-130px) rotate(8deg);
+  }
+}
+@keyframes leap-b {
+  50% {
+    transform: translateY(-130px) rotate(-8deg);
+  }
+}
+/* La balle va de l'une à l'autre en cloche. */
+.rally {
+  position: absolute;
+  height: 0;
+  pointer-events: none;
+}
+.rally span {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  translate: -50% 0;
+  animation: cross 0.8s linear infinite alternate;
+}
+.rally img {
+  display: block;
+  image-rendering: pixelated;
+  zoom: 3;
+  animation: arc 0.8s ease-in-out infinite;
+}
+@keyframes cross {
+  to {
+    left: 100%;
+  }
+}
+@keyframes arc {
+  50% {
+    translate: 0 -20px;
+  }
+}
+
 /* Balancement quand on la tient, écrasement à l'atterrissage. */
 .body-held {
   transform-origin: 50% 10%;
@@ -734,7 +784,8 @@ body,
     background-size: auto max(640px, 100dvh, 67vw);
   }
 }
-.home .creature {
+.home .creature,
+.home .rally {
   margin-bottom: 8dvh;
 }
 @media (max-width: 500px) {
@@ -780,7 +831,8 @@ body,
   box-sizing: border-box;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
-.mobile .creature {
+.mobile .creature,
+.mobile .rally {
   margin-bottom: max(8dvh, env(safe-area-inset-bottom));
 }
 .meet-code {
