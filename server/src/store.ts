@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Watcher } from './alerts.js'
 import type { Profile } from './friends.js'
+import type { Parcel } from './gifts.js'
 import type { Pin } from './world.js'
 
 export interface Stored {
@@ -15,6 +16,8 @@ export interface Stored {
   pins?: Record<string, Pin>
   /** Téléphones à prévenir. */
   watchers?: Watcher[]
+  /** Cadeaux reçus, pas encore ouverts. */
+  parcels?: Parcel[]
 }
 
 /** Un fichier par espace, nommé d'après l'empreinte du code : le code n'est pas écrit. */

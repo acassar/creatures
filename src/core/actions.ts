@@ -11,6 +11,7 @@ import {
   success,
   type Gift,
 } from './game'
+import { give, openGift, parseParcel, type Parcel } from './gifts'
 import { parseSave } from './save'
 import type { Activity, GameState, Need } from './types'
 
@@ -24,6 +25,8 @@ export type Action =
   | { kind: 'friend'; code: string; friend: boolean }
   | { kind: 'meet'; code: string }
   | { kind: 'encounter'; code: string; gift: Gift }
+  | { kind: 'give'; code: string; egg: number | null }
+  | { kind: 'open'; parcel: Parcel }
 
 export function applyAction(state: GameState, action: Action, today: string): GameState {
   switch (action.kind) {
@@ -45,6 +48,10 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return meet(state, action.code, today)
     case 'encounter':
       return encounter(state, action.code, action.gift, today)
+    case 'give':
+      return give(state, action.code, action.egg, today)
+    case 'open':
+      return openGift(state, action.parcel)
   }
 }
 
@@ -78,6 +85,14 @@ export function parseAction(raw: any): Action | null {
       return typeof raw.code === 'string' && ['hello', 'treat', 'ball'].includes(raw.gift)
         ? { kind: 'encounter', code: raw.code, gift: raw.gift }
         : null
+    case 'give':
+      return typeof raw.code === 'string' && (raw.egg === null || typeof raw.egg === 'number')
+        ? { kind: 'give', code: raw.code, egg: raw.egg }
+        : null
+    case 'open': {
+      const parcel = parseParcel(raw.parcel)
+      return parcel ? { kind: 'open', parcel } : null
+    }
     case 'meet':
       return typeof raw.code === 'string' ? { kind: 'meet', code: raw.code } : null
     default:

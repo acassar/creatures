@@ -833,3 +833,9 @@ body,
   text-align: center;
   color: var(--accent);
 }
+.row > span.note {
+  width: auto;
+}
+.elsewhere.gift {
+  bottom: 48px;
+}

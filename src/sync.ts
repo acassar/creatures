@@ -14,6 +14,7 @@ import {
   type Action,
 } from './core/actions'
 import { profileOf, type Friend } from './core/friends'
+import { parseParcel, type GiftContent, type Parcel } from './core/gifts'
 import type { Activity, GameState } from './core/types'
 import type { World } from './core/world'
 
@@ -45,7 +46,14 @@ export interface MeetReply {
   reason?: 'unknown' | 'slow-down' | 'gone' | 'offline'
 }
 
+export interface GiftReply {
+  ok: boolean
+  reason?: 'not-friend' | 'full' | 'invalid' | 'storage' | 'offline'
+}
+
 export interface Game {
+  /** Les cadeaux qui attendent d'être ouverts. */
+  parcels?(parcels: Parcel[]): void
   /** Quelqu'un vient de taper notre code de rencontre. */
   met?(met: Met): void
   state(): GameState
@@ -149,6 +157,9 @@ export function createSync(game: Game, open: typeof io = io) {
       socket.on('relay', onRelay)
       socket.on('met', (met: Met) => game.met?.(met))
       socket.on('visitors', (friends: Friend[]) => game.visitors?.(friends))
+      socket.on('parcels', (list: unknown[]) =>
+        game.parcels?.(list.map(parseParcel).filter((p): p is Parcel => p !== null)),
+      )
       // Coupure : chacun continue seul, puis on se réconcilie au retour.
       socket.on('disconnect', () => {
         fresh = true
@@ -171,10 +182,23 @@ export function createSync(game: Game, open: typeof io = io) {
       activities.clear()
       game.friendCode?.('')
       game.visitors?.([])
+      game.parcels?.([])
       game.world?.(null)
       set('off')
     },
     push,
+    async gift(to: string, gift: GiftContent): Promise<GiftReply> {
+      if (!socket?.connected) return { ok: false, reason: 'offline' }
+      try {
+        return await socket.timeout(5000).emitWithAck('gift', { to, gift })
+      } catch {
+        return { ok: false, reason: 'offline' }
+      }
+    },
+    /** Ajouté à la partie : le serveur peut l'oublier. */
+    giftDone(id: string) {
+      socket?.emit('gift-done', { id })
+    },
     /** La créature passe le bord de cet écran. */
     cross(id: number, to: string) {
       socket?.emit('cross', { id, to })

@@ -35,7 +35,7 @@ export function newGame(today: string): GameState {
     version: 2,
     creatures: [],
     playerXp: 0,
-    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
+    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], treated: [] },
     away: false,
     computer: false,
     seenAt: 0,
@@ -43,6 +43,7 @@ export function newGame(today: string): GameState {
     nextRequest: null,
     name: '',
     friends: [],
+    opened: [],
   }
 }
 
@@ -119,7 +120,7 @@ export function requests(c: Creature): Need[] {
 export const dayFor = (state: GameState, today: string) =>
   state.day.date === today
     ? { ...state.day }
-    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] }
+    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], treated: [] }
 
 export interface TickOptions {
   seconds: number

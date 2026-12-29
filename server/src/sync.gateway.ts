@@ -2,9 +2,11 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway } from
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets'
 import type { OnModuleDestroy } from '@nestjs/common'
 import type { Server, Socket } from 'socket.io'
+import { randomUUID } from 'node:crypto'
 import { MAX_WATCHERS, decide, parseWatcher, type Watcher } from './alerts.js'
 import { config } from './config.js'
 import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
+import { hasRoomFor, parseGift, type Parcel } from './gifts.js'
 import { chooseLeader, type Member } from './leader.js'
 import { Meetings, isGift, type Gift } from './meetings.js'
 import {
@@ -13,6 +15,7 @@ import {
   MIN_KEY_LENGTH,
   RANK,
   type Device,
+  type GiftReply,
   type MeetReply,
   type Met,
   type PushReply,
@@ -200,6 +203,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.elect(space, socket)
     socket.emit('space', this.message(space, socket.id))
     socket.emit('visitors', await this.visitors(space))
+    socket.emit('parcels', space.stored.parcels ?? [])
     if (screen && see(space.world, screen, this.connected(space))) void this.keep(space)
     await this.prune(space)
     this.tell(space)
@@ -414,6 +418,51 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (!host) return { ok: false, reason: 'gone' }
     host.emit('met', await this.met(id, gift))
     return { ok: true, met: await this.met(offer.space, offer.gift) }
+  }
+
+  /** Un cadeau pour un ami réciproque : il l'attend, même absent. */
+  @SubscribeMessage('gift')
+  async gift(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<GiftReply> {
+    const space = await this.space(socket.data.id as string)
+    const { to, gift } = (body ?? {}) as { to?: unknown; gift?: unknown }
+    const content = parseGift(gift)
+    if (!content) return { ok: false, reason: 'invalid' }
+    if (!(await this.visitors(space)).some((f) => f.code === to)) return { ok: false, reason: 'not-friend' }
+    const owner = (await this.store.ids()).find((other) => friendCode(other) === to)
+    if (!owner) return { ok: false, reason: 'not-friend' }
+    const target = await this.space(owner)
+    const from = friendCode(space.id)
+    const parcel: Parcel = { id: randomUUID(), from, name: space.stored.profile?.name ?? '', gift: content }
+    return this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null))
+  }
+
+  /** Ouvert : l'appareil l'a ajouté à la partie, il n'attend plus. */
+  @SubscribeMessage('gift-done')
+  async giftDone(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const { id } = (body ?? {}) as { id?: unknown }
+    if (!space.stored.parcels?.some((p) => p.id === id)) return
+    await this.editParcels(space, (list) => list.filter((p) => p.id !== id))
+  }
+
+  /** `edit` rend `null` quand il n'y a plus de place. */
+  private editParcels(space: Space, edit: (list: Parcel[]) => Parcel[] | null): Promise<GiftReply> {
+    const written = space.writing.then(async (): Promise<GiftReply> => {
+      const parcels = edit(space.stored.parcels ?? [])
+      if (!parcels) return { ok: false, reason: 'full' }
+      const next = { ...space.stored, parcels }
+      try {
+        await this.store.write(space.id, next)
+      } catch (error) {
+        console.error('Écriture impossible', error)
+        return { ok: false, reason: 'storage' }
+      }
+      space.stored = next
+      this.server?.to(space.id).emit('parcels', parcels)
+      return { ok: true }
+    })
+    space.writing = written
+    return written
   }
 
   private async met(id: string, gift: Gift): Promise<Met> {

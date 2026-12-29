@@ -299,6 +299,14 @@ onUnmounted(() => {
     >
       <span><img :src="iconUrl('ball')" alt="" /></span>
     </div>
+    <button
+      v-if="game.parcels.value.length && !panel && !visited"
+      class="hit elsewhere gift"
+      :style="atRight"
+      @click="panel = 'friends'"
+    >
+      Un cadeau t'attend
+    </button>
     <button v-if="allAway && !panel" class="hit elsewhere" @click="panel = 'status'">
       Elles sont ailleurs
     </button>
@@ -361,6 +369,9 @@ onUnmounted(() => {
         :code="friendCode"
         :friends="friends"
         :meeting="game.meeting.value"
+        :parcels="game.parcels.value"
+        :offer="game.offer"
+        @open="game.openParcel"
         :open="sync.meetOpen"
         :join="sync.meetJoin"
         @act="game.act"

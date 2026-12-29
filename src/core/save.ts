@@ -1,4 +1,5 @@
 import { cleanName, newCreature, newGame, shownCount } from './game'
+import { MAX_OPENED } from './gifts'
 import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
 import { TEMPERS } from './temper'
@@ -76,6 +77,7 @@ function parseState(s: any, today: string): GameState | null {
     careBonuses: num(s.day?.careBonuses, 0),
     successes: num(s.day?.successes, 0),
     met: strings(s.day?.met),
+    treated: strings(s.day?.treated),
   }
   // Sauvegarde d'avant ce champ : seul un PC détecte des aptitudes.
   state.computer =
@@ -89,6 +91,7 @@ function parseState(s: any, today: string): GameState | null {
   }
   state.name = typeof s.name === 'string' ? s.name.slice(0, 20) : ''
   state.friends = strings(s.friends).slice(0, MAX_FRIENDS)
+  state.opened = strings(s.opened).slice(-MAX_OPENED)
   // Au lancement on repart éveillé : pas de fête à chaque démarrage.
   return state
 }

@@ -3,6 +3,7 @@ import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import type { Friend } from './core/friends'
+import { canOpen, giftableEggs, type Parcel } from './core/gifts'
 import { isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
@@ -51,6 +52,8 @@ export function useGame() {
   const friendCode = ref('')
   const friends = shallowRef<Friend[]>([])
   const world = shallowRef<World | null>(null)
+  /** Cadeaux reçus, pas encore ouverts. */
+  const parcels = shallowRef<Parcel[]>([])
   const floors = shallowRef<Floor[]>([])
   const screen = screenId()
   /** Un autre appareil fait vivre les créatures. */
@@ -65,6 +68,7 @@ export function useGame() {
     status: (next) => (syncStatus.value = next),
     friendCode: (code) => (friendCode.value = code),
     visitors: (list) => (friends.value = list),
+    parcels: (list) => (parcels.value = list),
     met: (met) => greeted(met),
     // Le téléphone coupé du serveur garde ce qu'il montrait.
     world: (next) => {
@@ -189,6 +193,25 @@ export function useGame() {
     apply((s) => applyAction(s, action, today()))
   }
 
+  /** Ce qui est déjà dans la partie (ouvert sans que le serveur le sache) ne se montre plus. */
+  const waiting = computed(() => parcels.value.filter((p) => !state.value.opened.includes(p.id)))
+  function openParcel(parcel: Parcel) {
+    if (!canOpen(state.value, parcel.gift)) return
+    act({ kind: 'open', parcel })
+    sync.giftDone(parcel.id)
+  }
+  /** Envoie une friandise (`egg` absent) ou un œuf ; il ne me quitte qu'une fois reçu par le serveur. */
+  async function offer(code: string, egg: number | null) {
+    const creature = giftableEggs(state.value).find((c) => c.id === egg)
+    if (egg !== null && !creature) return { ok: false, reason: 'invalid' } as const
+    const reply = await sync.gift(
+      code,
+      creature ? { kind: 'egg', species: creature.species, variant: creature.variant } : { kind: 'treat' },
+    )
+    if (reply.ok) act({ kind: 'give', code, egg })
+    return reply
+  }
+
   function connect() {
     connectingSince = performance.now()
     sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device, screen)
@@ -301,6 +324,9 @@ export function useGame() {
     sync,
     friendCode,
     friends,
+    parcels: waiting,
+    openParcel,
+    offer,
     meeting,
     greeted,
     act,
