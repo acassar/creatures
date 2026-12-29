@@ -62,7 +62,13 @@ export function useGame() {
     state: () => state.value,
     replace: (next) => (state.value = next),
     today,
-    status: (next) => (syncStatus.value = next),
+    status: (next) => {
+      // Après une coupure aussi, on attend le serveur avant de faire vivre.
+      if (next === 'connecting' && syncStatus.value !== 'connecting') {
+        connectingSince = performance.now()
+      }
+      syncStatus.value = next
+    },
     friendCode: (code) => (friendCode.value = code),
     visitors: (list) => (friends.value = list),
     met: (met) => greeted(met),
@@ -189,14 +195,16 @@ export function useGame() {
     apply((s) => applyAction(s, action, today()))
   }
 
-  function connect() {
-    connectingSince = performance.now()
-    sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device, screen)
+  /** `join` : le code vient d'être donné à la main sur ce téléphone. */
+  function connect(join = false) {
+    const { url, key } = settings.value.sync
+    sync.connect(url, key, bridge.device, screen, join && bridge.device === 'phone')
   }
 
   function updateSettings(patch: Partial<Settings>) {
+    const joined = !!patch.sync && patch.sync.key !== settings.value.sync.key
     settings.value = { ...settings.value, ...patch }
-    if (patch.sync) connect()
+    if (patch.sync) connect(joined)
     void persist()
   }
 
@@ -242,8 +250,9 @@ export function useGame() {
       }
     }
     ready.value = true
+    const saved = settings.value.sync.key
     if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
-    connect()
+    connect(settings.value.sync.key !== saved)
     await bridge.onFloors?.((next) => {
       // La liste arrive chaque seconde : ne prévenir que d'un changement.
       if (JSON.stringify(next) !== JSON.stringify(floors.value)) floors.value = next
