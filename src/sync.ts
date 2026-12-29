@@ -80,6 +80,14 @@ function ahead(a: GameState, b: GameState): number {
   return score(a).map((v, i) => v - other[i]!).find((d) => d !== 0) ?? 0
 }
 
+/** La copie retenue, moins les œufs que l'autre sait avoir offerts. */
+function withoutGiven(kept: GameState, other: GameState): GameState {
+  const given = [...new Set([...kept.given, ...other.given])]
+  const creatures = kept.creatures.filter((c) => !given.includes(c.id))
+  if (creatures.length && !creatures.some((c) => c.shown)) creatures[0] = { ...creatures[0]!, shown: true }
+  return { ...kept, given, creatures }
+}
+
 export function createSync(game: Game, open: typeof io = io) {
   let socket: Socket | undefined
   let status: SyncStatus = 'off'
@@ -103,7 +111,8 @@ export function createSync(game: Game, open: typeof io = io) {
     if (status !== 'leader') return
     const state = game.state()
     socket?.emit('push', { data: packState(state) }, (reply: { ok: boolean }) => {
-      if (reply?.ok) settle(state)
+      // Plus meneur entre-temps : le suivant n'a pas forcément cette partie.
+      if (reply?.ok && status === 'leader') settle(state)
     })
     // Le serveur ignore un profil inchangé.
     socket?.emit('profile', profileOf(game.state()))
@@ -119,8 +128,11 @@ export function createSync(game: Game, open: typeof io = io) {
     if (fresh) {
       fresh = false
       // À la connexion, la partie la plus avancée l'emporte : rien n'est perdu.
-      if (remote && ahead(remote, local) >= 0) game.replace(remote)
-      else if (message.leader) push()
+      if (remote && ahead(remote, local) >= 0) game.replace(withoutGiven(remote, local))
+      else if (message.leader) {
+        if (remote) game.replace(withoutGiven(local, remote))
+        push()
+      }
       else if (local.creatures.length) socket?.emit('relay', { kind: 'offer', data: packState(local) })
     } else if (remote && !message.leader) {
       game.replace(remote)
@@ -137,7 +149,7 @@ export function createSync(game: Game, open: typeof io = io) {
     if (body?.kind === 'offer') {
       const offered = typeof body.data === 'string' ? unpackState(body.data, game.today()) : null
       if (!offered || ahead(offered, game.state()) <= 0) return
-      game.replace(offered)
+      game.replace(withoutGiven(offered, game.state()))
     } else {
       const action = parseAction(body)
       if (!action) return
