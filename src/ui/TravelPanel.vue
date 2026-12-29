@@ -29,9 +29,9 @@ function send() {
       </template>
     </p>
     <label v-if="travel.targets.value.length">
-      {{ t('Envoyer vers', 'Send to', 'Schicken nach') }}
+      {{ t('Envoyer vers', 'Send to', 'Ziel') }}
       <select :value="to" @change="chosen = ($event.target as HTMLSelectElement).value">
-        <option v-for="t in travel.targets.value" :key="t.to" :value="t.to">{{ t.label }}</option>
+        <option v-for="d in travel.targets.value" :key="d.to" :value="d.to">{{ d.label }}</option>
       </select>
     </label>
     <label v-if="travel.targets.value.length">

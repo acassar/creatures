@@ -74,7 +74,7 @@ export function useTravel(game: Game) {
     if (elsewhere.value) return here
     const w = world.value
     for (const creature of state.value.creatures) {
-      if (creature.shown && (!w || placeOf(w, creature.id) === screen)) {
+      if (creature.shown && !creature.outing && (!w || placeOf(w, creature.id) === screen)) {
         here.set(`own-${creature.id}`, { creature })
       }
     }
@@ -99,6 +99,11 @@ export function useTravel(game: Game) {
   /** Sans rangée au passage précédent, personne ne « voyage » : on arrive. */
   let connected = false
 
+  /** Celles qui étaient en sortie au passage précédent. */
+  let out = new Set<string>()
+  const isOut = (key: string) =>
+    state.value.creatures.some((c) => c.outing && `own-${c.id}` === key)
+
   function refresh() {
     const w = world.value
     const before = new Map(residents.value.map((r) => [r.key, r]))
@@ -112,6 +117,8 @@ export function useTravel(game: Game) {
         const from = places.get(key)
         if (owner) enter = started ? 'right' : null
         else if (w && from && from !== screen) enter = sideOf(w, screen, from)
+        // De retour de sortie, elle entre par le bord.
+        else if (out.has(key)) enter = 'right'
       }
       next.push({ key, creature, owner, from: home, enter, exit: null })
     }
@@ -120,7 +127,7 @@ export function useTravel(game: Game) {
       let exit = old.exit
       if (!exit) {
         const to = w && !old.owner ? placeOf(w, old.creature.id) : null
-        if (old.owner) exit = 'right'
+        if (old.owner || isOut(key)) exit = 'right'
         else if (w && connected && to && to !== screen) exit = sideOf(w, screen, to)
         else continue // Mise au repos : elle disparaît sans voyager.
         leaving.set(
@@ -133,6 +140,7 @@ export function useTravel(game: Game) {
       }
       next.push({ ...old, exit })
     }
+    out = new Set(state.value.creatures.filter((c) => c.outing).map((c) => `own-${c.id}`))
     places = new Map(
       state.value.creatures.map((c) => [`own-${c.id}`, w ? placeOf(w, c.id) : null]),
     )
@@ -230,8 +238,8 @@ export function useTravel(game: Game) {
     for (const f of friends.value) {
       list.push({ to: friendTarget(f.code), label: t(
           `Chez ${f.name || 'mon ami'}`,
-          `To ${f.name || 'my friend'}`,
-          `Zu ${f.name || 'meinem Freund'}`,
+          `${f.name || 'My friend'}’s place`,
+          `Bei ${f.name || 'meinem Freund'}`,
         ) })
     }
     return list
@@ -276,7 +284,7 @@ export function useTravel(game: Game) {
   /** Amis chez qui l'une des nôtres est arrivée. */
   const visiting = () =>
     state.value.creatures.flatMap((c) => {
-      const place = c.shown ? world.value?.places[c.id] : undefined
+      const place = c.shown && !c.outing ? world.value?.places[c.id] : undefined
       return (place && friendOf(place)) || []
     })
 

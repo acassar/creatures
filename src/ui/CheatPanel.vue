@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import {
   addXp,
+  endOutings,
   forceMood,
   resetDay,
   restart,
@@ -83,6 +84,7 @@ function force(m: Mood) {
       <button @click="cheat((s, id) => addXp(s, id, 1000))">+1000 XP</button>
       <button @click="apply((s) => addEgg(s))">{{ t('Nouvel œuf', 'New egg', 'Neues Ei') }}</button>
       <button @click="apply(resetDay)">{{ t('Remettre le jour à zéro', 'Reset the day', 'Tag zurücksetzen') }}</button>
+      <button @click="apply(endOutings)">{{ t('Retour de sortie', 'End the outing', 'Ausflug beenden') }}</button>
     </div>
     <div class="row">
       <span>{{ t('Âge', 'Age', 'Alter') }}</span>

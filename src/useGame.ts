@@ -5,6 +5,7 @@ import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import type { Friend } from './core/friends'
 import { isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
+import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import { live, nextRequest } from './core/solo'
 import type { GameState, Need, Settings, Shell } from './core/types'
@@ -20,6 +21,8 @@ const CONNECT_WAIT_MS = 10_000
 
 /** La page ne se crée un code qu'une fois : effacé, il le reste. */
 const AUTO_KEY = 'creatures-auto-key'
+/** Code donné à la main et pas encore rejoint : retenu si la page se ferme avant. */
+const JOIN_KEY = 'creatures-joining'
 const SCREEN_KEY = 'creatures-screen'
 /** Propre à cet appareil, hors de la sauvegarde partagée. */
 function screenId(): string {
@@ -58,11 +61,22 @@ export function useGame() {
   /** Téléphone dont la partie n'a jamais vu de PC : il la fait vivre seul. */
   const solo = computed(() => bridge.device === 'phone' && !state.value.computer)
   let connectingSince = 0
+  const stillConnecting = (now: number) =>
+    syncStatus.value === 'connecting' && now - connectingSince < CONNECT_WAIT_MS
+  // Une coupure redonne le même délai qu'au lancement.
+  watch(syncStatus, (next) => next === 'connecting' && (connectingSince = performance.now()))
   const sync = createSync({
     state: () => state.value,
     replace: (next) => (state.value = next),
     today,
-    status: (next) => (syncStatus.value = next),
+    joined: () => localStorage.removeItem(JOIN_KEY),
+    status: (next) => {
+      // Après une coupure aussi, on attend le serveur avant de faire vivre.
+      if (next === 'connecting' && syncStatus.value !== 'connecting') {
+        connectingSince = performance.now()
+      }
+      syncStatus.value = next
+    },
     friendCode: (code) => (friendCode.value = code),
     visitors: (list) => (friends.value = list),
     met: (met) => greeted(met),
@@ -151,9 +165,7 @@ export function useGame() {
           if (bridge.device !== 'phone' && !state.value.computer && state.value.creatures.length) {
             state.value = { ...state.value, computer: true }
           }
-          const waiting =
-            syncStatus.value === 'connecting' && now - connectingSince < CONNECT_WAIT_MS
-          if (solo.value && !waiting && isActive(activity)) {
+          if (solo.value && !stillConnecting(now) && isActive(activity)) {
             state.value = live(state.value, Date.now(), today(), settings.value.demand)
           }
           // Par tranches d'une minute pour que l'accéléré reste fidèle.
@@ -171,6 +183,10 @@ export function useGame() {
           }
         }
       }
+      // Les sorties durent en temps réel, même en pause. Après le battement : sans PC,
+      // le temps passé dehors ne doit pas vider ses jauges. Le serveur d'abord : la
+      // partie à jour y est peut-être déjà rentrée avec autre chose.
+      if (!following.value && !stillConnecting(now)) state.value = comeBack(state.value, Date.now())
       sinceSave += elapsed
       if (sinceSave >= 5) await persist()
     } finally {
@@ -189,14 +205,18 @@ export function useGame() {
     apply((s) => applyAction(s, action, today()))
   }
 
-  function connect() {
-    connectingSince = performance.now()
-    sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device, screen)
+  /** `changed` : le code vient d'être donné à la main sur ce téléphone. */
+  function connect(changed = false) {
+    const { url, key } = settings.value.sync
+    const phone = bridge.device === 'phone'
+    if (phone && changed) localStorage.setItem(JOIN_KEY, key)
+    sync.connect(url, key, bridge.device, screen, phone && localStorage.getItem(JOIN_KEY) === key)
   }
 
   function updateSettings(patch: Partial<Settings>) {
+    const joined = !!patch.sync && patch.sync.key !== settings.value.sync.key
     settings.value = { ...settings.value, ...patch }
-    if (patch.sync) connect()
+    if (patch.sync) connect(joined)
     void persist()
   }
 
@@ -242,8 +262,9 @@ export function useGame() {
       }
     }
     ready.value = true
+    const saved = settings.value.sync.key
     if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
-    connect()
+    connect(settings.value.sync.key !== saved)
     await bridge.onFloors?.((next) => {
       // La liste arrive chaque seconde : ne prévenir que d'un changement.
       if (JSON.stringify(next) !== JSON.stringify(floors.value)) floors.value = next

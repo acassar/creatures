@@ -707,6 +707,29 @@ body,
   padding: 8px 4px 6px;
   font-size: 12px;
 }
+.panel .bag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bag li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: var(--raised);
+  font-size: 11px;
+}
+.bag img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
 .care img {
   height: 24px;
   object-fit: contain;
@@ -723,6 +746,12 @@ body,
   background: #262145;
   color: #f4f1ff;
   pointer-events: none;
+}
+button.toast {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
 }
 .panel.error {
   right: 8px;

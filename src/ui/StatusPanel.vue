@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { mood } from '../core/game'
 import { t } from '../i18n'
+import { PLACES } from '../core/outings'
 import { MAX_NAME, STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import { SPECIES } from '../core/species'
 import { title } from '../core/title'
@@ -38,6 +39,10 @@ const goal = computed(() => (next.value ? STAGE_XP[next.value] : null))
 const aptitudes = computed(() => visibleAptitudes(props.creature).map((a) => APTITUDES[a]))
 const status = computed(() => {
   if (props.paused) return t('Détection en pause', 'Detection paused', 'Erkennung pausiert')
+  if (props.creature.outing) {
+    const { where } = PLACES[props.creature.outing.place]
+    return t(`En sortie ${where}`, `Out ${where}`, `Unterwegs ${where}`)
+  }
   if (stage.value === 'egg') {
     return props.solo
       ? t("L'œuf éclot bientôt, reste avec lui", 'The egg hatches soon, stay with it', 'Das Ei schlüpft bald, bleib bei ihm')
@@ -120,7 +125,7 @@ const gauges = computed(() => [
         <i :style="{ width: percent(g.value) }" />
       </div>
     </div>
-    <div class="care">
+    <div v-if="!creature.outing" class="care">
       <button @click="emit('care', 'hunger')"><img :src="iconUrl('apple')" alt="" />{{ t('Nourrir', 'Feed', 'Füttern') }}</button>
       <button @click="emit('care', 'play')">
         <img :src="iconUrl('ball')" alt="" />{{ t('Lancer la balle', 'Throw the ball', 'Ball werfen') }}

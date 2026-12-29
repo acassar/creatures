@@ -67,7 +67,16 @@ plus être mises à jour et il faut réinstaller à la main.
 
 La page et l'application existent en français, anglais et allemand : la langue est
 celle de l'appareil (anglais pour les autres) et se change dans **Réglages**. L'icône
-près de l'horloge et l'extension VS Code restent en français pour l'instant.
+près de l'horloge, ainsi que les menus et messages propres à l'extension VS Code,
+restent en français pour l'instant.
+
+## Sorties
+
+Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)
+ou à la plage (6 h). Elle revient avec un souvenir, parfois un accessoire à lui faire
+porter (plus souvent après une longue sortie). Pendant ce temps ses jauges ne bougent
+pas. C'est compté en temps réel, avec ou sans PC, application fermée comprise. La
+rappeler avant l'heure la fait rentrer les mains vides.
 
 ## Voyager
 

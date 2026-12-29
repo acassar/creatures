@@ -1,3 +1,6 @@
+import type { AccessoryId, ItemId, Items } from './items'
+import type { Outing } from './outings'
+
 export type Stage = 'egg' | 'baby' | 'child' | 'teen' | 'adult' | 'senior'
 export type Variant = 'common' | 'rare' | 'epic' | 'legendary'
 export type Rarity = Variant
@@ -71,6 +74,10 @@ export interface Creature {
   temperSeconds: number
   /** Affichée : elle vit et grandit. Sinon elle se repose, figée. */
   shown: boolean
+  /** L'accessoire qu'elle porte. */
+  wearing: AccessoryId | null
+  /** Partie en sortie : absente de l'écran, ses jauges ne bougent pas. */
+  outing: Outing | null
 }
 
 export interface GameState {
@@ -78,6 +85,10 @@ export interface GameState {
   creatures: Creature[]
   /** XP d'activité du joueur, qui fait arriver les œufs. */
   playerXp: number
+  /** Objets possédés et non portés. */
+  items: Items
+  /** La dernière trouvaille rapportée d'une sortie, pour l'annoncer. */
+  found: { id: number; item: ItemId; at: number } | null
   /** Compteurs remis à zéro chaque jour. */
   day: {
     date: string

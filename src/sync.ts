@@ -49,6 +49,8 @@ export interface Game {
   /** Quelqu'un vient de taper notre code de rencontre. */
   met?(met: Met): void
   state(): GameState
+  /** La première partie de l'espace a été prise en compte. */
+  joined?(): void
   replace(state: GameState): void
   today(): string
   status(status: SyncStatus): void
@@ -65,6 +67,8 @@ function ahead(a: GameState, b: GameState): number {
     Math.min(1, s.creatures.length),
     s.playerXp,
     s.creatures.reduce((sum, c) => sum + c.xp, 0),
+    // À égalité, ne pas perdre une trouvaille rapportée hors ligne.
+    s.found?.at ?? 0,
   ]
   const other = score(b)
   return score(a).map((v, i) => v - other[i]!).find((d) => d !== 0) ?? 0
@@ -74,6 +78,8 @@ export function createSync(game: Game, open: typeof io = io) {
   let socket: Socket | undefined
   let status: SyncStatus = 'off'
   let fresh = true
+  /** Lien tapé ou ouvert à la main : on rejoint la partie qu'il désigne. */
+  let joining = false
   let retry: ReturnType<typeof setTimeout> | undefined
   const activities = new Map<string, { activity: Activity; at: number }>()
 
@@ -99,7 +105,11 @@ export function createSync(game: Game, open: typeof io = io) {
     if (fresh) {
       fresh = false
       // À la connexion, la partie la plus avancée l'emporte : rien n'est perdu.
-      if (remote && ahead(remote, local) >= 0) game.replace(remote)
+      // Qui rejoint par un lien prend cette partie, même si la sienne est plus avancée.
+      const wanted = joining && !!remote?.creatures.length
+      joining = false
+      game.joined?.()
+      if (remote && (wanted || ahead(remote, local) >= 0)) game.replace(remote)
       else if (message.leader) push()
       else if (local.creatures.length) socket?.emit('relay', { kind: 'offer', data: packState(local) })
     } else if (remote && !message.leader) {
@@ -139,8 +149,9 @@ export function createSync(game: Game, open: typeof io = io) {
   return {
     meetOpen: (gift: Gift) => ask('meet-open', { gift }),
     meetJoin: (code: string, gift: Gift) => ask('meet-join', { code, gift }),
-    connect(url: string, key: string, device: Device, screen?: string) {
+    connect(url: string, key: string, device: Device, screen?: string, join = false) {
       this.disconnect()
+      joining = join
       if (!url || !key) return
       set('connecting')
       socket = open(url, { auth: { key, device, screen }, transports: ['websocket'] })

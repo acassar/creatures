@@ -85,7 +85,7 @@ const nameOf = (code: string) => props.friends.find((f) => f.code === code)
         t(
           "Quand vous vous êtes ajoutés tous les deux, envoyez-vous vos créatures depuis l'onglet Compagnon (« Envoyer vers »). Ils voient ton pseudo et l'apparence de tes créatures affichées, rien d'autre.",
           'Once you have both added each other, send your creatures from the Companion tab (“Send to”). They see your nickname and how your shown creatures look, nothing else.',
-          'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch eure Kreaturen über den Tab „Gefährte“ („Schicken nach“). Die anderen sehen nur deinen Spitznamen und das Aussehen deiner angezeigten Kreaturen.',
+          'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch eure Kreaturen über den Tab „Gefährte“ („Ziel“). Die anderen sehen nur deinen Spitznamen und das Aussehen deiner angezeigten Kreaturen.',
         )
       }}
     </p>

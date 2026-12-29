@@ -6,6 +6,7 @@ L'ordre des lignes doit rester celui de src/ui/sprites.ts.
 from pathlib import Path
 from PIL import Image, ImageDraw
 import accessories
+import items
 import marks
 import species
 from rig import H, render, stroke
@@ -100,6 +101,8 @@ ANIMATIONS = {
 # L'échelle de dessin du rig, par âge.
 STAGES = {'baby': 'bebe', 'child': 'enfant', 'teen': 'ado', 'adult': 'adulte', 'senior': 'senior'}
 APTITUDES = ['code', 'game', 'creative', 'music']
+# Les accessoires à porter (src/core/items.ts), dès le stade bébé.
+WORN = ['bow', 'cap', 'scarf', 'flower', 'glasses', 'crown']
 
 
 def draw(name, variant, stage, frame, anchors=None):
@@ -239,12 +242,14 @@ def main():
                     rows.append(row)
                 sheet(rows).save(OUT / f'{name}-{stage}-{variant}.png')
             # Les accessoires suivent les poses, quelle que soit la couleur.
-            for aptitude in APTITUDES:
+            for aptitude in [*APTITUDES, *WORN]:
                 left = iter(anchors)
                 sheet([
                     [accessories.draw(aptitude, N, name, next(left)) for _ in frames]
                     for frames in ANIMATIONS.values()
                 ]).save(OUT / f'acc-{name}-{stage}-{aptitude}.png')
+    for name, rows in items.ICONS.items():
+        items.icon(rows).save(OUT / f'item-{name}.png')
     for name, rows in ICONS.items():
         icon(rows).save(OUT / f'fx-{name}.png')
     # La variante n'est tirée qu'à l'éclosion : l'œuf ne la montre pas.
