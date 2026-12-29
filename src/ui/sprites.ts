@@ -1,4 +1,4 @@
-import type { Aptitude, Mood, Species, Stage, Variant } from '../core/types'
+import type { Aptitude, Mood, Shell, Species, Stage, Variant } from '../core/types'
 
 export const FRAME = 48
 export const COLUMNS = 4
@@ -53,9 +53,15 @@ const files = import.meta.glob<string>('../assets/sprites/*.png', {
 
 const sheet = (name: string): string => files[`../assets/sprites/${name}.png`]!
 
-/** L'œuf est le même pour tous : l'espèce reste une surprise. */
-export const sheetUrl = (species: Species, stage: Stage, variant: Variant): string =>
-  sheet(stage === 'egg' ? 'egg' : `${species}-${stage}-${variant}`)
+/** L'allure d'un œuf ne dit rien de l'espèce : elle reste une surprise. */
+export const eggUrl = (shell: Shell): string => sheet(shell ? `egg-${shell}` : 'egg')
+
+export const sheetUrl = (
+  species: Species,
+  stage: Stage,
+  variant: Variant,
+  shell: Shell = 0,
+): string => (stage === 'egg' ? eggUrl(shell) : sheet(`${species}-${stage}-${variant}`))
 
 /** Couche d'accessoire d'une aptitude, à superposer à la planche de la créature. */
 export const accessoryUrl = (species: Species, stage: Stage, aptitude: Aptitude): string =>

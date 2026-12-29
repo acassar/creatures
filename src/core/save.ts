@@ -32,6 +32,7 @@ function parseCreature(raw: any, id: number): Creature {
     id: num(raw?.id, id),
     species: Object.hasOwn(SPECIES, raw?.species) ? raw.species : 'elephant',
     variant: VARIANTS.includes(raw?.variant) ? raw.variant : 'common',
+    shell: [1, 2, 3].includes(raw?.shell) ? raw.shell : 0,
     nickname: typeof raw?.nickname === 'string' ? cleanName(raw.nickname) : '',
     xp: num(raw?.xp, 0),
     gauges: { hunger: num(raw?.gauges?.hunger, 100), play: num(raw?.gauges?.play, 100) },

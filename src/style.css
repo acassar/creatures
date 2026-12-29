@@ -833,3 +833,38 @@ body,
   text-align: center;
   color: var(--accent);
 }
+
+/* L'accueil : trois œufs côte à côte. */
+.eggs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.panel .eggs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 12px;
+}
+.panel .eggs button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #473e7c;
+}
+/* La planche de l'œuf : 4 images de 4 poses, affichées en double taille. */
+.eggs .portrait {
+  background-size: 384px auto;
+}
+.eggs button[aria-pressed='true'] .portrait {
+  animation: egg-wobble 2s steps(4) infinite;
+}
+@keyframes egg-wobble {
+  to {
+    background-position-x: -384px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eggs button[aria-pressed='true'] .portrait {
+    animation: none;
+  }
+}

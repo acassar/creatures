@@ -303,7 +303,12 @@ onUnmounted(() => {
       Elles sont ailleurs
     </button>
     <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
-      <StarterPanel :solo="game.solo.value" @start="game.start" @join="panel = 'settings'" />
+      <StarterPanel
+        :solo="game.solo.value"
+        :name="state.name"
+        @start="game.start"
+        @join="panel = 'settings'"
+      />
     </section>
     <section
       v-else-if="panel && !fullscreen"
