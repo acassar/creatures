@@ -133,7 +133,7 @@ une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus
 voit ton pseudo et l'apparence de tes créatures affichées, rien d'autre. Il faut
 être sur le même serveur. Un clic sur la créature d'un ami en visite permet de la
 caresser, de lui donner une friandise ou de jouer avec elle (elle réagit chez toi
-seulement).
+seulement). Tu peux aussi la **renvoyer** chez son maître.
 
 Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : salut,
 balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses

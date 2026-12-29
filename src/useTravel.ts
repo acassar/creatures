@@ -24,6 +24,8 @@ export interface Resident {
   key: string
   creature: Creature
   owner?: string
+  /** Pour une créature en visite : son maître et son numéro chez lui. */
+  from?: { code: string; id: number }
   enter: Side | null
   exit: Side | null
 }
@@ -68,7 +70,7 @@ export function useTravel(game: Game) {
 
   /** Ce qui doit être sur cet écran, avec d'où ça vient et où ça va. */
   const wanted = computed(() => {
-    const here = new Map<string, { creature: Creature; owner?: string }>()
+    const here = new Map<string, Pick<Resident, 'creature' | 'owner' | 'from'>>()
     if (elsewhere.value) return here
     const w = world.value
     for (const creature of state.value.creatures) {
@@ -84,7 +86,9 @@ export function useTravel(game: Game) {
         .slice(0, 6)
         .forEach(({ f, v }, i) => {
           const creature = visitorCreature(-1 - i, v)
-          if (creature) here.set(`${f.code}-${v.id}`, { creature, owner: f.name || 'Ami' })
+          if (!creature) return
+          const from = v.id === undefined ? undefined : { code: f.code, id: v.id }
+          here.set(`${f.code}-${v.id}`, { creature, owner: f.name || 'Ami', from })
         })
     }
     return here
@@ -101,7 +105,7 @@ export function useTravel(game: Game) {
     const w = world.value
     const before = new Map(residents.value.map((r) => [r.key, r]))
     const next: Resident[] = []
-    for (const [key, { creature, owner }] of wanted.value) {
+    for (const [key, { creature, owner, from: home }] of wanted.value) {
       const old = before.get(key)
       window.clearTimeout(leaving.get(key))
       leaving.delete(key)
@@ -111,7 +115,7 @@ export function useTravel(game: Game) {
         if (owner) enter = started ? 'right' : null
         else if (w && from && from !== screen) enter = sideOf(w, screen, from)
       }
-      next.push({ key, creature, owner, enter, exit: null })
+      next.push({ key, creature, owner, from: home, enter, exit: null })
     }
     for (const [key, old] of before) {
       if (wanted.value.has(key)) continue
