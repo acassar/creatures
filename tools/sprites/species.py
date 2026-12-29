@@ -37,20 +37,13 @@ DOG_BLACK = ['#07060a', '#0d0c11', '#141219', '#1d1b23', '#2b2933', '#45424e']
 
 
 def dog_coat(put, gid, N, centre, radius, dark, coat):
-    """Mouchetures et harnais rouge. Comptés depuis le corps : ils le suivent sans grouiller."""
+    """Mouchetures. Comptés depuis le corps : ils le suivent sans grouiller."""
     (cx, cy), (rx, ry) = centre, radius
-    harness = [H('#7a1420'), H('#c9202e'), H('#ee4a4a')]
     for j in range(N):
         for i in range(N):
             if gid[j][i] not in ('b', 'fl', 'tail'):
                 continue
             dx, dy = i - cx, j - cy
-            # Harnais : une sangle derrière les pattes avant et une autre sur le poitrail.
-            strap = dx - rx * .08
-            belly = dy - ry * .2
-            if gid[j][i] == 'b' and dy < ry * .75 and (0 <= strap < 3 or (strap >= 0 and 0 <= belly < 3)):
-                put(i, j, harness[2 if (0 <= strap < 1 or (strap >= 3 and belly < 1)) else 1])
-                continue
             noise = (dx * 37 + dy * 91 + dx * dy * 13) % 17
             if gid[j][i] == 'tail':
                 if noise == 0:
