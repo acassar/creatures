@@ -63,6 +63,9 @@ plus être mises à jour et il faut réinstaller à la main.
 - « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
   le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
   de l'horloge, ou en relançant l'application.
+- **Relancer l'application** alors qu'elle tourne déjà rappelle aussi les
+  créatures envoyées ailleurs (autre écran, autre appareil, chez un ami). Celles
+  en sortie la finissent.
 - L'icône près de l'horloge donne les réglages et la pause.
 
 ## Langues
@@ -150,11 +153,6 @@ créatures ; l'œuf demande une place libre. Le serveur doit être à jour.
 Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : salut,
 balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses
 et de bonne humeur. Tes compagnons le font aussi entre eux, plus rarement.
-
-**Rencontre côte à côte** (même onglet) : l'un montre un code à quatre chiffres,
-l'autre le tape. Chacun choisit un salut, une friandise ou une balle pour l'autre :
-vous devenez amis, c'est la fête et 20 XP (une fois par jour et par ami, comptés
-aussi pour l'œuf), même PC éteint. Aucune position n'est utilisée. Le serveur doit être à jour.
 
 ## Vie privée
 
