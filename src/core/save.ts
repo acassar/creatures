@@ -78,7 +78,10 @@ function parseState(s: any, today: string): GameState | null {
     successes: num(s.day?.successes, 0),
     met: strings(s.day?.met),
   }
-  state.computer = s.computer === true
+  // Sauvegarde d'avant ce champ : seul un PC détecte des aptitudes.
+  state.computer =
+    s.computer ?? state.creatures.some((c) => Object.values(c.aptitudes).some((m) => m > 0))
+  state.computer = state.computer === true
   state.seenAt = num(s.seenAt, 0)
   state.visitAt = num(s.visitAt, 0)
   const next = s.nextRequest

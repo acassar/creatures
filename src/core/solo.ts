@@ -54,6 +54,8 @@ export function live(
 
   const day = dayFor(next, today)
   const gained = Math.max(0, Math.min(VISIT_XP, DAILY_ACTIVITY_XP - day.activityXp))
+  // Plafond atteint : la visite reste due, elle comptera demain.
+  if (!gained) return next
   day.activityXp += gained
   next = {
     ...next,

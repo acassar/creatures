@@ -324,3 +324,13 @@ test('les notifications demandent un espace enregistré et un service de push co
   expect(await call('DELETE', { endpoint: good })).toBe(200)
   expect(await saved()).not.toContain(good)
 })
+
+test('à rang égal, la page visible mène plutôt que la page masquée', async () => {
+  const key = KEY
+  const hidden = join_('phone', key)
+  expect((await hidden.next()).leader).toBe(true)
+  const seen = join_('phone', key)
+  expect((await seen.next()).leader).toBe(false)
+  hidden.socket.emit('present', false)
+  expect((await seen.next()).leader).toBe(true)
+})
