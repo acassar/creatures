@@ -89,6 +89,16 @@ function parseState(s: any, today: string): GameState | null {
   if (next && (next.need === 'hunger' || next.need === 'play')) {
     state.nextRequest = { id: num(next.id, 0), need: next.need, at: num(next.at, 0) }
   }
+  // Sauvegarde d'avant ce champ : seul un PC détecte des aptitudes.
+  state.computer =
+    s.computer ?? state.creatures.some((c) => Object.values(c.aptitudes).some((m) => m > 0))
+  state.computer = state.computer === true
+  state.seenAt = num(s.seenAt, 0)
+  state.visitAt = num(s.visitAt, 0)
+  const next = s.nextRequest
+  if (next && (next.need === 'hunger' || next.need === 'play')) {
+    state.nextRequest = { id: num(next.id, 0), need: next.need, at: num(next.at, 0) }
+  }
   state.name = typeof s.name === 'string' ? s.name.slice(0, 20) : ''
   state.friends = strings(s.friends).slice(0, MAX_FRIENDS)
   state.opened = strings(s.opened).slice(-MAX_OPENED)
