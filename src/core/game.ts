@@ -25,6 +25,7 @@ import {
   stageFor,
 } from './rules'
 import { isUnique } from './species'
+import { fixedName } from './title'
 import { TEMPER_MIN, nextTemper, outdated } from './temper'
 import type { Activity, Creature, Demand, GameState, Mood, Need, Shell, Species } from './types'
 
@@ -264,7 +265,7 @@ export const cleanName = (name: string) => name.trim().slice(0, MAX_NAME).trim()
 
 /** Nomme une créature ; un nom vide lui rend celui de son espèce. */
 export function rename(state: GameState, id: number, nickname: string): GameState {
-  return update(state, id, (c) => ({ ...c, nickname: cleanName(nickname) }))
+  return update(state, id, (c) => (fixedName(c) ? c : { ...c, nickname: cleanName(nickname) }))
 }
 
 const FRIEND_CODE = /^[0-9a-f]{12}$/

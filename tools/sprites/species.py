@@ -26,7 +26,7 @@ SPECIES = {
     'llama': dict(ramp=['#4a3326', '#8a6a4c', '#bd9c74', '#dcc199', '#f1dfbb', '#fff5de'], accent=PINK),
     'redpanda': dict(ramp=['#2a0f10', '#561d17', '#87301d', '#b44a24', '#d66e34', '#f0a058'], accent=CREAM),
     'octopus': dict(ramp=['#2c1246', '#4e2170', '#733598', '#9a50b9', '#c079d4', '#e7b4ee'], accent=PINK),
-    # D'après des photos : robe rouanne et mouchetée, tête et oreilles noires.
+    # D'après des photos : tête et dos noirs, ventre blanc, pattes mouchetées.
     'dog': dict(ramp=['#15131a', '#3c3944', '#66636d', '#939099', '#bfbcc2', '#e6e4e7'], accent=PINK),
     'dragon': dict(ramp=['#0c2f33', '#12514f', '#1c7a68', '#2ea57c', '#58cd90', '#b5f0b4'],
                    accent=['#8a5a16', '#c98f26', '#f0bd45', '#ffe58a']),
@@ -36,25 +36,110 @@ SPECIES = {
 DOG_BLACK = ['#07060a', '#0d0c11', '#141219', '#1d1b23', '#2b2933', '#45424e']
 
 
-def dog_coat(put, gid, N, centre, radius, dark):
-    """Mouchetures et harnais rouge. Comptés depuis le corps : ils le suivent sans grouiller."""
+def dog_coat(put, gid, N, centre, radius, dark, coat):
+    """Mouchetures. Comptés depuis le corps : ils le suivent sans grouiller."""
     (cx, cy), (rx, ry) = centre, radius
-    harness = [H('#7a1420'), H('#c9202e'), H('#ee4a4a')]
     for j in range(N):
         for i in range(N):
             if gid[j][i] not in ('b', 'fl', 'tail'):
                 continue
             dx, dy = i - cx, j - cy
-            # Harnais : une sangle derrière les pattes avant et une autre sur le poitrail.
-            strap = dx - rx * .08
-            belly = dy - ry * .2
-            if gid[j][i] == 'b' and dy < ry * .75 and (0 <= strap < 3 or (strap >= 0 and 0 <= belly < 3)):
-                put(i, j, harness[2 if (0 <= strap < 1 or (strap >= 3 and belly < 1)) else 1])
-                continue
             noise = (dx * 37 + dy * 91 + dx * dy * 13) % 17
-            # Plus dense sur le dos.
-            if noise in (0, 5) or (noise == 9 and dy < 0):
+            if gid[j][i] == 'tail':
+                if noise == 0:
+                    put(i, j, coat[2])
+            elif dy < ry * .1:
+                # Sur le dos noir, de rares poils gris.
+                if noise == 0:
+                    put(i, j, coat[2])
+            # Mouchetures noires sur le blanc, serrées au bout des pattes.
+            elif noise in (0, 5, 9) or (dy > ry * 1.05 and noise in (2, 12, 14)):
                 put(i, j, dark[3])
+
+
+def dog_face(put, ex, ey, k, mood, blink, mouth):
+    """Sur le poil noir : œil blanc, traits clairs et sourcils fauves, pour lire l'humeur."""
+    ew, eh = (2, 3) if k < 1.4 else (3, 5)
+    white, tan = H('#ffffff'), H('#d99a52')
+    pupil, line = H('#120f1c'), H('#07060a')
+    tongue, lip = H('#f2778f'), H('#6b2b45')
+    w, h = ew + 3, eh + 2
+    x0, y0 = ex - 2, ey - 1
+
+    def eye(top=lambda q: 0):
+        """Globe blanc cerné ; `top` abaisse la paupière, colonne par colonne."""
+        for q in range(w):
+            first = max(top(q), 1 if q in (0, w - 1) else 0)
+            last = h - 1 if q in (0, w - 1) else h
+            for r in range(first, last):
+                put(x0 + q, y0 + r, white)
+            put(x0 + q, y0 + first - 1, line)
+            put(x0 + q, y0 + last, line)
+        for r in range(h):
+            put(x0 - 1, y0 + r, line)
+            put(x0 + w, y0 + r, line)
+
+    def iris(dx, dy, wide, tall):
+        for q in range(wide):
+            for r in range(tall):
+                put(x0 + dx + q, y0 + dy + r, pupil)
+        put(x0 + dx, y0 + dy, white)
+
+    def stroke_(points, c):
+        for q, r in points:
+            put(x0 + q, y0 + r, c)
+            put(x0 + q, y0 + r + 1, c)
+
+    if blink or mood == 'dort':
+        stroke_([(q, (0 if q in (0, w - 1) else 1)) for q in range(w)], white)
+        brow = [(q, -2) for q in range(1, w - 1)]
+    elif mood in ('joie', 'baille'):
+        stroke_([(q, abs(q - w // 2) - 1) for q in range(w)], white)
+        brow = [(q, -3) for q in range(1, w - 1)]
+    elif mood == 'boude':
+        eye(lambda q: h // 2 - (1 if q >= w - 2 else 0))
+        iris(1, h // 2 + 1, ew, 2)
+        brow = [(q, 1 - q // 2) for q in range(w)]
+    elif mood == 'fache':
+        eye(lambda q: 1 + q // 2)
+        iris(w - ew, 3, ew - 1, h - 4)
+        brow = [(q, -2 + q // 2) for q in range(-1, w + 1)]
+    elif mood == 'surpris':
+        eye()
+        iris(2, 2, 2, 3)
+        brow = [(q, -4) for q in range(1, w - 1)]
+    else:
+        eye()
+        iris(w - ew - 1, 1, ew, h - 2)
+        brow = [(q, -3 - (1 if 0 < q < w - 1 else 0)) for q in range(w - 1)]
+    for q, r in brow:
+        put(x0 + q, y0 + r, tan)
+        put(x0 + q, y0 + r + 1, tan)
+
+    mx, my = mouth
+    if mood in ('joie', 'baille', 'surpris'):
+        deep = 3 if mood == 'joie' else 4
+        for q in range(-3, 3):
+            put(mx + q, my, line)
+            for r in range(1, deep):
+                if -2 <= q <= 1:
+                    put(mx + q, my + r, lip)
+        for q in range(-2, 1):
+            put(mx + q, my + deep - 1, tongue)
+            put(mx + q, my + deep, tongue)
+    elif mood == 'fache':
+        for q in range(-3, 3):
+            put(mx + q, my, line)
+            put(mx + q, my + 1, white if q % 2 else lip)
+            put(mx + q, my + 2, line)
+    else:
+        sad = mood == 'boude'
+        for q in range(-3, 2):
+            put(mx + q, my + (1 if sad and q < -1 else 0), line)
+        if mood is None and not blink:
+            put(mx - 1, my + 1, tongue)
+            put(mx, my + 1, tongue)
+    return ew, eh
 
 
 def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, blink=False,
@@ -80,7 +165,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         lw *= .85
     up = trunk == 'up'
     parts = []
-    # Le chien a une tête et des oreilles noires, des pattes claires.
+    # Le chien a la tête, les oreilles et le dos noirs ; le ventre et les pattes clairs.
     dog = name == 'dog'
     DARK_COAT = [H(c) for c in DOG_BLACK] if ramp == SPECIES['dog']['ramp'] else [R[0], R[0], R[1], R[1], R[2], R[3]]
     SKULL = DARK_COAT if dog else R
@@ -124,7 +209,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
             E('tail', x, y + tail_end, w, w, R, -.2)
     if name == 'dog':
         # Queue en panache.
-        chain('tail', ((back + 1, by - .5), (back - 3.8, by - 1), (back - 4.2, by - 5.5 + tail_end)), 1.2, 1.7)
+        chain('tail', ((back + 1, by - .5), (back - 3.8, by - 1), (back - 4.2, by - 5.5 + tail_end)), 1.2, 1.7, PAWS, -.5)
         # Oreille du fond.
         chain('fe', ((hx + hr * .4, hy - hr * .75), (hx + hr * 1.05, hy - hr * .55),
                      (hx + hr * .95, hy + hr * (.6 - .5 * ear_flap))), hr * .22, hr * .3, DARK_COAT, -.6)
@@ -160,7 +245,16 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
             end = (x + dx * 3, G - .8 - lift * .8 - (3 if up and i in (0, 3) else 0))
             chain('fl' if i in (1, 2) else 'b', ((x, hy + hr * .5), (x + dx * .5, G + .5), end), 1.7, .8, sh=-.5 if i in (1, 2) else 0)
     else:
-        E('b', bx, by, brx * (1.05 if name == 'duck' else 1), bry)
+        E('b', bx, by, brx * (1.05 if name == 'duck' else 1), bry, SKULL)
+    if dog:
+        # Ventre et poitrail blancs, au bord irrégulier.
+        belly = [(bx + brx * .2, by + bry * .5, brx * .76, bry * .5)]
+        belly += [(bx + brx * x, by + bry * y, brx * .2, bry * .22) for x, y in ((-.35, .25), (.15, .06), (.7, .05))]
+        for x, y, rx, ry in belly:
+            E('b', x, y, rx, ry, PAWS)
+        # Quelques mèches grises sur le dos.
+        for x, y, rx, ry in ((-.62, -.2, .2, .2), (-.02, -.55, .26, .13), (.55, -.62, .2, .26)):
+            E('b', bx + brx * x, by + bry * y, brx * rx, bry * ry, R, -.9)
     if name in ('duck', 'owl', 'frog'):
         E('ei', bx + brx * .3, by + bry * .3, brx * .6, bry * .6, A if name != 'duck' else [R[2], R[3], R[4], R[5]])
     if name == 'llama':
@@ -212,10 +306,10 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
     if name == 'dog':
         # Museau long, grisonnant.
         E('h', hx + hr * .5, hy + hr * .3, hr * .5, hr * .42, SKULL, .4)
-        E('h', hx + hr * .82, hy + hr * .34, hr * .5, hr * .38, R, -.5)
+        E('h', hx + hr * .82, hy + hr * .36, hr * .52, hr * .4, R, .25)
         # Grande oreille tombante et frangée.
-        chain('e', ((hx - hr * .3, hy - hr * .78), (hx - hr * (.95 + .3 * ear_flap), hy - hr * .5),
-                    (hx - hr * .72, hy + hr * (1.35 - .65 * ear_flap))), hr * .26, hr * .44, DARK_COAT, .1)
+        chain('e', ((hx - hr * .5, hy - hr * .75), (hx - hr * (1.08 + .3 * ear_flap), hy - hr * .45),
+                    (hx - hr * .92, hy + hr * (1.35 - .65 * ear_flap))), hr * .24, hr * .4, DARK_COAT, .1)
     if name == 'llama':
         E('h', hx + hr * .7, hy + hr * .32, hr * .62, hr * .46, R, .75)
         ear('e', hx - hr * .5, hy - hr * .7, 1.6 * hr / 5, 5.2 * hr / 5, -.5, inner=True)
@@ -244,7 +338,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
     spot = lambda x, y, c: put(*at(x, y), c)
 
     if dog:
-        dog_coat(put, gid, N, (int(bx * k), int(by * k)), (brx * k, bry * k), DARK_COAT)
+        dog_coat(put, gid, N, (int(bx * k), int(by * k)), (brx * k, bry * k), DARK_COAT, R)
     if marks:
         marks(put, gid, R, dict(b=(bx * k, by * k, brx * k, bry * k), h=(hx * k, hy * k, hr * k)))
 
@@ -262,23 +356,10 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
             x, y = hx + hr * (.02 + .62 * u * u), hy - hr * (.9 - .95 * u)
             if y < ey2 / k - .3 or x > ex2 / k + 2:
                 put(*at(x, y), R[4])
-        ew, eh = (2, 3) if k < 1.4 else (3, 5)
-        rim = H('#8a5630')
-        closed = blink or mood in ('dort', 'joie', 'baille')
-        if not closed:
-            for q in range(ew):
-                put(ex2 + q, ey2 + eh, rim)
-            for w in range(eh):
-                put(ex2 - 1, ey2 + w, rim)
-                put(ex2 + ew, ey2 + w, H('#cfccd1'))
-        for q in range(ew):
-            put(ex2 + q, ey2 - 3, H('#b07a48'))
-    ew, eh = face(put, ex2, ey2, k, stage, mood, blink, DARK_COAT[2] if dog else A[2])
-    if dog and (blink or mood in ('dort', 'joie', 'baille')):
-        # Œil fermé : un trait clair, visible sur le noir.
-        for q in range(-1, ew + 1):
-            y = ey2 + eh - 1 if blink or mood == 'dort' else ey2 + eh // 2
-            put(ex2 + q, y, H('#a9a6ae'))
+    if dog:
+        ew, eh = dog_face(put, ex2, ey2, k, mood, blink, at(hx + hr * .78, hy + hr * .58))
+    else:
+        ew, eh = face(put, ex2, ey2, k, stage, mood, blink, A[2])
 
     # --- Nez, bec et bouche ---
     if name == 'cat':
@@ -300,8 +381,6 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         for a, b in ((0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)):
             put(nx + a, ny + b, INK)
         put(nx + 1, ny, H('#6a6572'))
-        for q in range(5):
-            spot(hx + hr * (.72 + q * .1), hy + hr * .56, R[1])
     if name in ('fox', 'redpanda'):
         nx, ny = at(hx + hr * (1.34 if name == 'fox' else .9), hy + hr * (.27 if name == 'fox' else .28))
         for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):

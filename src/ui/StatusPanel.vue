@@ -5,7 +5,7 @@ import { t } from '../i18n'
 import { PLACES } from '../core/outings'
 import { MAX_NAME, STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import { SPECIES } from '../core/species'
-import { title } from '../core/title'
+import { fixedName, givenName, title } from '../core/title'
 import type { Creature, Need } from '../core/types'
 import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
 import Portrait from './Portrait.vue'
@@ -66,7 +66,7 @@ const gauges = computed(() => [
     <div>
       <h2>{{ title(creature) }}</h2>
       <p v-if="stage !== 'egg'" class="chips">
-        <span v-if="creature.nickname" class="chip">{{ SPECIES[creature.species].name }}</span>
+        <span v-if="givenName(creature)" class="chip">{{ SPECIES[creature.species].name }}</span>
         <span class="chip">{{ STAGES[stage] }}</span>
         <span class="chip tint">{{ t('Variante', 'Variant', 'Variante') }} {{ VARIANTS[creature.variant] }}</span>
         <span v-for="a in aptitudes" :key="a" class="chip">{{ a }}</span>
@@ -75,7 +75,7 @@ const gauges = computed(() => [
     </div>
   </div>
 
-  <label>
+  <label v-if="!fixedName(creature)">
     {{ t('Son nom', 'Name', 'Name') }}
     <input
       v-model="draft"

@@ -4,6 +4,7 @@ import { t } from '../i18n'
 import { shownCount } from '../core/game'
 import { MAX_CREATURES, MAX_SHOWN, stageFor, xpToNextEgg } from '../core/rules'
 import { SPECIES } from '../core/species'
+import { givenName } from '../core/title'
 import type { Creature, GameState } from '../core/types'
 import Carnet from './Carnet.vue'
 import { STAGES, VARIANTS } from './labels'
@@ -49,7 +50,7 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
         : t('Œuf mystérieux', 'Mysterious egg', 'Geheimnisvolles Ei')
     }}</span>
       <span v-else>
-        <template v-if="c.nickname">{{ c.nickname }} · </template>{{ SPECIES[c.species].name }} · {{ STAGES[stageFor(c.xp)] }} · {{ VARIANTS[c.variant] }}
+        <template v-if="givenName(c)">{{ givenName(c) }} · </template>{{ SPECIES[c.species].name }} · {{ STAGES[stageFor(c.xp)] }} · {{ VARIANTS[c.variant] }}
       </span>
     </label>
   </template>

@@ -16,7 +16,13 @@ const NAMES = words<Species>({
   dog: ['Chien', 'Dog', 'Hund'],
 })
 
-const species = (id: Species, rarity: Rarity, traits: { smelly?: boolean } = {}) => ({
+/** `fixedName` : le nom qu'elle porte une fois éclose, sans pouvoir en changer. */
+interface Traits {
+  smelly?: boolean
+  fixedName?: string
+}
+
+const species = (id: Species, rarity: Rarity, traits: Traits = {}) => ({
   rarity,
   ...traits,
   get name() {
@@ -24,7 +30,7 @@ const species = (id: Species, rarity: Rarity, traits: { smelly?: boolean } = {})
   },
 })
 
-export const SPECIES: Record<Species, { name: string; rarity: Rarity; smelly?: boolean }> = {
+export const SPECIES: Record<Species, { name: string; rarity: Rarity } & Traits> = {
   elephant: species('elephant', 'common'),
   cat: species('cat', 'common'),
   frog: species('frog', 'common'),
@@ -36,7 +42,7 @@ export const SPECIES: Record<Species, { name: string; rarity: Rarity; smelly?: b
   redpanda: species('redpanda', 'epic'),
   octopus: species('octopus', 'epic'),
   dragon: species('dragon', 'legendary'),
-  dog: species('dog', 'unique', { smelly: true }),
+  dog: species('dog', 'unique', { smelly: true, fixedName: 'Monch' }),
 }
 
 export const ALL_SPECIES = Object.keys(SPECIES) as Species[]
