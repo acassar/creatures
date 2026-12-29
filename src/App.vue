@@ -455,7 +455,12 @@ onUnmounted(() => {
         />
         <TravelPanel v-if="!current.outing" :key="current.id" :travel="travel" :id="current.id" />
       </template>
-      <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />
+      <CollectionPanel
+        v-else-if="panel === 'collection'"
+        :state="state"
+        :solo="game.solo.value"
+        @show="game.show"
+      />
       <FriendsPanel
         v-else-if="panel === 'friends'"
         :state="state"

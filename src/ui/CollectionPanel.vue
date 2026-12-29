@@ -7,12 +7,13 @@ import { SPECIES } from '../core/species'
 import type { Creature, GameState } from '../core/types'
 import Carnet from './Carnet.vue'
 import { STAGES, VARIANTS } from './labels'
+import NextEgg from './NextEgg.vue'
 import Portrait from './Portrait.vue'
 
-const props = defineProps<{ state: GameState }>()
+const props = defineProps<{ state: GameState; solo: boolean }>()
 const emit = defineEmits<{ show: [id: number, shown: boolean] }>()
 
-const view = ref<'mine' | 'carnet'>('mine')
+const view = ref<'mine' | 'egg' | 'carnet'>('mine')
 const count = computed(() => shownCount(props.state))
 const nextEgg = computed(() => xpToNextEgg(props.state.playerXp))
 const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX_SHOWN)
@@ -21,9 +22,11 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
 <template>
   <nav class="tabs">
     <button :aria-pressed="view === 'mine'" @click="view = 'mine'">{{ t('Mes compagnons', 'My companions', 'Meine Gefährten') }}</button>
+    <button :aria-pressed="view === 'egg'" @click="view = 'egg'">{{ t('Prochain œuf', 'Next egg', 'Nächstes Ei') }}</button>
     <button :aria-pressed="view === 'carnet'" @click="view = 'carnet'">{{ t('Carnet', 'Album', 'Album') }}</button>
   </nav>
   <Carnet v-if="view === 'carnet'" :creatures="state.creatures" />
+  <NextEgg v-else-if="view === 'egg'" :state="state" :solo="solo" />
   <template v-else>
     <h2>{{ t('Mes compagnons', 'My companions', 'Meine Gefährten') }} ({{ state.creatures.length }} / {{ MAX_CREATURES }})</h2>
     <p v-if="state.creatures.length < MAX_CREATURES" class="note">
