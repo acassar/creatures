@@ -1,6 +1,8 @@
 export type Stage = 'egg' | 'baby' | 'child' | 'teen' | 'adult' | 'senior'
 export type Variant = 'common' | 'rare' | 'epic' | 'legendary'
 export type Rarity = Variant
+/** 1 à 3 : les œufs proposés à la première connexion. */
+export type Shell = 0 | 1 | 2 | 3
 export type Species =
   | 'elephant'
   | 'cat'
@@ -52,6 +54,8 @@ export interface Creature {
   nickname: string
   /** Tirée avec l'œuf, visible à l'éclosion. */
   variant: Variant
+  /** Allure de l'œuf choisi à l'accueil ; 0 : l'œuf ordinaire. */
+  shell: Shell
   /** XP propre, jamais diminuée par le jeu. */
   xp: number
   /** Jauges de 0 (vide) à 100 (satisfaite). */

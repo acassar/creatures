@@ -54,8 +54,15 @@ function setHidden(next: boolean) {
     farewellTimer = window.setTimeout(() => (farewell.value = false), 6000)
   }
 }
+/** Un pseudo ou un œuf en cours de choix à l'accueil. */
+const choosing = ref(false)
 watchEffect(
-  () => (game.held.value = hidden.value || panel.value !== null || guest.value !== null),
+  () =>
+    (game.held.value =
+      hidden.value ||
+      panel.value !== null ||
+      guest.value !== null ||
+      (choosing.value && !state.value.creatures.length)),
 )
 watch(panel, (open) => open && (guest.value = null))
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
@@ -303,7 +310,13 @@ onUnmounted(() => {
       Elles sont ailleurs
     </button>
     <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
-      <StarterPanel :solo="game.solo.value" @start="game.start" @join="panel = 'settings'" />
+      <StarterPanel
+        :solo="game.solo.value"
+        :name="state.name"
+        @start="game.start"
+        @busy="choosing = $event"
+        @join="panel = 'settings'"
+      />
     </section>
     <section
       v-else-if="panel && !fullscreen"

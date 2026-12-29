@@ -12,11 +12,11 @@ import {
   type Gift,
 } from './game'
 import { parseSave } from './save'
-import type { Activity, GameState, Need } from './types'
+import type { Activity, GameState, Need, Shell } from './types'
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }
-  | { kind: 'starter' }
+  | { kind: 'starter'; shell?: Shell; name?: string }
   | { kind: 'shown'; id: number; shown: boolean }
   | { kind: 'success' }
   | { kind: 'name'; name: string }
@@ -30,7 +30,7 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
     case 'care':
       return care(state, action.id, action.need, today)
     case 'starter':
-      return startGame(state)
+      return startGame(state, undefined, action)
     case 'shown':
       return setShown(state, action.id, action.shown)
     case 'success':
@@ -57,7 +57,11 @@ export function parseAction(raw: any): Action | null {
         ? { kind: 'care', id, need: raw.need }
         : null
     case 'starter':
-      return { kind: 'starter' }
+      return {
+        kind: 'starter',
+        ...([1, 2, 3].includes(raw.shell) && { shell: raw.shell as Shell }),
+        ...(typeof raw.name === 'string' && { name: raw.name }),
+      }
     case 'shown':
       return id !== null && typeof raw.shown === 'boolean'
         ? { kind: 'shown', id, shown: raw.shown }

@@ -191,8 +191,8 @@ const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
 
 // Les accessoires des aptitudes apparaissent à partir de l'enfance.
 const layers = computed(() => {
-  const { species, variant } = props.creature
-  const base = sheetUrl(species, stage.value, variant)
+  const { species, variant, shell } = props.creature
+  const base = sheetUrl(species, stage.value, variant, shell)
   if (stage.value === 'egg' || stage.value === 'baby') return [base]
   const worn = visibleAptitudes(props.creature).map((a) => accessoryUrl(species, stage.value, a))
   return [...worn.reverse(), base]
