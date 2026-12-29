@@ -873,6 +873,9 @@ button.toast {
   width: auto;
   flex: 1;
 }
+.row.actions {
+  justify-content: flex-end;
+}
 .visitor-name {
   position: absolute;
   bottom: 0;
@@ -901,12 +904,6 @@ button.toast {
 }
 
 
-.meet-code {
-  font-size: 34px;
-  letter-spacing: 8px;
-  text-align: center;
-  color: var(--accent);
-}
 .row > span.note {
   width: auto;
 }
