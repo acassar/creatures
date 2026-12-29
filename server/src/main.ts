@@ -61,6 +61,8 @@ class AppModule {}
 const app = await NestFactory.create<NestExpressApplication>(AppModule, {
   logger: ['error', 'warn', 'log'],
 })
+// Comme pour la synchro : pas de cookie, le code est la seule autorisation.
+app.enableCors({ origin: true })
 app.useStaticAssets(resolve(config().webDir))
 app.enableShutdownHooks()
 await app.listen(config().port)

@@ -11,7 +11,7 @@ import type { Activity, Need } from './core/types'
 import type { Floor } from './core/world'
 import type { Device } from './sync'
 import type { PendingUpdate } from './update'
-import { pushSupported, webAlerts } from './webpush'
+import { askPermission, pushSupported, webAlerts } from './webpush'
 
 export interface Snapshot extends Activity {
   fullscreen: boolean
@@ -63,6 +63,8 @@ export interface Bridge {
   }
   /** Téléphone, appli ou page : les notifications, fermée. Faux si refusées. */
   alerts?(options: { max: number; url: string; key: string }): Promise<boolean>
+  /** Page : demander l'autorisation pendant le geste qui active les notifications. */
+  askAlerts?(): void
   version(): Promise<string>
   /** Bureau : la version publiée plus récente, déjà téléchargée et vérifiée. */
   findUpdate?(): Promise<PendingUpdate | null>
@@ -155,6 +157,7 @@ const browser: Bridge = {
   onTray: async () => {},
   onTick: everySecond,
   alerts: pushSupported ? webAlerts : undefined,
+  askAlerts: pushSupported ? askPermission : undefined,
 }
 
 // Dans VS Code, l'extension répond à la place de Rust, par messages.

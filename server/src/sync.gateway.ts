@@ -67,6 +67,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private readonly meetings = new Meetings()
   private readonly clock = setInterval(() => void this.expireAll(), 1000)
   private readonly pusher = new Push(config().dataDir, config().vapidSubject)
+  /** Après un envoi raté, on laisse le service de push souffler. */
+  private readonly retryAt = new Map<string, number>()
   /** Pour ce qui attendait le matin, même sans aucun appareil connecté. */
   private readonly reminders = setInterval(() => void this.notifyAll(), 5 * 60_000)
 
@@ -128,19 +130,26 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (!space.stored.watchers?.length) return
     const now = summarize(space.stored.data)
     if (!now) return
-    const due: { watcher: Watcher; message: string }[] = []
+    const due: { before: Watcher; watcher: Watcher; message: string }[] = []
     try {
       await this.editWatchers(space, (list) =>
         list.map((w) => {
+          if ((this.retryAt.get(w.endpoint) ?? 0) > Date.now()) return w
           const visible = [...space.members.values()].some((m) => m.present && !!w.screen && m.screen === w.screen)
           const { watcher, message } = decide(w, now, new Date(), visible)
-          if (message) due.push({ watcher, message })
+          if (message) due.push({ before: w, watcher, message })
           return watcher
         }),
       )
-      for (const { watcher, message } of due) {
-        if ((await this.pusher.send(watcher, message)) !== 'gone') continue
-        await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== watcher.endpoint))
+      for (const { before, watcher, message } of due) {
+        const result = await this.pusher.send(watcher, message)
+        if (result === 'gone') {
+          await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== watcher.endpoint))
+        } else if (result === 'failed') {
+          // Rien n'est parti : la nouvelle reste à annoncer et ne compte pas.
+          this.retryAt.set(watcher.endpoint, Date.now() + 5 * 60_000 - 1000)
+          await this.editWatchers(space, (list) => list.map((w) => (w === watcher ? before : w)))
+        }
       }
     } catch (error) {
       console.error('Notifications', error)
@@ -148,14 +157,15 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   private async notifyAll() {
-    try {
-      for (const id of await this.store.ids()) {
+    for (const id of await this.store.ids().catch(() => [])) {
+      // Un espace illisible ne prive pas les autres.
+      try {
         const open = this.spaces.get(id)
         if (open) await this.notify(await open)
         else if ((await this.store.read(id)).watchers?.length) await this.notify(await this.space(id))
+      } catch (error) {
+        console.error('Notifications', error)
       }
-    } catch (error) {
-      console.error('Notifications', error)
     }
   }
 

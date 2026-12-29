@@ -1,5 +1,5 @@
 /** L'envoi Web Push. Les clés du serveur sont créées une fois, dans ses données. */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 import type { Watcher } from './alerts.js'
@@ -51,7 +51,8 @@ export class Push {
         if (error.code !== 'ENOENT') throw error
         const keys = generateVAPIDKeys()
         await mkdir(this.dir, { recursive: true })
-        await writeFile(path, JSON.stringify(keys), { mode: 0o600 })
+        await writeFile(`${path}.tmp`, JSON.stringify(keys), { mode: 0o600 })
+        await rename(`${path}.tmp`, path)
         return keys
       },
     )

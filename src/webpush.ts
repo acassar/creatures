@@ -30,13 +30,24 @@ async function stop(url: string, key: string) {
   await subscription.unsubscribe()
 }
 
+/**
+ * À appeler dès le choix du réglage : certains navigateurs n'affichent la
+ * demande que pendant le geste de la personne.
+ */
+export function askPermission() {
+  if (Notification.permission === 'default') void Notification.requestPermission()
+}
+
 /** Faux si le téléphone les refuse ; une erreur vaut un nouvel essai plus tard. */
 export async function webAlerts({ max, url, key }: { max: number; url: string; key: string }) {
   if (!max || !url || !key) {
     await stop(url, key)
     return true
   }
-  if ((await Notification.requestPermission()) !== 'granted') return false
+  const permission = await Notification.requestPermission()
+  if (permission === 'denied') return false
+  // Demande fermée sans réponse : elle reviendra à la prochaine ouverture.
+  if (permission !== 'granted') return true
   await navigator.serviceWorker.register('/sw.js')
   const registration = await navigator.serviceWorker.ready
   const options = {

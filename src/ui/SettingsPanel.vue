@@ -28,6 +28,11 @@ async function pinWidget() {
   }
 }
 
+function setAlerts(alerts: Alerts) {
+  if (alerts !== 'off') bridge.askAlerts?.()
+  emit('update', { alerts })
+}
+
 const games = ref(props.settings.games.join('\n'))
 function saveGames() {
   emit('update', {
@@ -97,7 +102,7 @@ function saveSync() {
       Notifications
       <select
         :value="settings.alerts"
-        @change="emit('update', { alerts: ($event.target as HTMLSelectElement).value as Alerts })"
+        @change="setAlerts(($event.target as HTMLSelectElement).value as Alerts)"
       >
         <option value="off">Aucune</option>
         <option value="rare">Au plus 1 par jour</option>
