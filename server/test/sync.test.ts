@@ -158,7 +158,7 @@ test("deux amis ne se voient qu'après s'être ajoutés l'un l'autre", async () 
   await bob.publish('Bob', [ana.friendCode])
   // Amis, mais personne n'a encore été envoyé.
   // La pause de `publish` ne garantit pas l'arrivée du message sur une machine chargée.
-  await expect.poll(() => ana.seen.at(-1)).toEqual([{ code: bob.friendCode, name: 'Bob', creatures: [] }])
+  await expect.poll(() => ana.seen.at(-1)).toEqual([{ code: bob.friendCode, name: 'Bob', creatures: [], online: true }])
   await expect.poll(() => bob.seen.at(-1)).toMatchObject([{ name: 'Ana' }])
 })
 

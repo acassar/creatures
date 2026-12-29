@@ -84,3 +84,55 @@ test('un cadeau attend l’ami absent, entre amis seulement', async () => {
   await wait()
   expect(back.parcels.at(-1)).toEqual([])
 })
+
+test('en ligne ou absent : rien ne part chez un ami absent', async () => {
+  const [keyA, keyB] = ['presence-a-code-de-synchro-1234', 'presence-b-code-de-synchro-1234']
+  const open = async (key: string, device = 'desktop') => {
+    const client = join_(device, key)
+    const visitors: any[][] = []
+    const worlds: any[] = []
+    client.socket.on('visitors', (v: any[]) => visitors.push(v))
+    client.socket.on('world', (w: any) => worlds.push(w))
+    const { friendCode } = await client.next()
+    return { ...client, visitors, worlds, friendCode }
+  }
+  const profile = (name: string, friends: string[]) => ({ name, friends, creatures: [] })
+  const wait = () => new Promise((r) => setTimeout(r, 200))
+  const a = await open(keyA)
+  const b = await open(keyB, 'phone')
+  await a.push('x')
+  await b.push('x')
+  a.socket.emit('profile', profile('Alix', [b.friendCode]))
+  b.socket.emit('profile', profile('Bo', [a.friendCode]))
+  await wait()
+  const seen = () => a.visitors.at(-1)?.[0]?.online
+  const send = async () => {
+    a.socket.emit('send', { id: 1, to: `friend:${b.friendCode}`, minutes: null })
+    await wait()
+    return a.worlds.at(-1).pins['1']
+  }
+  expect(seen()).toBe(true)
+
+  // Page du téléphone masquée, puis fermée.
+  b.socket.emit('present', false)
+  await expect.poll(seen).toBe(false)
+  expect(await send()).toBeUndefined()
+  b.socket.emit('present', true)
+  await expect.poll(seen).toBe(true)
+  b.socket.disconnect()
+  await expect.poll(seen).toBe(false)
+  expect(await send()).toBeUndefined()
+
+  await open(keyB)
+  await expect.poll(seen).toBe(true)
+  expect(await send()).toMatchObject({ to: `friend:${b.friendCode}` })
+
+  // Parti avant qu'elle n'arrive : l'ordre est annulé au bord de l'écran.
+  const screen = io(URL, { auth: { key: keyA, device: 'desktop', screen: 'ecran-pc-1' }, transports: ['websocket'] })
+  sockets.push(screen)
+  await wait()
+  sockets.filter((s) => (s.auth as any).key === keyB).forEach((s) => s.disconnect())
+  await expect.poll(seen).toBe(false)
+  screen.emit('cross', { id: 1, to: `friend:${b.friendCode}` })
+  await expect.poll(() => a.worlds.at(-1).pins['1']).toBeUndefined()
+})
