@@ -871,3 +871,50 @@ body,
     animation: none;
   }
 }
+
+/* Le carnet de collection : une ligne par espèce, une case par couleur. */
+.panel .carnet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.carnet li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.carnet-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.carnet-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.carnet-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0;
+  border: 2px solid var(--tint);
+  border-radius: 8px;
+  background: #cfc8f0;
+  color: #120f24;
+  font-size: 10px;
+}
+.carnet-cell.missing {
+  border-style: dashed;
+  background: #1b1735;
+  color: var(--muted);
+}
+.carnet-cell.missing .portrait {
+  filter: brightness(0) invert(1);
+  opacity: 0.22;
+}
+.carnet .rarity-common {
+  --tint: #8d96bd;
+}

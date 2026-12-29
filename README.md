@@ -46,6 +46,8 @@ plus être mises à jour et il faut réinstaller à la main.
   arrivent avec ton activité, environ un toutes les deux semaines.
 - Un clic sur une créature ouvre son panneau (soins, collection, réglages) ; on
   peut la faire glisser. Trois au plus sont affichées, les autres se reposent.
+- L'onglet **Collection** a un **Carnet** : les espèces et les variantes de couleurs
+  obtenues, les autres en silhouette. Il se remplit à l'éclosion.
 - Tu peux donner un nom à chacune dans son panneau. Il reste entre tes appareils :
   tes amis ne le voient pas.
 - Les créatures passent par cinq âges et portent les accessoires de ce qu'elles
