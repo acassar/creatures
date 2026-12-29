@@ -51,6 +51,13 @@ chemin) :
 
 La page du téléphone prend la nouvelle version quand on la recharge.
 
+## Notifications
+
+La page du téléphone peut prévenir, même fermée : **Réglages → Notifications**. Le
+serveur crée ses clés Web Push au premier usage (`vapid.key`, dans ses données) et
+envoie par le service de push du navigateur ; rien à configurer. Il doit pouvoir
+sortir en HTTPS vers ce service.
+
 ## Amis
 
 Vos amis doivent utiliser ce serveur, chacun avec son propre code de synchro (20
@@ -65,7 +72,8 @@ plus aucun nouveau code n'est alors accepté.
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
 créatures, l'ordre des écrans et les envois en cours, et le profil montré aux amis (pseudo, amis ajoutés, apparence des
-créatures affichées). Pas de compte, pas d'e-mail. L'activité transmise entre
+créatures affichées), et les abonnements aux notifications. Pas de compte, pas d'e-mail.
+L'activité transmise entre
 appareils (une catégorie, jamais un nom de programme) n'est pas écrite.
 
 | Variable | Défaut | Rôle |
