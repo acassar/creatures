@@ -26,7 +26,7 @@ SPECIES = {
     'llama': dict(ramp=['#4a3326', '#8a6a4c', '#bd9c74', '#dcc199', '#f1dfbb', '#fff5de'], accent=PINK),
     'redpanda': dict(ramp=['#2a0f10', '#561d17', '#87301d', '#b44a24', '#d66e34', '#f0a058'], accent=CREAM),
     'octopus': dict(ramp=['#2c1246', '#4e2170', '#733598', '#9a50b9', '#c079d4', '#e7b4ee'], accent=PINK),
-    # D'après des photos : robe rouanne et mouchetée, tête et oreilles noires.
+    # D'après des photos : tête et dos noirs, ventre blanc, pattes mouchetées.
     'dog': dict(ramp=['#15131a', '#3c3944', '#66636d', '#939099', '#bfbcc2', '#e6e4e7'], accent=PINK),
     'dragon': dict(ramp=['#0c2f33', '#12514f', '#1c7a68', '#2ea57c', '#58cd90', '#b5f0b4'],
                    accent=['#8a5a16', '#c98f26', '#f0bd45', '#ffe58a']),
@@ -36,7 +36,7 @@ SPECIES = {
 DOG_BLACK = ['#07060a', '#0d0c11', '#141219', '#1d1b23', '#2b2933', '#45424e']
 
 
-def dog_coat(put, gid, N, centre, radius, dark):
+def dog_coat(put, gid, N, centre, radius, dark, coat):
     """Mouchetures et harnais rouge. Comptés depuis le corps : ils le suivent sans grouiller."""
     (cx, cy), (rx, ry) = centre, radius
     harness = [H('#7a1420'), H('#c9202e'), H('#ee4a4a')]
@@ -52,8 +52,15 @@ def dog_coat(put, gid, N, centre, radius, dark):
                 put(i, j, harness[2 if (0 <= strap < 1 or (strap >= 3 and belly < 1)) else 1])
                 continue
             noise = (dx * 37 + dy * 91 + dx * dy * 13) % 17
-            # Plus dense sur le dos.
-            if noise in (0, 5) or (noise == 9 and dy < 0):
+            if gid[j][i] == 'tail':
+                if noise == 0:
+                    put(i, j, coat[2])
+            elif dy < ry * .1:
+                # Sur le dos noir, de rares poils gris.
+                if noise == 0:
+                    put(i, j, coat[2])
+            # Mouchetures noires sur le blanc, serrées au bout des pattes.
+            elif noise in (0, 5, 9) or (dy > ry * 1.05 and noise in (2, 12, 14)):
                 put(i, j, dark[3])
 
 
@@ -80,7 +87,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         lw *= .85
     up = trunk == 'up'
     parts = []
-    # Le chien a une tête et des oreilles noires, des pattes claires.
+    # Le chien a la tête, les oreilles et le dos noirs ; le ventre et les pattes clairs.
     dog = name == 'dog'
     DARK_COAT = [H(c) for c in DOG_BLACK] if ramp == SPECIES['dog']['ramp'] else [R[0], R[0], R[1], R[1], R[2], R[3]]
     SKULL = DARK_COAT if dog else R
@@ -124,7 +131,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
             E('tail', x, y + tail_end, w, w, R, -.2)
     if name == 'dog':
         # Queue en panache.
-        chain('tail', ((back + 1, by - .5), (back - 3.8, by - 1), (back - 4.2, by - 5.5 + tail_end)), 1.2, 1.7)
+        chain('tail', ((back + 1, by - .5), (back - 3.8, by - 1), (back - 4.2, by - 5.5 + tail_end)), 1.2, 1.7, PAWS, -.5)
         # Oreille du fond.
         chain('fe', ((hx + hr * .4, hy - hr * .75), (hx + hr * 1.05, hy - hr * .55),
                      (hx + hr * .95, hy + hr * (.6 - .5 * ear_flap))), hr * .22, hr * .3, DARK_COAT, -.6)
@@ -160,7 +167,16 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
             end = (x + dx * 3, G - .8 - lift * .8 - (3 if up and i in (0, 3) else 0))
             chain('fl' if i in (1, 2) else 'b', ((x, hy + hr * .5), (x + dx * .5, G + .5), end), 1.7, .8, sh=-.5 if i in (1, 2) else 0)
     else:
-        E('b', bx, by, brx * (1.05 if name == 'duck' else 1), bry)
+        E('b', bx, by, brx * (1.05 if name == 'duck' else 1), bry, SKULL)
+    if dog:
+        # Ventre et poitrail blancs, au bord irrégulier.
+        belly = [(bx + brx * .2, by + bry * .5, brx * .76, bry * .5)]
+        belly += [(bx + brx * x, by + bry * y, brx * .2, bry * .22) for x, y in ((-.35, .25), (.15, .06), (.7, .05))]
+        for x, y, rx, ry in belly:
+            E('b', x, y, rx, ry, PAWS)
+        # Quelques mèches grises sur le dos.
+        for x, y, rx, ry in ((-.62, -.2, .2, .2), (-.02, -.55, .26, .13), (.55, -.62, .2, .26)):
+            E('b', bx + brx * x, by + bry * y, brx * rx, bry * ry, R, -.9)
     if name in ('duck', 'owl', 'frog'):
         E('ei', bx + brx * .3, by + bry * .3, brx * .6, bry * .6, A if name != 'duck' else [R[2], R[3], R[4], R[5]])
     if name == 'llama':
@@ -244,7 +260,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
     spot = lambda x, y, c: put(*at(x, y), c)
 
     if dog:
-        dog_coat(put, gid, N, (int(bx * k), int(by * k)), (brx * k, bry * k), DARK_COAT)
+        dog_coat(put, gid, N, (int(bx * k), int(by * k)), (brx * k, bry * k), DARK_COAT, R)
     if marks:
         marks(put, gid, R, dict(b=(bx * k, by * k, brx * k, bry * k), h=(hx * k, hy * k, hr * k)))
 
