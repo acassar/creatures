@@ -7,11 +7,11 @@ import { dayFor, newCreature, nextId, shownCount } from './game'
 import { addItem, isItem, type ItemId } from './items'
 import { CELEBRATE_SECONDS, MAX_CREATURES, MAX_SHOWN, stageFor } from './rules'
 import { SPECIES } from './species'
-import type { Creature, GameState, Species, Variant } from './types'
+import type { Creature, GameState, Shell, Species, Variant } from './types'
 
 export type GiftContent =
   | { kind: 'treat' }
-  | { kind: 'egg'; species: Species; variant: Variant }
+  | { kind: 'egg'; species: Species; variant: Variant; shell?: Shell }
   | { kind: 'item'; item: ItemId }
 
 /** Ce qu'on choisit d'offrir : la friandise, un de ses œufs ou un de ses objets. */
@@ -31,7 +31,8 @@ const VARIANTS = ['common', 'rare', 'epic', 'legendary']
 export function parseGift(raw: any): GiftContent | null {
   if (raw?.kind === 'treat') return { kind: 'treat' }
   if (raw?.kind === 'egg' && Object.hasOwn(SPECIES, raw.species) && VARIANTS.includes(raw.variant)) {
-    return { kind: 'egg', species: raw.species, variant: raw.variant }
+    const shell = [1, 2, 3].includes(raw.shell) && { shell: raw.shell as Shell }
+    return { kind: 'egg', species: raw.species, variant: raw.variant, ...shell }
   }
   if (raw?.kind === 'item' && isItem(raw.item)) return { kind: 'item', item: raw.item }
   return null
@@ -94,6 +95,7 @@ export function openGift(state: GameState, parcel: Parcel): GameState {
   if (gift.kind === 'egg') {
     const egg = newCreature(nextId(state), gift.species, () => 0)
     egg.variant = gift.variant
+    egg.shell = gift.shell ?? 0
     egg.shown = shownCount(state) < MAX_SHOWN
     return { ...next, creatures: [...state.creatures, egg] }
   }
