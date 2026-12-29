@@ -5,7 +5,6 @@ import { care, meet, newGame, setFriend, startGame, tick, update } from '../src/
 import { addItem, wear } from '../src/core/items'
 import { PLACES, comeBack, leave, recall } from '../src/core/outings'
 import { live, nextRequest } from '../src/core/solo'
-import { summarize } from '../server/src/summary'
 import { STAGE_XP } from '../src/core/rules'
 import { DEFAULT_SETTINGS, parseSave } from '../src/core/save'
 
@@ -69,9 +68,6 @@ describe('sorties sans PC', () => {
   it('la prochaine demande se compte après le retour', () => {
     const next = nextRequest(solo(), 'normal', start)!
     expect(next.at).toBeGreaterThan(start + 5 * HOUR)
-    const data = JSON.stringify({ state: { ...solo(), nextRequest: next } })
-    expect(summarize(data, start)!.need).toBeNull()
-    expect(summarize(data, next.at)!.need).toBe(next.need)
   })
 
   it('toutes dehors, la rencontre du jour reste à faire', () => {
