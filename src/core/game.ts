@@ -26,7 +26,7 @@ import {
   eggTier,
   stageFor,
 } from './rules'
-import { TEMPER_MIN, nextTemper } from './temper'
+import { TEMPER_MIN, nextTemper, outdated } from './temper'
 import type { Activity, Creature, Demand, GameState, Mood, Need, Species } from './types'
 
 export const NEEDS: Need[] = ['hunger', 'play']
@@ -168,7 +168,7 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
     next.ignoredSeconds = requests(next).length ? next.ignoredSeconds + seconds : 0
     if (hatched) {
       next.temperSeconds -= seconds
-      if (next.temperSeconds <= 0) {
+      if (next.temperSeconds <= 0 || outdated(next, activity)) {
         const longDay = day.activityXp >= DAILY_ACTIVITY_XP
         const context = { activity, hour: opts.hour, longDay }
         Object.assign(next, nextTemper(next, context, opts.random ?? Math.random))

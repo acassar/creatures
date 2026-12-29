@@ -47,6 +47,11 @@ describe('humeurs du moment', () => {
     })
     expect(longest).toBeLessThanOrEqual(TEMPER_MAX / 60)
   })
+  it('cesse de danser dès que la musique s’arrête', () => {
+    const s = update(baby(), 1, (c) => ({ ...c, temper: 'dance', temperSeconds: 200 }))
+    const next = tick(s, active, { seconds: 1, today, demand: 'calm', random: () => 0 })
+    expect(mood(next.creatures[0]!, false)).not.toBe('dance')
+  })
   it('redevient joyeuse après un soin et survit à la sauvegarde', () => {
     const s = update(baby(), 1, (c) => ({ ...c, temper: 'curious', temperSeconds: 100 }))
     const save = parseSave(JSON.stringify({ state: s, settings: DEFAULT_SETTINGS }), today)!
