@@ -7,9 +7,11 @@ const props = defineProps<{ travel: Travel; id: number }>()
 
 const status = computed(() => props.travel.status(props.id))
 const chosen = ref('')
-const to = computed(
-  () => chosen.value || (props.travel.targets.value.find((d) => !d.absent)?.to ?? props.travel.targets.value[0]?.to ?? ''),
-)
+/** Le choix tant qu'il est proposé, sinon la première destination présente. */
+const to = computed(() => {
+  const all = props.travel.targets.value
+  return (all.find((d) => d.to === chosen.value) ?? all.find((d) => !d.absent) ?? all[0])?.to ?? ''
+})
 /** Chez un ami absent, rien ne part. */
 const absent = computed(() => !!props.travel.targets.value.find((d) => d.to === to.value)?.absent)
 const minutes = ref<number | ''>('')
@@ -33,12 +35,23 @@ function send() {
         }}
       </template>
     </p>
-    <label v-if="travel.targets.value.length">
-      {{ t('Envoyer vers', 'Send to', 'Ziel') }}
-      <select :value="to" @change="chosen = ($event.target as HTMLSelectElement).value">
-        <option v-for="d in travel.targets.value" :key="d.to" :value="d.to" :disabled="d.absent">{{ d.label }}</option>
-      </select>
-    </label>
+    <!-- Pas de <select> : sa liste, dessinée hors de la page, est coupée quand elle est longue. -->
+    <fieldset v-if="travel.targets.value.length" class="destinations">
+      <legend>{{ t('Envoyer vers', 'Send to', 'Ziel') }}</legend>
+      <div>
+        <label v-for="d in travel.targets.value" :key="d.to" :class="{ absent: d.absent }">
+          <input
+            type="radio"
+            :name="`destination-${id}`"
+            :value="d.to"
+            :checked="d.to === to"
+            :disabled="d.absent"
+            @change="chosen = d.to"
+          />
+          {{ d.label }}
+        </label>
+      </div>
+    </fieldset>
     <label v-if="travel.targets.value.length">
       {{
         t(
