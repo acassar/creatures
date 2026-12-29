@@ -24,7 +24,7 @@ export interface Region {
   h: number
 }
 
-export type TrayAction = 'toggle' | 'show' | 'settings' | 'cheats' | 'pause' | 'quit'
+export type TrayAction = 'toggle' | 'show' | 'settings' | 'pause' | 'quit'
 
 export interface Bridge {
   device: Device

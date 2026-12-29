@@ -47,8 +47,6 @@ function weights(c: Creature, { activity, hour, longDay }: Context): [Temper | n
 
 /** La musique, le code ou le jeu arrêtés, l'humeur qui allait avec s'arrête aussi. */
 export function outdated(c: Creature, { music, category }: Activity): boolean {
-  // Forcée par le mode triche, elle tient plus longtemps et reste.
-  if (c.temperSeconds > TEMPER_MAX) return false
   if (c.temper === 'dance') return !music
   if (c.temper === 'focused') return category !== 'code'
   return c.temper === 'excited' && category !== 'game'

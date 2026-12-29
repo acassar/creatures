@@ -89,7 +89,6 @@ export function activate(context: vscode.ExtensionContext) {
       { webviewOptions: { retainContextWhenHidden: true } },
     ),
     vscode.commands.registerCommand('creatures.settings', () => event('tray', 'settings')),
-    vscode.commands.registerCommand('creatures.cheats', () => event('tray', 'cheats')),
     vscode.workspace.onDidChangeTextDocument((e) => e.document.uri.scheme === 'file' && touched()),
     vscode.window.onDidChangeTextEditorSelection(touched),
     vscode.window.onDidChangeActiveTextEditor(touched),

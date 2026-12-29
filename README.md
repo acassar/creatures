@@ -62,8 +62,7 @@ plus être mises à jour et il faut réinstaller à la main.
 - « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
   le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
   de l'horloge, ou en relançant l'application.
-- L'icône près de l'horloge donne les réglages, la pause et le **mode triche**
-  (présent jusqu'à la version 1.0).
+- L'icône près de l'horloge donne les réglages et la pause.
 
 ## Langues
 

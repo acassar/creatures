@@ -1,5 +1,4 @@
 import { words } from '../i18n'
-import type { SceneKind } from '../core/scenes'
 import type { Aptitude, Mood, Rarity, Stage, Variant } from '../core/types'
 
 export const MOODS = words<Mood>({
@@ -47,14 +46,4 @@ export const APTITUDES = words<Aptitude>({
   game: ['Gamer', 'Gamer', 'Gamer'],
   creative: ['Créatif', 'Creative', 'Kreativ'],
   music: ['Mélomane', 'Music lover', 'Musikfan'],
-})
-
-export const SCENE_NAMES = words<SceneKind>({
-  salut: ['Se saluer', 'Say hello', 'Begrüßen'],
-  balle: ['Balle', 'Ball', 'Ball'],
-  gouter: ['Goûter', 'Snack', 'Imbiss'],
-  danse: ['Danse', 'Dance', 'Tanz'],
-  saute: ['Saute-mouton', 'Leapfrog', 'Bockspringen'],
-  poursuite: ['Poursuite', 'Chase', 'Fangen'],
-  sieste: ['Sieste', 'Nap', 'Nickerchen'],
 })

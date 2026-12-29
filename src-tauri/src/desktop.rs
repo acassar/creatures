@@ -161,10 +161,6 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
     let handle = app.handle();
     // En français jusqu'à ce que l'interface soit chargée.
     let mut entries = vec![("toggle", "Afficher / cacher"), ("settings", "Réglages")];
-    // Le mode triche disparaît avec la version 1.0.
-    if app.package_info().version.major == 0 {
-        entries.push(("cheats", "Mode triche"));
-    }
     entries.push(("pause", "Pause / reprise de la détection"));
     entries.push(("quit", "Quitter"));
     let menu = Menu::new(handle)?;
