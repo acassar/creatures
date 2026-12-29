@@ -251,11 +251,12 @@ export function useGame() {
     await bridge.onVisible?.((visible) => sync.show(visible))
     if (bridge.device === 'phone') {
       const seen = () => sync.show(document.visibilityState === 'visible')
-      document.addEventListener('visibilitychange', seen)
       // Le téléphone peut fermer la page en arrière-plan sans prévenir.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') void persist()
       })
+      // Après l'enregistrement : masquée, la page peut céder la main à une autre.
+      document.addEventListener('visibilitychange', seen)
       seen()
     }
     last = performance.now()
