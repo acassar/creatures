@@ -7,7 +7,7 @@ import { isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import { live, nextRequest } from './core/solo'
-import type { GameState, Need, Settings } from './core/types'
+import type { GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
 import { createSync, type Met, type SyncStatus } from './sync'
@@ -309,8 +309,13 @@ export function useGame() {
     updateSettings,
     care: (id: number, need: Need) => act({ kind: 'care', id, need }),
     // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
-    start: () =>
-      following.value ? sync.send({ kind: 'starter' }) : act({ kind: 'starter' }),
+    start: (name: string, shell: Shell) => {
+      const action = { kind: 'starter', name, shell } as const
+      if (!following.value) return act(action)
+      sync.send(action)
+      // Un meneur pas encore à jour ignore le pseudo de ce geste : on le redit.
+      sync.send({ kind: 'name', name })
+    },
     show: (id: number, shown: boolean) => act({ kind: 'shown', id, shown }),
     today,
   }

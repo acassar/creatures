@@ -25,7 +25,7 @@ import {
   stageFor,
 } from './rules'
 import { TEMPER_MIN, nextTemper, outdated } from './temper'
-import type { Activity, Creature, Demand, GameState, Mood, Need, Species } from './types'
+import type { Activity, Creature, Demand, GameState, Mood, Need, Shell, Species } from './types'
 
 export const NEEDS: Need[] = ['hunger', 'play']
 
@@ -56,6 +56,7 @@ export function newCreature(
     species,
     nickname: '',
     variant: drawVariant(random()),
+    shell: 0,
     xp: 0,
     gauges: { hunger: 100, play: 100 },
     ignoredSeconds: 0,
@@ -78,9 +79,22 @@ export function addEgg(state: GameState, random: () => number = Math.random): Ga
   return { ...state, creatures: [...state.creatures, egg] }
 }
 
-/** Le premier œuf, tiré au sort comme les suivants. */
-export function startGame(state: GameState, random?: () => number): GameState {
-  return state.creatures.length ? state : addEgg(state, random)
+/**
+ * Le premier œuf : son allure se choisit à l'accueil, avec le pseudo. Ce qu'il contient
+ * reste tiré au sort comme pour les suivants.
+ */
+export function startGame(
+  state: GameState,
+  random?: () => number,
+  choice: { shell?: Shell; name?: string } = {},
+): GameState {
+  if (state.creatures.length) return state
+  const next = addEgg(state, random)
+  return {
+    ...next,
+    name: cleanName(choice.name ?? '') || next.name,
+    creatures: next.creatures.map((c) => ({ ...c, shell: choice.shell ?? 0 })),
+  }
 }
 
 /** Montre ou met au repos ; il en reste toujours au moins une affichée. */
