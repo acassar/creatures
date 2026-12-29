@@ -1,4 +1,5 @@
 /** Ce que les amis voient de nous, et les créatures qu'on voit d'eux. */
+import { isAccessory, type AccessoryId } from './items'
 import { newCreature } from './game'
 import { APTITUDE_MINUTES, STAGES, STAGE_XP, stageFor, visibleAptitudes } from './rules'
 import { SPECIES } from './species'
@@ -10,6 +11,7 @@ export interface Visitor {
   stage: Stage
   variant: Variant
   aptitudes: Aptitude[]
+  wearing?: AccessoryId
   /** Allure d'un œuf choisi à l'accueil. */
   shell?: Shell
 }
@@ -26,13 +28,14 @@ export function profileOf(state: GameState) {
     name: state.name,
     friends: state.friends,
     creatures: state.creatures
-      .filter((c) => c.shown)
+      .filter((c) => c.shown && !c.outing)
       .map((c): Visitor => ({
         id: c.id,
         species: c.species,
         stage: stageFor(c.xp),
         variant: c.variant,
         aptitudes: visibleAptitudes(c),
+        ...(c.wearing && { wearing: c.wearing }),
         ...(c.shell && { shell: c.shell }),
       })),
   }
@@ -43,6 +46,7 @@ export function visitorCreature(id: number, v: Visitor): Creature | null {
   if (!Object.hasOwn(SPECIES, v.species) || !STAGES.includes(v.stage)) return null
   if (!['common', 'rare', 'epic', 'legendary'].includes(v.variant)) return null
   const creature = newCreature(id, v.species, () => 0)
+  if (isAccessory(v.wearing)) creature.wearing = v.wearing
   for (const a of v.aptitudes) {
     if (Object.hasOwn(creature.aptitudes, a)) creature.aptitudes[a] = APTITUDE_MINUTES
   }

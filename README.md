@@ -63,6 +63,14 @@ plus être mises à jour et il faut réinstaller à la main.
 - L'icône près de l'horloge donne les réglages, la pause et le **mode triche**
   (présent jusqu'à la version 1.0).
 
+## Sorties
+
+Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)
+ou à la plage (6 h). Elle revient avec un souvenir, parfois un accessoire à lui faire
+porter (plus souvent après une longue sortie). Pendant ce temps ses jauges ne bougent
+pas. C'est compté en temps réel, avec ou sans PC, application fermée comprise. La
+rappeler avant l'heure la fait rentrer les mains vides.
+
 ## Voyager
 
 Les écrans forment une rangée : chaque créature est sur un seul à la fois, sort par

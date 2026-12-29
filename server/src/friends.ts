@@ -12,6 +12,7 @@ export interface Visitor {
   stage: string
   variant: string
   aptitudes: string[]
+  wearing?: string
   /** Allure d'un œuf choisi à l'accueil, de 1 à 3. */
   shell?: number
 }
@@ -51,6 +52,7 @@ export function parseProfile(raw: any): Profile | null {
         stage: c.stage,
         variant: c.variant,
         aptitudes: c.aptitudes.filter(word).slice(0, 4),
+        ...(word(c.wearing) && { wearing: c.wearing }),
         ...([1, 2, 3].includes(c.shell) && { shell: c.shell as number }),
       })),
   }

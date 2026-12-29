@@ -1,3 +1,4 @@
+import type { AccessoryId, ItemId } from '../core/items'
 import type { Aptitude, Mood, Shell, Species, Stage, Variant } from '../core/types'
 
 export const FRAME = 48
@@ -62,6 +63,12 @@ export const sheetUrl = (
   variant: Variant,
   shell: Shell = 0,
 ): string => (stage === 'egg' ? eggUrl(shell) : sheet(`${species}-${stage}-${variant}`))
+
+export const itemUrl = (id: ItemId): string => sheet(`item-${id}`)
+
+/** Couche de l'accessoire porté. */
+export const wornUrl = (species: Species, stage: Stage, id: AccessoryId): string =>
+  sheet(`acc-${species}-${stage}-${id}`)
 
 /** Couche d'accessoire d'une aptitude, à superposer à la planche de la créature. */
 export const accessoryUrl = (species: Species, stage: Stage, aptitude: Aptitude): string =>
