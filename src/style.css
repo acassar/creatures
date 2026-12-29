@@ -837,7 +837,7 @@ body,
 /* L'accueil : trois œufs côte à côte. */
 .eggs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 .panel .eggs button {
@@ -853,14 +853,17 @@ body,
 }
 /* La planche de l'œuf : 4 images de 4 poses, affichées en double taille. */
 .eggs .portrait {
-  background-size: 384px auto;
+  width: 100%;
+  max-width: 96px;
+  aspect-ratio: 1;
+  background-size: 400% auto;
 }
 .eggs button[aria-pressed='true'] .portrait {
   animation: egg-wobble 2s steps(4) infinite;
 }
 @keyframes egg-wobble {
   to {
-    background-position-x: -384px;
+    background-position-x: 133.333%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

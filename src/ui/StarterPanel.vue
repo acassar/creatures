@@ -4,10 +4,15 @@ import { computed, ref, watch } from 'vue'
 import { cleanName } from '../core/game'
 import { MAX_NAME } from '../core/rules'
 import type { Shell } from '../core/types'
-import { eggUrl, FRAME } from './sprites'
+import { eggUrl } from './sprites'
 
 const props = defineProps<{ solo: boolean; name: string }>()
-const emit = defineEmits<{ start: [name: string, shell: Shell]; join: [] }>()
+const emit = defineEmits<{
+  start: [name: string, shell: Shell]
+  join: []
+  /** Une saisie est en cours : une relance la ferait perdre. */
+  busy: [busy: boolean]
+}>()
 
 const EGGS: { shell: Shell; label: string }[] = [
   { shell: 1, label: 'Œuf rond' },
@@ -22,6 +27,7 @@ watch(
   (name) => (pseudo.value ||= name),
 )
 const chosen = ref<Shell | null>(null)
+watch([pseudo, chosen], () => emit('busy', pseudo.value !== props.name || chosen.value !== null))
 const ready = computed(() => !!cleanName(pseudo.value) && chosen.value !== null)
 
 function start() {
@@ -44,14 +50,7 @@ function start() {
       :aria-pressed="chosen === egg.shell"
       @click="chosen = egg.shell"
     >
-      <span
-        class="portrait"
-        :style="{
-          width: `${FRAME * 2}px`,
-          height: `${FRAME * 2}px`,
-          backgroundImage: `url('${eggUrl(egg.shell)}')`,
-        }"
-      />
+      <span class="portrait" :style="{ backgroundImage: `url('${eggUrl(egg.shell)}')` }" />
       {{ egg.label }}
     </button>
   </div>

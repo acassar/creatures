@@ -302,7 +302,10 @@ export function useGame() {
     // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
     start: (name: string, shell: Shell) => {
       const action = { kind: 'starter', name, shell } as const
-      return following.value ? sync.send(action) : act(action)
+      if (!following.value) return act(action)
+      sync.send(action)
+      // Un meneur pas encore à jour ignore le pseudo de ce geste : on le redit.
+      sync.send({ kind: 'name', name })
     },
     show: (id: number, shown: boolean) => act({ kind: 'shown', id, shown }),
     today,
