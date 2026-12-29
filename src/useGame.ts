@@ -139,9 +139,6 @@ export function useGame() {
       fullscreen.value = floors.value.length
         ? floors.value.every((f) => f.covered)
         : snapshot.fullscreen
-      // Les sorties durent en temps réel, même en pause. Le serveur d'abord : la
-      // partie à jour y est peut-être déjà rentrée avec autre chose.
-      if (!following.value && !stillConnecting(now)) state.value = comeBack(state.value, Date.now())
       if (!settings.value.paused) {
         // Le téléphone ne détecte rien : à côté d'un PC, il ne compte pas comme actif.
         const blind = bridge.device === 'phone' && !solo.value && syncStatus.value !== 'off'
@@ -175,6 +172,10 @@ export function useGame() {
           }
         }
       }
+      // Les sorties durent en temps réel, même en pause. Après le battement : sans PC,
+      // le temps passé dehors ne doit pas vider ses jauges. Le serveur d'abord : la
+      // partie à jour y est peut-être déjà rentrée avec autre chose.
+      if (!following.value && !stillConnecting(now)) state.value = comeBack(state.value, Date.now())
       sinceSave += elapsed
       if (sinceSave >= 5) await persist()
     } finally {
