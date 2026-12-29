@@ -371,6 +371,7 @@ onUnmounted(() => {
         :meeting="game.meeting.value"
         :parcels="game.parcels.value"
         :offer="game.offer"
+        :offering="game.offering.value"
         @open="game.openParcel"
         :open="sync.meetOpen"
         :join="sync.meetJoin"

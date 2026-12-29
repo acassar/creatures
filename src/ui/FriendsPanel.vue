@@ -4,7 +4,8 @@ import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import type { Gift } from '../core/game'
 import { localDate } from '../core/game'
-import { canOpen, giftableEggs, treatedToday, type Parcel } from '../core/gifts'
+import { canOpen, giftableEggs, treatedToday, type Offer, type Parcel } from '../core/gifts'
+import { itemName, type ItemId } from '../core/items'
 import type { GameState } from '../core/types'
 import type { GiftReply, Met, MeetReply } from '../sync'
 import MeetPanel from './MeetPanel.vue'
@@ -15,7 +16,8 @@ const props = defineProps<{
   friends: Friend[]
   meeting: Met | null
   parcels: Parcel[]
-  offer: (code: string, egg: number | null) => Promise<GiftReply>
+  offer: (code: string, choice: Offer) => Promise<GiftReply>
+  offering: boolean
   open: (gift: Gift) => Promise<MeetReply>
   join: (code: string, gift: Gift) => Promise<MeetReply>
 }>()
@@ -37,8 +39,11 @@ function add() {
 }
 const nameOf = (code: string) => props.friends.find((f) => f.code === code)
 
-const eggs = computed(() => giftableEggs(props.state))
-const sending = ref(false)
+/** Le moins avancé part le premier. */
+const egg = computed(() => [...giftableEggs(props.state)].sort((a, b) => a.xp - b.xp)[0])
+const items = computed(() => Object.keys(props.state.items) as ItemId[])
+/** Un œuf ne se rattrape pas : on confirme. */
+const confirming = ref('')
 const sent = ref('')
 const ERRORS = {
   'not-friend': 'Vous n’êtes plus amis des deux côtés.',
@@ -47,14 +52,21 @@ const ERRORS = {
   storage: 'Le serveur n’a pas pu le garder.',
   offline: 'Le serveur ne répond pas (est-il à jour ?).',
 }
-async function send(code: string, egg: number | null) {
-  if (sending.value) return
-  sending.value = true
-  const reply = await props.offer(code, egg)
-  sent.value = reply.ok ? (egg === null ? 'Friandise envoyée.' : 'Œuf envoyé.') : ERRORS[reply.reason!]
-  sending.value = false
+async function send(code: string, choice: Offer) {
+  confirming.value = ''
+  const reply = await props.offer(code, choice)
+  sent.value = reply.ok ? 'Cadeau envoyé.' : ERRORS[reply.reason!]
 }
-const label = (p: Parcel) => (p.gift.kind === 'egg' ? 'un œuf' : 'une friandise')
+function offerItem(code: string, event: Event) {
+  const select = event.target as HTMLSelectElement
+  const item = select.value as ItemId
+  select.value = ''
+  if (item) void send(code, { kind: 'item', item })
+}
+function label({ gift }: Parcel) {
+  if (gift.kind === 'item') return `un objet : ${itemName(gift.item)}`
+  return gift.kind === 'egg' ? 'un œuf' : 'une friandise'
+}
 const waitingFor = (p: Parcel) =>
   p.gift.kind === 'egg' ? 'Tes dix places sont prises.' : 'Attends qu’une créature éclose.'
 </script>
@@ -91,15 +103,29 @@ const waitingFor = (p: Parcel) =>
       <button @click="emit('act', { kind: 'friend', code: f, friend: false })">Retirer</button>
       <template v-if="nameOf(f)">
         <button
-          :disabled="sending || treatedToday(state, f, localDate(new Date()))"
+          :disabled="offering || treatedToday(state, f, localDate(new Date()))"
           title="Une par jour et par ami"
-          @click="send(f, null)"
+          @click="send(f, { kind: 'treat' })"
         >
           Offrir une friandise
         </button>
-        <button v-if="eggs.length" :disabled="sending" @click="send(f, eggs[0]!.id)">
+        <button v-if="egg && confirming !== f" :disabled="offering" @click="confirming = f">
           Offrir un œuf
         </button>
+        <button v-else-if="egg" :disabled="offering" @click="send(f, { kind: 'egg', id: egg.id })">
+          Confirmer : l’œuf part pour de bon
+        </button>
+        <select
+          v-if="items.length"
+          :disabled="offering"
+          aria-label="Offrir un objet"
+          @change="offerItem(f, $event)"
+        >
+          <option value="">Offrir un objet…</option>
+          <option v-for="id in items" :key="id" :value="id">
+            {{ itemName(id) }} ({{ state.items[id] }})
+          </option>
+        </select>
       </template>
     </div>
     <p v-if="sent" class="note" role="status">{{ sent }}</p>

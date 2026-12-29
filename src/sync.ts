@@ -72,6 +72,8 @@ function ahead(a: GameState, b: GameState): number {
   const score = (s: GameState) => [
     Math.min(1, s.creatures.length),
     s.playerXp,
+    // Un don retire de l'XP : la copie d'avant ne doit pas passer devant.
+    s.trades,
     s.creatures.reduce((sum, c) => sum + c.xp, 0),
   ]
   const other = score(b)
@@ -91,9 +93,18 @@ export function createSync(game: Game, open: typeof io = io) {
     game.status(next)
   }
 
+  let parcels: Parcel[] = []
+  /** Cadeaux que la partie enregistrée contient : le serveur peut les oublier. */
+  function settle(saved: GameState) {
+    for (const p of parcels) if (saved.opened.includes(p.id)) socket?.emit('gift-done', { id: p.id })
+  }
+
   function push() {
     if (status !== 'leader') return
-    socket?.emit('push', { data: packState(game.state()) })
+    const state = game.state()
+    socket?.emit('push', { data: packState(state) }, (reply: { ok: boolean }) => {
+      if (reply?.ok) settle(state)
+    })
     // Le serveur ignore un profil inchangé.
     socket?.emit('profile', profileOf(game.state()))
   }
@@ -104,6 +115,7 @@ export function createSync(game: Game, open: typeof io = io) {
     const remote = message.data ? unpackState(message.data, game.today()) : null
     const local = game.state()
     set(message.leader ? 'leader' : 'follower')
+    if (remote) settle(remote)
     if (fresh) {
       fresh = false
       // À la connexion, la partie la plus avancée l'emporte : rien n'est perdu.
@@ -157,13 +169,16 @@ export function createSync(game: Game, open: typeof io = io) {
       socket.on('relay', onRelay)
       socket.on('met', (met: Met) => game.met?.(met))
       socket.on('visitors', (friends: Friend[]) => game.visitors?.(friends))
-      socket.on('parcels', (list: unknown[]) =>
-        game.parcels?.(list.map(parseParcel).filter((p): p is Parcel => p !== null)),
-      )
+      socket.on('parcels', (list: unknown[]) => {
+        parcels = list.map(parseParcel).filter((p): p is Parcel => p !== null)
+        game.parcels?.(parcels)
+      })
       // Coupure : chacun continue seul, puis on se réconcilie au retour.
       socket.on('disconnect', () => {
         fresh = true
         set('connecting')
+        parcels = []
+        game.parcels?.([])
         game.world?.(null)
       })
       const opened = socket
@@ -182,6 +197,7 @@ export function createSync(game: Game, open: typeof io = io) {
       activities.clear()
       game.friendCode?.('')
       game.visitors?.([])
+      parcels = []
       game.parcels?.([])
       game.world?.(null)
       set('off')
@@ -194,10 +210,6 @@ export function createSync(game: Game, open: typeof io = io) {
       } catch {
         return { ok: false, reason: 'offline' }
       }
-    },
-    /** Ajouté à la partie : le serveur peut l'oublier. */
-    giftDone(id: string) {
-      socket?.emit('gift-done', { id })
     },
     /** La créature passe le bord de cet écran. */
     cross(id: number, to: string) {

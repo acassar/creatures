@@ -35,6 +35,8 @@ export function newGame(today: string): GameState {
     version: 2,
     creatures: [],
     playerXp: 0,
+    items: {},
+    found: null,
     day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], treated: [] },
     away: false,
     computer: false,
@@ -44,6 +46,8 @@ export function newGame(today: string): GameState {
     name: '',
     friends: [],
     opened: [],
+    given: [],
+    trades: 0,
   }
 }
 
@@ -65,15 +69,20 @@ export function newCreature(
     temper: null,
     temperSeconds: 0,
     shown: true,
+    wearing: null,
+    outing: null,
   }
 }
 
 export const shownCount = (state: GameState) => state.creatures.filter((c) => c.shown).length
 
+export const nextId = (state: GameState) =>
+  Math.max(0, ...state.given, ...state.creatures.map((c) => c.id)) + 1
+
 /** Ajoute un œuf tiré au sort ; il se montre s'il reste une place. */
 export function addEgg(state: GameState, random: () => number = Math.random): GameState {
   if (state.creatures.length >= MAX_CREATURES) return state
-  const id = Math.max(0, ...state.creatures.map((c) => c.id)) + 1
+  const id = nextId(state)
   const egg = newCreature(id, drawSpecies(random(), random()), random)
   egg.shown = shownCount(state) < MAX_SHOWN
   return { ...state, creatures: [...state.creatures, egg] }
@@ -160,12 +169,13 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
     }
     if (activity.category !== 'other') next.aptitudes[activity.category] += minutes
     if (activity.music) next.aptitudes.music += minutes
-    if (hatched) {
+    if (hatched && !c.outing) {
       if (state.away) next.celebrateSeconds = CELEBRATE_SECONDS
       for (const need of NEEDS) {
         next.gauges[need] = Math.max(0, next.gauges[need] - seconds * drainPerSecond(need, demand))
       }
     }
+    if (c.outing) return next
     next.ignoredSeconds = requests(next).length ? next.ignoredSeconds + seconds : 0
     if (hatched) {
       next.temperSeconds -= seconds
@@ -192,7 +202,7 @@ export function earnEggs(state: GameState, gained: number, random?: () => number
 /** Nourrir ou jouer. Répondre à une demande rapporte un bonus, 3 fois par jour. */
 export function care(state: GameState, id: number, need: Need, today: string): GameState {
   const c = state.creatures.find((x) => x.id === id)
-  if (!c || !c.shown || stageFor(c.xp) === 'egg') return state
+  if (!c || !c.shown || c.outing || stageFor(c.xp) === 'egg') return state
   const day = dayFor(state, today)
   const bonus = c.gauges[need] < REQUEST_BELOW && day.careBonuses < DAILY_CARE_BONUSES
   if (bonus) day.careBonuses += 1
@@ -218,7 +228,7 @@ export function success(state: GameState, today: string, random?: () => number):
           ...c,
           xp: c.xp + SUCCESS_XP,
           aptitudes: { ...c.aptitudes, code: c.aptitudes.code + SUCCESS_CODE_MINUTES },
-          celebrateSeconds: stageFor(c.xp) === 'egg' ? 0 : CELEBRATE_SECONDS,
+          celebrateSeconds: stageFor(c.xp) === 'egg' || c.outing ? 0 : CELEBRATE_SECONDS,
         }
       : c,
   )
@@ -251,7 +261,7 @@ export function meet(state: GameState, code: string, today: string): GameState {
   if (day.met.includes(code) || day.met.length >= DAILY_MEETINGS) return state
   day.met = [...day.met, code]
   const creatures = state.creatures.map((c) =>
-    c.shown && stageFor(c.xp) !== 'egg'
+    c.shown && !c.outing && stageFor(c.xp) !== 'egg'
       ? { ...c, xp: c.xp + MEETING_XP, celebrateSeconds: CELEBRATE_SECONDS }
       : c,
   )
@@ -269,7 +279,7 @@ export function encounter(state: GameState, code: string, gift: Gift, today: str
   const met = meet({ ...friended, away: false }, code, today)
   const need = gift === 'treat' ? 'hunger' : gift === 'ball' ? 'play' : null
   const creatures = met.creatures.map((c) =>
-    need && c.shown && stageFor(c.xp) !== 'egg'
+    need && c.shown && !c.outing && stageFor(c.xp) !== 'egg'
       ? { ...c, gauges: { ...c.gauges, [need]: 100 }, ignoredSeconds: 0 }
       : c,
   )

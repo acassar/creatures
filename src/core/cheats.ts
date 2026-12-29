@@ -49,13 +49,21 @@ export const toggleAptitude = (s: GameState, id: number, aptitude: Aptitude) =>
   }))(s, id)
 export const resetDay = (s: GameState): GameState => ({
   ...s,
-  day: { ...s.day, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
+  day: { ...s.day, activityXp: 0, careBonuses: 0, successes: 0, met: [], treated: [] },
 })
 /** Nouvelle partie : le pseudo et les amis restent. */
 export const restart = (state: GameState, today: string): GameState => ({
   ...newGame(today),
   name: state.name,
   friends: state.friends,
+})
+
+/** Fait rentrer tout le monde de sortie au prochain battement. */
+export const endOutings = (state: GameState): GameState => ({
+  ...state,
+  creatures: state.creatures.map((c) =>
+    c.outing ? { ...c, outing: { ...c.outing, until: 0 } } : c,
+  ),
 })
 
 /** Une humeur forcée tient assez longtemps pour être regardée. */

@@ -11,7 +11,9 @@ import {
   success,
   type Gift,
 } from './game'
-import { give, openGift, parseParcel, type Parcel } from './gifts'
+import { give, openGift, parseOffer, parseParcel, type Offer, type Parcel } from './gifts'
+import { isAccessory, wear, type AccessoryId } from './items'
+import { isPlace, leave, recall, type Place } from './outings'
 import { parseSave } from './save'
 import type { Activity, GameState, Need } from './types'
 
@@ -20,12 +22,15 @@ export type Action =
   | { kind: 'starter' }
   | { kind: 'shown'; id: number; shown: boolean }
   | { kind: 'success' }
+  | { kind: 'wear'; id: number; accessory: AccessoryId | null }
+  | { kind: 'outing'; id: number; place: Place }
+  | { kind: 'comeback'; id: number }
   | { kind: 'name'; name: string }
   | { kind: 'rename'; id: number; nickname: string }
   | { kind: 'friend'; code: string; friend: boolean }
   | { kind: 'meet'; code: string }
   | { kind: 'encounter'; code: string; gift: Gift }
-  | { kind: 'give'; code: string; egg: number | null }
+  | { kind: 'give'; code: string; offer: Offer }
   | { kind: 'open'; parcel: Parcel }
 
 export function applyAction(state: GameState, action: Action, today: string): GameState {
@@ -38,6 +43,12 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return setShown(state, action.id, action.shown)
     case 'success':
       return success(state, today)
+    case 'wear':
+      return wear(state, action.id, action.accessory)
+    case 'outing':
+      return leave(state, action.id, action.place, Date.now())
+    case 'comeback':
+      return recall(state, action.id)
     case 'name':
       return setName(state, action.name)
     case 'rename':
@@ -49,7 +60,7 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
     case 'encounter':
       return encounter(state, action.code, action.gift, today)
     case 'give':
-      return give(state, action.code, action.egg, today)
+      return give(state, action.code, action.offer, today)
     case 'open':
       return openGift(state, action.parcel)
   }
@@ -71,6 +82,14 @@ export function parseAction(raw: any): Action | null {
         : null
     case 'success':
       return { kind: 'success' }
+    case 'wear':
+      return id !== null && (raw.accessory === null || isAccessory(raw.accessory))
+        ? { kind: 'wear', id, accessory: raw.accessory }
+        : null
+    case 'outing':
+      return id !== null && isPlace(raw.place) ? { kind: 'outing', id, place: raw.place } : null
+    case 'comeback':
+      return id !== null ? { kind: 'comeback', id } : null
     case 'name':
       return typeof raw.name === 'string' ? { kind: 'name', name: raw.name } : null
     case 'rename':
@@ -85,10 +104,10 @@ export function parseAction(raw: any): Action | null {
       return typeof raw.code === 'string' && ['hello', 'treat', 'ball'].includes(raw.gift)
         ? { kind: 'encounter', code: raw.code, gift: raw.gift }
         : null
-    case 'give':
-      return typeof raw.code === 'string' && (raw.egg === null || typeof raw.egg === 'number')
-        ? { kind: 'give', code: raw.code, egg: raw.egg }
-        : null
+    case 'give': {
+      const offer = parseOffer(raw.offer)
+      return offer && typeof raw.code === 'string' ? { kind: 'give', code: raw.code, offer } : null
+    }
     case 'open': {
       const parcel = parseParcel(raw.parcel)
       return parcel ? { kind: 'open', parcel } : null

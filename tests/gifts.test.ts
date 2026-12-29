@@ -17,18 +17,20 @@ const parcel = (gift: Parcel['gift'], id = 'p1'): Parcel => ({ id, from: code, n
 
 describe('cadeaux', () => {
   it('une friandise par ami et par jour', () => {
-    const once = applyAction(hatched(), { kind: 'give', code, egg: null }, today)
+    const once = applyAction(hatched(), { kind: 'give', code, offer: { kind: 'treat' } }, today)
     expect(once.day.treated).toEqual([code])
-    expect(applyAction(once, { kind: 'give', code, egg: null }, today)).toBe(once)
+    expect(applyAction(once, { kind: 'give', code, offer: { kind: 'treat' } }, today)).toBe(once)
   })
 
   it('un œuf offert quitte la maison, jamais la dernière créature', () => {
     const alone = startGame(newGame(today), () => 0)
     expect(giftableEggs(alone)).toEqual([])
-    expect(applyAction(alone, { kind: 'give', code, egg: 1 }, today)).toBe(alone)
+    expect(applyAction(alone, { kind: 'give', code, offer: { kind: 'egg', id: 1 } }, today)).toBe(alone)
     const two = addEgg(hatched(), () => 0)
-    const after = applyAction(two, { kind: 'give', code, egg: 2 }, today)
+    const after = applyAction(two, { kind: 'give', code, offer: { kind: 'egg', id: 2 } }, today)
     expect(after.creatures.map((c) => c.id)).toEqual([1])
+    // Son numéro n'est pas repris : ses ordres de voyage ne suivent pas le suivant.
+    expect(addEgg(after, () => 0).creatures[1]!.id).toBe(3)
   })
 
   it('la friandise nourrit, une seule fois par cadeau', () => {
@@ -45,6 +47,14 @@ describe('cadeaux', () => {
     let full = hatched()
     while (full.creatures.length < MAX_CREATURES) full = addEgg(full, () => 0)
     expect(canOpen(full, gift)).toBe(false)
+  })
+
+  it('un objet change de maison', () => {
+    const owner = { ...hatched(), items: { bow: 1 } }
+    const item = { kind: 'item', item: 'bow' } as const
+    const after = applyAction(owner, { kind: 'give', code, offer: item }, today)
+    expect(after.items).toEqual({})
+    expect(applyAction(after, { kind: 'open', parcel: parcel(item) }, today).items).toEqual({ bow: 1 })
   })
 
   it('refuse un cadeau inconnu transmis par un autre appareil', () => {

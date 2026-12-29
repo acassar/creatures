@@ -118,8 +118,8 @@ voit ton pseudo et l'apparence de tes créatures affichées, rien d'autre. Il fa
 caresser, de lui donner une friandise ou de jouer avec elle (elle réagit chez toi
 seulement). Tu peux aussi la **renvoyer** chez son maître.
 
-**Cadeaux** (même onglet) : offre à un ami une friandise (une par ami et par jour) ou un
-de tes œufs pas encore éclos, qui quitte alors ta collection. Le cadeau l'attend sur le
+**Cadeaux** (même onglet) : offre à un ami une friandise (une par ami et par jour), un de
+tes objets, ou un de tes œufs pas encore éclos ; objet et œuf quittent alors ta partie. Le cadeau l'attend sur le
 serveur jusqu'à ce qu'il l'ouvre, même s'il n'était pas là. La friandise nourrit ses
 créatures ; l'œuf demande une place libre. Le serveur doit être à jour.
 

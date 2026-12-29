@@ -1,5 +1,7 @@
 import { cleanName, newCreature, newGame, shownCount } from './game'
 import { MAX_OPENED } from './gifts'
+import { isAccessory, isItem, parseItems } from './items'
+import { parseOuting } from './outings'
 import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
 import { TEMPERS } from './temper'
@@ -46,6 +48,8 @@ function parseCreature(raw: any, id: number): Creature {
     temper: TEMPERS.includes(raw?.temper) ? raw.temper : null,
     temperSeconds: num(raw?.temperSeconds, 0),
     shown: raw?.shown !== false,
+    wearing: isAccessory(raw?.wearing) ? raw.wearing : null,
+    outing: parseOuting(raw?.outing),
   }
 }
 
@@ -71,6 +75,11 @@ function parseState(s: any, today: string): GameState | null {
     while (shownCount(state) > MAX_SHOWN) state.creatures.findLast((c) => c.shown)!.shown = false
     if (state.creatures.length && !shownCount(state)) state.creatures[0]!.shown = true
   }
+  state.items = parseItems(s.items)
+  state.found =
+    isItem(s.found?.item) && typeof s.found.id === 'number' && typeof s.found.at === 'number'
+      ? { id: s.found.id, item: s.found.item, at: s.found.at }
+      : null
   state.day = {
     date: typeof s.day?.date === 'string' ? s.day.date : today,
     activityXp: num(s.day?.activityXp, 0),
@@ -92,6 +101,10 @@ function parseState(s: any, today: string): GameState | null {
   state.name = typeof s.name === 'string' ? s.name.slice(0, 20) : ''
   state.friends = strings(s.friends).slice(0, MAX_FRIENDS)
   state.opened = strings(s.opened).slice(-MAX_OPENED)
+  state.given = (Array.isArray(s.given) ? s.given : []).filter(Number.isInteger)
+  state.trades = num(s.trades, 0)
+  // Un œuf offert ne revient pas avec une vieille copie.
+  state.creatures = state.creatures.filter((c) => !state.given.includes(c.id))
   // Au lancement on repart éveillé : pas de fête à chaque démarrage.
   return state
 }

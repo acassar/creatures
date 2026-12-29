@@ -36,7 +36,7 @@ export function live(
   let next: GameState = { ...state, seenAt: now }
   if (gap > AWAY_MS) {
     next.creatures = next.creatures.map((c) => {
-      if (!c.shown || stageFor(c.xp) === 'egg') return c
+      if (!c.shown || c.outing || stageFor(c.xp) === 'egg') return c
       const gauges = { ...c.gauges }
       for (const need of NEEDS) {
         const lost = (Math.min(gap, MISSED_MS) / 1000) * drainPerSecond(need, demand)
@@ -68,7 +68,7 @@ export function live(
 
 /** Quand la première créature éclose réclamera, si personne ne revient. */
 export function nextRequest(state: GameState, demand: Demand, now: number): GameState['nextRequest'] {
-  const c = state.creatures.find((x) => x.shown && stageFor(x.xp) !== 'egg')
+  const c = state.creatures.find((x) => x.shown && !x.outing && stageFor(x.xp) !== 'egg')
   if (!c || requests(c).length) return null
   const [first] = NEEDS.map((need) => ({
     id: c.id,
