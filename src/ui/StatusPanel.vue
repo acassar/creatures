@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { mood } from '../core/game'
+import { PLACES } from '../core/outings'
 import { MAX_NAME, STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import { SPECIES } from '../core/species'
 import { title } from '../core/title'
@@ -37,6 +38,7 @@ const goal = computed(() => (next.value ? STAGE_XP[next.value] : null))
 const aptitudes = computed(() => visibleAptitudes(props.creature).map((a) => APTITUDES[a]))
 const status = computed(() => {
   if (props.paused) return 'Détection en pause'
+  if (props.creature.outing) return `En sortie ${PLACES[props.creature.outing.place].where}`
   if (stage.value === 'egg') {
     return props.solo ? "L'œuf éclot bientôt, reste avec lui" : "L'œuf éclot avec ton activité"
   }
@@ -109,7 +111,7 @@ const gauges = computed(() => [
         <i :style="{ width: percent(g.value) }" />
       </div>
     </div>
-    <div class="care">
+    <div v-if="!creature.outing" class="care">
       <button @click="emit('care', 'hunger')"><img :src="iconUrl('apple')" alt="" />Nourrir</button>
       <button @click="emit('care', 'play')">
         <img :src="iconUrl('ball')" alt="" />Lancer la balle

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
+import { itemName } from './core/items'
+import type { Place } from './core/outings'
+import { SPECIES } from './core/species'
 import type { SceneKind } from './core/scenes'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { title } from './core/title'
@@ -9,6 +12,7 @@ import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
+import OutingSection from './ui/OutingSection.vue'
 import GuestPanel from './ui/GuestPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
@@ -77,7 +81,7 @@ const STARTS = [0.75, 0.55, 0.35]
 // Une rencontre par jour et par ami : la règle du jeu refuse les suivantes.
 const meeting = window.setInterval(() => {
   const { away, day, creatures } = state.value
-  if (settings.value.paused || away || !creatures.some((c) => c.shown && stageFor(c.xp) !== 'egg')) return
+  if (settings.value.paused || away || !creatures.some((c) => c.shown && !c.outing && stageFor(c.xp) !== 'egg')) return
   // Un ami dont une créature est là, ou chez qui l'une des nôtres est arrivée.
   const present = friends.value.filter((f) => f.creatures.length).map((f) => f.code)
   const next = [...present, ...travel.visiting()].find((code) => !day.met.includes(code))
@@ -98,6 +102,32 @@ const current = computed<CreatureState | undefined>(
 const allAway = computed(
   () => bridge.device !== 'desktop' && !!world.value && shown.value.length > 0 && !here.value.length,
 )
+/** Toutes parties en sortie : il ne reste personne à toucher pour ouvrir le menu. */
+const allOut = computed(() => shown.value.length > 0 && shown.value.every((c) => c.outing))
+
+// Le retour d'une sortie s'annonce une fois par appareil, même page rouverte.
+const FOUND_KEY = 'creatures-found'
+const seenFound = ref(Number(localStorage.getItem(FOUND_KEY)) || 0)
+const news = computed(() => {
+  const found = state.value.found
+  if (!found || found.at <= seenFound.value) return null
+  const creature = state.value.creatures.find((c) => c.id === found.id)
+  return creature ? { creature, item: found.item, at: found.at } : null
+})
+function openNews() {
+  const { creature, at } = news.value!
+  seenFound.value = at
+  localStorage.setItem(FOUND_KEY, String(at))
+  if (creature.shown) selected.value = creature.id
+  guest.value = null
+  panel.value = 'status'
+}
+function onLeave(place: Place) {
+  const { id } = current.value!
+  // Partie chez un ami ou sur un autre écran, elle rentrera d'abord ici.
+  if (travel.status(id).order) travel.recall(id)
+  game.act({ kind: 'outing', id, place })
+}
 
 const visited = computed(() =>
   residents.value.find((r) => r.key === guest.value && r.owner && !r.exit),
@@ -299,8 +329,12 @@ onUnmounted(() => {
     >
       <span><img :src="iconUrl('ball')" alt="" /></span>
     </div>
-    <button v-if="allAway && !panel" class="hit elsewhere" @click="panel = 'status'">
-      Elles sont ailleurs
+    <button v-if="news && !panel" class="hit toast" :style="atRight" @click="openNews">
+      {{ news.creature.nickname || SPECIES[news.creature.species].name }} est de retour avec :
+      {{ itemName(news.item) }}
+    </button>
+    <button v-else-if="(allOut || allAway) && !panel" class="hit elsewhere" @click="panel = 'status'">
+      {{ allOut ? 'En sortie' : 'Elles sont ailleurs' }}
     </button>
     <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
       <StarterPanel :solo="game.solo.value" @start="game.start" @join="panel = 'settings'" />
@@ -348,11 +382,18 @@ onUnmounted(() => {
           >
             <option v-for="c in shown" :key="c.id" :value="c.id">
               {{ c.nickname || `${stageFor(c.xp) === 'egg' ? 'Œuf' : title(c)} n° ${c.id}` }} ·
-              {{ travel.status(c.id).place }}
+              {{ c.outing ? 'En sortie' : travel.status(c.id).place }}
             </option>
           </select>
         </label>
-        <TravelPanel :key="current.id" :travel="travel" :id="current.id" />
+        <OutingSection
+          :state="state"
+          :creature="current"
+          @leave="onLeave"
+          @recall="game.act({ kind: 'comeback', id: current.id })"
+          @wear="(accessory) => game.act({ kind: 'wear', id: current!.id, accessory })"
+        />
+        <TravelPanel v-if="!current.outing" :key="current.id" :travel="travel" :id="current.id" />
       </template>
       <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />
       <FriendsPanel

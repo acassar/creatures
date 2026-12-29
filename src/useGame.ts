@@ -5,6 +5,7 @@ import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import type { Friend } from './core/friends'
 import { isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
+import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import { live, nextRequest } from './core/solo'
 import type { GameState, Need, Settings } from './core/types'
@@ -58,6 +59,8 @@ export function useGame() {
   /** Téléphone dont la partie n'a jamais vu de PC : il la fait vivre seul. */
   const solo = computed(() => bridge.device === 'phone' && !state.value.computer)
   let connectingSince = 0
+  const stillConnecting = (now: number) =>
+    syncStatus.value === 'connecting' && now - connectingSince < CONNECT_WAIT_MS
   const sync = createSync({
     state: () => state.value,
     replace: (next) => (state.value = next),
@@ -136,6 +139,9 @@ export function useGame() {
       fullscreen.value = floors.value.length
         ? floors.value.every((f) => f.covered)
         : snapshot.fullscreen
+      // Les sorties durent en temps réel, même en pause. Le serveur d'abord : la
+      // partie à jour y est peut-être déjà rentrée avec autre chose.
+      if (!following.value && !stillConnecting(now)) state.value = comeBack(state.value, Date.now())
       if (!settings.value.paused) {
         // Le téléphone ne détecte rien : à côté d'un PC, il ne compte pas comme actif.
         const blind = bridge.device === 'phone' && !solo.value && syncStatus.value !== 'off'
@@ -151,9 +157,7 @@ export function useGame() {
           if (bridge.device !== 'phone' && !state.value.computer && state.value.creatures.length) {
             state.value = { ...state.value, computer: true }
           }
-          const waiting =
-            syncStatus.value === 'connecting' && now - connectingSince < CONNECT_WAIT_MS
-          if (solo.value && !waiting && isActive(activity)) {
+          if (solo.value && !stillConnecting(now) && isActive(activity)) {
             state.value = live(state.value, Date.now(), today(), settings.value.demand)
           }
           // Par tranches d'une minute pour que l'accéléré reste fidèle.
