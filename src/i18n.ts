@@ -3,8 +3,6 @@
  * affiché : `t('Soins', 'Care', 'Pflege')`. La langue vient de l'appareil, et se
  * change dans les réglages ; elle reste propre à chacun, hors de la sauvegarde.
  */
-import { ref } from 'vue'
-
 export type Lang = 'fr' | 'en' | 'de'
 
 const KEY = 'creatures-lang'
@@ -19,9 +17,17 @@ export function detect(preferred: readonly string[]): Lang {
 const stored = typeof window === 'undefined' ? null : localStorage.getItem(KEY)
 const device = typeof window === 'undefined' ? 'fr' : detect(navigator.languages)
 
+// Sans dépendance : les tests du serveur chargent le cœur du jeu sans Vue.
+let chosen: { value: Lang | '' } = { value: isLang(stored) ? stored : '' }
+
+/** L'interface donne `ref` : les textes affichés suivent alors le changement. */
+export function reactiveWith(make: <T>(value: T) => { value: T }) {
+  chosen = make(chosen.value)
+}
+
 /** Le choix des réglages ; vide : la langue de l'appareil. */
-export const choice = ref<Lang | ''>(isLang(stored) ? stored : '')
-export const lang = (): Lang => choice.value || device
+export const choice = () => chosen.value
+export const lang = (): Lang => chosen.value || device
 
 function mark() {
   if (typeof document !== 'undefined') document.documentElement.lang = lang()
@@ -29,8 +35,8 @@ function mark() {
 mark()
 
 export function setLang(next: string) {
-  choice.value = isLang(next) ? next : ''
-  if (choice.value) localStorage.setItem(KEY, choice.value)
+  chosen.value = isLang(next) ? next : ''
+  if (chosen.value) localStorage.setItem(KEY, chosen.value)
   else localStorage.removeItem(KEY)
   mark()
 }

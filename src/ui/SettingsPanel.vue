@@ -97,7 +97,7 @@ function saveSync() {
   <h2>{{ t('Réglages', 'Settings', 'Einstellungen') }}</h2>
   <label>
     {{ t('Langue', 'Language', 'Sprache') }}
-    <select :value="choice" @change="setLang(($event.target as HTMLSelectElement).value)">
+    <select :value="choice()" @change="setLang(($event.target as HTMLSelectElement).value)">
       <option value="">{{ t('Celle de l’appareil', 'Same as the device', 'Wie das Gerät') }}</option>
       <option value="fr">Français</option>
       <option value="en">English</option>
