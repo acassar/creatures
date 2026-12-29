@@ -293,3 +293,32 @@ test("l'état résumé ne se lit qu'avec le code", async () => {
   expect((await get('un-code-que-personne-n-a-ouvert')).status).toBe(404)
   expect((await get('court')).status).toBe(404)
 })
+
+test('les notifications demandent un espace enregistré et un service de push connu', async () => {
+  const body = (endpoint: string) => ({
+    subscription: { endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } },
+    max: 1,
+    zone: 'Europe/Paris',
+  })
+  const call = (method: string, json: unknown, key = KEY) =>
+    fetch(`${URL}/alertes`, {
+      method,
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(json),
+    }).then((r) => r.status)
+  const { key: publicKey } = await (await fetch(`${URL}/alertes/cle`)).json()
+  expect(publicKey).toHaveLength(87)
+
+  const good = 'https://fcm.googleapis.com/fcm/send/essai'
+  expect(await call('PUT', body('https://127.0.0.1/x'))).toBe(400)
+  expect(await call('PUT', body(good), 'un-code-jamais-enregistre-123456')).toBe(404)
+  const device = join_('desktop')
+  await device.next()
+  await device.push('{}')
+  expect(await call('PUT', body(good))).toBe(200)
+  const saved = async () =>
+    (await Promise.all((await readdir(dataDir)).filter((f) => f.endsWith('.json')).map((f) => readFile(join(dataDir, f), 'utf8')))).join()
+  expect(await saved()).toContain(good)
+  expect(await call('DELETE', { endpoint: good })).toBe(200)
+  expect(await saved()).not.toContain(good)
+})
