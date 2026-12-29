@@ -157,7 +157,6 @@ export interface TickOptions {
   today: string
   demand: Demand
   random?: () => number
-  ignoreDailyCap?: boolean
   /** Heure locale : la nuit, elle fatigue. */
   hour?: number
 }
@@ -173,7 +172,7 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
   // Sans créature, rien à faire grandir : le premier œuf n'est pas reçu.
   if (!state.creatures.length) return { ...state, day, away: false }
 
-  const room = opts.ignoreDailyCap ? Infinity : Math.max(0, DAILY_ACTIVITY_XP - day.activityXp)
+  const room = Math.max(0, DAILY_ACTIVITY_XP - day.activityXp)
   const gained = Math.min(room, seconds * XP_PER_ACTIVE_SECOND)
   day.activityXp += gained
   const minutes = seconds / 60

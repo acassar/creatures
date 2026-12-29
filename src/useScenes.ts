@@ -164,14 +164,5 @@ export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
   }, TICK_MS)
   onUnmounted(() => window.clearInterval(timer))
 
-  /** Mode triche : jouer celle-ci maintenant. Faux s'il manque une partenaire. */
-  function force(kind: SceneKind) {
-    const now = Date.now()
-    if (running) end(now)
-    const cast = pair(now)
-    if (cast) begin(kind, cast, now)
-    return !!cast
-  }
-
-  return { cues, ball, force }
+  return { cues, ball }
 }

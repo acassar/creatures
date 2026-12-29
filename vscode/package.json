@@ -31,23 +31,12 @@
         "title": "Réglages",
         "category": "Créature",
         "icon": "$(gear)"
-      },
-      {
-        "command": "creatures.cheats",
-        "title": "Mode triche",
-        "category": "Créature",
-        "icon": "$(beaker)"
       }
     ],
     "menus": {
       "view/title": [
         {
           "command": "creatures.settings",
-          "when": "view == creatures.view",
-          "group": "navigation"
-        },
-        {
-          "command": "creatures.cheats",
           "when": "view == creatures.view",
           "group": "navigation"
         }

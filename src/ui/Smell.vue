@@ -18,7 +18,6 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { MAX_POOPS, POOP_SECONDS, newSmell, tickSmell } from '../core/smell'
 import { floorAt, type Floor } from '../core/world'
 import { t } from '../i18n'
-import { smellTrick } from './smellCheat'
 import { iconUrl } from './sprites'
 
 const props = defineProps<{
@@ -47,12 +46,6 @@ function drop() {
   poops.value = [...poops.value, { key: ++key, x, bottom, left: POOP_SECONDS }].slice(-MAX_POOPS)
 }
 const clean = (k: number) => (poops.value = poops.value.filter((p) => p.key !== k))
-
-watch(smellTrick, (forced) => {
-  if (!forced || forced.id !== props.id) return
-  if (forced.trick === 'poop') drop()
-  else smell.value = { ...smell.value, flies: { on: true, left: 30 } }
-})
 
 let timer: number | undefined
 onMounted(() => {

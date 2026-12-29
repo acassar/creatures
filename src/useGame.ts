@@ -1,7 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
-import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import type { Friend } from './core/friends'
 import { canOpen, giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { isActive, localDate, newGame, tick } from './core/game'
@@ -9,7 +8,7 @@ import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import { live, nextRequest } from './core/solo'
-import type { GameState, Need, Settings, Shell } from './core/types'
+import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
 import { createSync, type Met, type SyncStatus } from './sync'
@@ -45,12 +44,6 @@ export function useGame() {
   /** Menu ouvert ou créatures cachées : une relance le ferait perdre. */
   const held = ref(false)
   const ready = ref(false)
-  const cheats = ref({
-    enabled: false,
-    timeScale: 1,
-    simulation: 'real' as Simulation,
-    ignoreDailyCap: false,
-  })
   const syncStatus = ref<SyncStatus>('off')
   const friendCode = ref('')
   const friends = shallowRef<Friend[]>([])
@@ -157,10 +150,7 @@ export function useGame() {
       if (!settings.value.paused) {
         // Le téléphone ne détecte rien : à côté d'un PC, il ne compte pas comme actif.
         const blind = bridge.device === 'phone' && !solo.value && syncStatus.value !== 'off'
-        const own = simulate(
-          blind ? { idleSeconds: 3600, category: 'other', music: false } : snapshot,
-          cheats.value.simulation,
-        )
+        const own: Activity = blind ? { idleSeconds: 3600, category: 'other', music: false } : snapshot
         if (following.value) {
           if (!blind)
             sync.report({ idleSeconds: own.idleSeconds, category: own.category, music: own.music })
@@ -172,19 +162,12 @@ export function useGame() {
           if (solo.value && !stillConnecting(now) && isActive(activity)) {
             state.value = live(state.value, Date.now(), today(), settings.value.demand)
           }
-          // Par tranches d'une minute pour que l'accéléré reste fidèle.
-          let left = elapsed * cheats.value.timeScale
-          while (left > 0) {
-            const seconds = Math.min(left, 60)
-            state.value = tick(state.value, activity, {
-              seconds,
-              today: today(),
-              demand: settings.value.demand,
-              hour: new Date().getHours(),
-              ignoreDailyCap: cheats.value.ignoreDailyCap,
-            })
-            left -= seconds
-          }
+          state.value = tick(state.value, activity, {
+            seconds: elapsed,
+            today: today(),
+            demand: settings.value.demand,
+            hour: new Date().getHours(),
+          })
         }
       }
       // Les sorties durent en temps réel, même en pause. Après le battement : sans PC,
@@ -272,7 +255,6 @@ export function useGame() {
 
   onMounted(async () => {
     version.value = await bridge.version()
-    cheats.value.enabled = cheatsEnabled(version.value)
     // Un antivirus ou une sauvegarde peut verrouiller le fichier un instant.
     for (let attempt = 1; ; attempt++) {
       try {
@@ -341,7 +323,6 @@ export function useGame() {
   return {
     state,
     settings,
-    cheats,
     fullscreen,
     version,
     held,
