@@ -2,6 +2,7 @@
  * Les sorties : la créature part quelques heures et rapporte un souvenir ou un
  * accessoire. Tout se compte en temps réel, avec ou sans PC, page fermée comprise.
  */
+import { t } from '../i18n'
 import { update } from './game'
 import { addItem, type AccessoryId, type ItemId, type SouvenirId } from './items'
 import { CELEBRATE_SECONDS, stageFor } from './rules'
@@ -20,24 +21,36 @@ export interface Destination {
 
 export const PLACES = {
   garden: {
-    name: 'Le jardin',
-    where: 'au jardin',
+    get name() {
+      return t('Le jardin', 'The garden', 'Der Garten')
+    },
+    get where() {
+      return t('au jardin', 'in the garden', 'im Garten')
+    },
     hours: 1,
     odds: 0.15,
     souvenirs: ['clover', 'feather', 'marble'],
     accessories: ['bow', 'flower'],
   },
   forest: {
-    name: 'La forêt',
-    where: 'en forêt',
+    get name() {
+      return t('La forêt', 'The forest', 'Der Wald')
+    },
+    get where() {
+      return t('en forêt', 'in the forest', 'im Wald')
+    },
     hours: 3,
     odds: 0.35,
     souvenirs: ['acorn', 'mushroom', 'pinecone'],
     accessories: ['flower', 'scarf', 'cap'],
   },
   beach: {
-    name: 'La plage',
-    where: 'à la plage',
+    get name() {
+      return t('La plage', 'The beach', 'Der Strand')
+    },
+    get where() {
+      return t('à la plage', 'at the beach', 'am Strand')
+    },
     hours: 6,
     odds: 0.6,
     souvenirs: ['shell', 'starfish', 'seaglass'],

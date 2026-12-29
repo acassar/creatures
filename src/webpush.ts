@@ -39,7 +39,17 @@ export function askPermission() {
 }
 
 /** Faux si le téléphone les refuse ; une erreur vaut un nouvel essai plus tard. */
-export async function webAlerts({ max, url, key }: { max: number; url: string; key: string }) {
+export async function webAlerts({
+  max,
+  url,
+  key,
+  lang,
+}: {
+  max: number
+  url: string
+  key: string
+  lang: string
+}) {
   if (!max || !url || !key) {
     await stop(url, key)
     return true
@@ -66,6 +76,7 @@ export async function webAlerts({ max, url, key }: { max: number; url: string; k
   await call(url, key, 'PUT', {
     subscription: subscription.toJSON(),
     max,
+    lang,
     zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     screen: localStorage.getItem('creatures-screen'),
   })

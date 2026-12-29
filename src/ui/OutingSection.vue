@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { ACCESSORIES, SOUVENIRS, itemName, type AccessoryId, type ItemId } from '../core/items'
 import { PLACES, type Place } from '../core/outings'
+import { t } from '../i18n'
 import { stageFor } from '../core/rules'
 import type { Creature, GameState } from '../core/types'
 import { itemUrl } from './sprites'
@@ -43,15 +44,33 @@ const bag = computed(() =>
 
 <template>
   <template v-if="stageFor(creature.xp) !== 'egg'">
-    <h3>Sortie</h3>
+    <h3>{{ t('Sortie', 'Outing', 'Ausflug') }}</h3>
     <template v-if="creature.outing">
-      <p class="note">Partie {{ PLACES[creature.outing.place].where }}, retour dans {{ remaining }}.</p>
+      <p class="note">
+        {{
+          t(
+            `Partie ${PLACES[creature.outing.place].where}, retour dans ${remaining}.`,
+            `Out ${PLACES[creature.outing.place].where}, back in ${remaining}.`,
+            `Unterwegs ${PLACES[creature.outing.place].where}, zurück in ${remaining}.`,
+          )
+        }}
+      </p>
       <div class="row">
-        <button @click="emit('recall')">La rappeler (les mains vides)</button>
+        <button @click="emit('recall')">
+          {{ t('La rappeler (les mains vides)', 'Call back (empty-handed)', 'Zurückrufen (mit leeren Händen)') }}
+        </button>
       </div>
     </template>
     <template v-else>
-      <p class="note">Elle revient avec un souvenir, parfois un accessoire.</p>
+      <p class="note">
+        {{
+          t(
+            'Elle revient avec un souvenir, parfois un accessoire.',
+            'It comes back with a souvenir, sometimes an accessory.',
+            'Sie kommt mit einem Andenken zurück, manchmal mit einem Accessoire.',
+          )
+        }}
+      </p>
       <div class="care">
         <button v-for="[id, p] in places" :key="id" @click="emit('leave', id)">
           {{ p.name }}<small>{{ p.hours }} h</small>
@@ -59,20 +78,20 @@ const bag = computed(() =>
       </div>
     </template>
     <label v-if="owned.length">
-      Accessoire porté
+      {{ t('Accessoire porté', 'Accessory worn', 'Getragenes Accessoire') }}
       <select
         :value="creature.wearing ?? ''"
         @change="
           emit('wear', (($event.target as HTMLSelectElement).value || null) as AccessoryId | null)
         "
       >
-        <option value="">Aucun</option>
+        <option value="">{{ t('Aucun', 'None', 'Keines') }}</option>
         <option v-for="a in owned" :key="a" :value="a">{{ ACCESSORIES[a].name }}</option>
       </select>
     </label>
   </template>
   <template v-if="bag.length">
-    <h3>Trouvailles</h3>
+    <h3>{{ t('Trouvailles', 'Finds', 'Fundstücke') }}</h3>
     <ul class="bag">
       <li v-for="i in bag" :key="i.id">
         <img :src="itemUrl(i.id)" alt="" />{{ itemName(i.id)

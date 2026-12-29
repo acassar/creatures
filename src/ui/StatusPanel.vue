@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { mood } from '../core/game'
+import { t } from '../i18n'
 import { PLACES } from '../core/outings'
 import { MAX_NAME, STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import { SPECIES } from '../core/species'
@@ -37,18 +38,23 @@ const next = computed(() => ORDER[ORDER.indexOf(stage.value) + 1])
 const goal = computed(() => (next.value ? STAGE_XP[next.value] : null))
 const aptitudes = computed(() => visibleAptitudes(props.creature).map((a) => APTITUDES[a]))
 const status = computed(() => {
-  if (props.paused) return 'Détection en pause'
-  if (props.creature.outing) return `En sortie ${PLACES[props.creature.outing.place].where}`
+  if (props.paused) return t('Détection en pause', 'Detection paused', 'Erkennung pausiert')
+  if (props.creature.outing) {
+    const { where } = PLACES[props.creature.outing.place]
+    return t(`En sortie ${where}`, `Out ${where}`, `Unterwegs ${where}`)
+  }
   if (stage.value === 'egg') {
-    return props.solo ? "L'œuf éclot bientôt, reste avec lui" : "L'œuf éclot avec ton activité"
+    return props.solo
+      ? t("L'œuf éclot bientôt, reste avec lui", 'The egg hatches soon, stay with it', 'Das Ei schlüpft bald, bleib bei ihm')
+      : t("L'œuf éclot avec ton activité", 'The egg hatches as you stay active', 'Das Ei schlüpft durch deine Aktivität')
   }
   return MOODS[mood(props.creature, props.away)]
 })
 const xp = computed(() => Math.floor(props.creature.xp))
 const percent = (value: number, max = 100) => `${Math.min(100, Math.max(0, (value / max) * 100))}%`
 const gauges = computed(() => [
-  { label: 'Satiété', value: props.creature.gauges.hunger },
-  { label: 'Amusement', value: props.creature.gauges.play },
+  { label: t('Satiété', 'Fullness', 'Sättigung'), value: props.creature.gauges.hunger },
+  { label: t('Amusement', 'Fun', 'Spaß'), value: props.creature.gauges.play },
 ])
 </script>
 
@@ -62,7 +68,7 @@ const gauges = computed(() => [
       <p v-if="stage !== 'egg'" class="chips">
         <span v-if="creature.nickname" class="chip">{{ SPECIES[creature.species].name }}</span>
         <span class="chip">{{ STAGES[stage] }}</span>
-        <span class="chip tint">Variante {{ VARIANTS[creature.variant] }}</span>
+        <span class="chip tint">{{ t('Variante', 'Variant', 'Variante') }} {{ VARIANTS[creature.variant] }}</span>
         <span v-for="a in aptitudes" :key="a" class="chip">{{ a }}</span>
       </p>
       <p class="status">{{ status }}</p>
@@ -70,11 +76,11 @@ const gauges = computed(() => [
   </div>
 
   <label>
-    Son nom
+    {{ t('Son nom', 'Name', 'Name') }}
     <input
       v-model="draft"
       :maxlength="MAX_NAME"
-      :placeholder="stage === 'egg' ? 'Pas encore de nom' : SPECIES[creature.species].name"
+      :placeholder="stage === 'egg' ? t('Pas encore de nom', 'No name yet', 'Noch kein Name') : SPECIES[creature.species].name"
       @change="commit"
     />
   </label>
@@ -94,10 +100,15 @@ const gauges = computed(() => [
     </div>
   </div>
   <details v-if="solo">
-    <summary>Comment gagner de l'XP ?</summary>
+    <summary>{{ t("Comment gagner de l'XP ?", 'How to earn XP?', 'Wie bekommt man XP?') }}</summary>
     <p class="note">
-      Passe la voir : 60 XP toutes les 2 heures, plus 1 XP par minute passée avec elle (240 par jour
-      au plus), et 10 XP quand tu réponds à une demande.
+    {{
+      t(
+        'Passe la voir : 60 XP toutes les 2 heures, plus 1 XP par minute passée avec elle (240 par jour au plus), et 10 XP quand tu réponds à une demande.',
+        'Drop by: 60 XP every 2 hours, plus 1 XP per minute spent together (240 a day at most), and 10 XP when you answer a request.',
+        'Schau vorbei: 60 XP alle 2 Stunden, dazu 1 XP pro gemeinsamer Minute (höchstens 240 am Tag) und 10 XP, wenn du auf eine Bitte reagierst.',
+      )
+    }}
     </p>
   </details>
   <template v-if="stage !== 'egg'">
@@ -115,11 +126,11 @@ const gauges = computed(() => [
       </div>
     </div>
     <div v-if="!creature.outing" class="care">
-      <button @click="emit('care', 'hunger')"><img :src="iconUrl('apple')" alt="" />Nourrir</button>
+      <button @click="emit('care', 'hunger')"><img :src="iconUrl('apple')" alt="" />{{ t('Nourrir', 'Feed', 'Füttern') }}</button>
       <button @click="emit('care', 'play')">
-        <img :src="iconUrl('ball')" alt="" />Lancer la balle
+        <img :src="iconUrl('ball')" alt="" />{{ t('Lancer la balle', 'Throw the ball', 'Ball werfen') }}
       </button>
-      <button @click="emit('pet')"><img :src="iconUrl('heart')" alt="" />Caresser</button>
+      <button @click="emit('pet')"><img :src="iconUrl('heart')" alt="" />{{ t('Caresser', 'Pet', 'Streicheln') }}</button>
     </div>
   </template>
 </template>

@@ -3,6 +3,8 @@
  * elle part, et les moniteurs d'un même PC. Le serveur en est l'arbitre (voir
  * server/src/world.ts) ; ici, ni réseau ni interface.
  */
+import { t, words } from '../i18n'
+
 export type Side = 'left' | 'right'
 
 export interface Screen {
@@ -58,12 +60,16 @@ export function nextStep(world: World, me: string, id: number): Exit | null {
   return to ? { to, side } : null
 }
 
-const NAMES = { desktop: 'PC', vscode: 'VS Code', phone: 'Téléphone' }
+const NAMES = words<Screen['device']>({
+  desktop: ['PC', 'PC', 'PC'],
+  vscode: ['VS Code', 'VS Code', 'VS Code'],
+  phone: ['Téléphone', 'Phone', 'Handy'],
+})
 
 /** « PC », « Téléphone », « Téléphone 2 »… */
 export function screenName(screens: Screen[], id: string): string {
   const screen = screens.find((s) => s.id === id)
-  if (!screen) return 'Écran éteint'
+  if (!screen) return t('Écran éteint', 'Screen off', 'Bildschirm aus')
   const same = screens.filter((s) => s.device === screen.device)
   const name = NAMES[screen.device]
   return same.length > 1 ? `${name} ${same.indexOf(screen) + 1}` : name

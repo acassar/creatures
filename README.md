@@ -63,6 +63,13 @@ plus être mises à jour et il faut réinstaller à la main.
 - L'icône près de l'horloge donne les réglages, la pause et le **mode triche**
   (présent jusqu'à la version 1.0).
 
+## Langues
+
+La page et l'application existent en français, anglais et allemand : la langue est
+celle de l'appareil (anglais pour les autres) et se change dans **Réglages**. L'icône
+près de l'horloge, ainsi que les menus et messages propres à l'extension VS Code,
+restent en français pour l'instant.
+
 ## Sorties
 
 Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)

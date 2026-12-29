@@ -2,26 +2,50 @@
  * Les objets du joueur : accessoires à porter et souvenirs rapportés de sortie.
  * `GameState.items` compte ceux qu'il possède et que personne ne porte.
  */
+import { words } from '../i18n'
 import type { GameState } from './types'
 
+const NAMES = words({
+  bow: ['Nœud', 'Bow', 'Schleife'],
+  cap: ['Casquette', 'Cap', 'Kappe'],
+  scarf: ['Écharpe', 'Scarf', 'Schal'],
+  flower: ['Fleur', 'Flower', 'Blume'],
+  glasses: ['Lunettes de soleil', 'Sunglasses', 'Sonnenbrille'],
+  crown: ['Couronne', 'Crown', 'Krone'],
+  clover: ['Trèfle', 'Clover', 'Kleeblatt'],
+  feather: ['Plume', 'Feather', 'Feder'],
+  marble: ['Bille', 'Marble', 'Murmel'],
+  acorn: ['Gland', 'Acorn', 'Eichel'],
+  mushroom: ['Champignon', 'Mushroom', 'Pilz'],
+  pinecone: ['Pomme de pin', 'Pine cone', 'Tannenzapfen'],
+  shell: ['Coquillage', 'Seashell', 'Muschel'],
+  starfish: ['Étoile de mer', 'Starfish', 'Seestern'],
+  seaglass: ['Verre poli', 'Sea glass', 'Meerglas'],
+})
+const item = (id: keyof typeof NAMES) => ({
+  get name() {
+    return NAMES[id]
+  },
+})
+
 export const ACCESSORIES = {
-  bow: { name: 'Nœud' },
-  cap: { name: 'Casquette' },
-  scarf: { name: 'Écharpe' },
-  flower: { name: 'Fleur' },
-  glasses: { name: 'Lunettes de soleil' },
-  crown: { name: 'Couronne' },
+  bow: item('bow'),
+  cap: item('cap'),
+  scarf: item('scarf'),
+  flower: item('flower'),
+  glasses: item('glasses'),
+  crown: item('crown'),
 }
 export const SOUVENIRS = {
-  clover: { name: 'Trèfle' },
-  feather: { name: 'Plume' },
-  marble: { name: 'Bille' },
-  acorn: { name: 'Gland' },
-  mushroom: { name: 'Champignon' },
-  pinecone: { name: 'Pomme de pin' },
-  shell: { name: 'Coquillage' },
-  starfish: { name: 'Étoile de mer' },
-  seaglass: { name: 'Verre poli' },
+  clover: item('clover'),
+  feather: item('feather'),
+  marble: item('marble'),
+  acorn: item('acorn'),
+  mushroom: item('mushroom'),
+  pinecone: item('pinecone'),
+  shell: item('shell'),
+  starfish: item('starfish'),
+  seaglass: item('seaglass'),
 }
 
 export type AccessoryId = keyof typeof ACCESSORIES

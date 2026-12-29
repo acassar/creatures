@@ -10,6 +10,8 @@ export interface Watcher {
   endpoint: string
   keys: { p256dh: string; auth: string }
   max: number
+  /** Langue de la page ; absente des anciennes, en français. */
+  lang?: Lang
   /** Fuseau du téléphone, par exemple `Europe/Paris`. */
   zone: string
   /** Son écran : affiché, il n'y a rien à annoncer. */
@@ -18,6 +20,15 @@ export interface Watcher {
   day?: string
   sent?: number
 }
+
+const MESSAGES = {
+  egg: { fr: 'Un nouvel œuf est arrivé !', en: 'A new egg has arrived!', de: 'Ein neues Ei ist da!' },
+  hatched: { fr: "L'œuf a éclos !", en: 'The egg has hatched!', de: 'Das Ei ist geschlüpft!' },
+  grown: { fr: 'Ta créature a grandi !', en: 'Your creature has grown!', de: 'Deine Kreatur ist gewachsen!' },
+  hunger: { fr: 'Ta créature a faim.', en: 'Your creature is hungry.', de: 'Deine Kreatur hat Hunger.' },
+  play: { fr: 'Ta créature veut jouer.', en: 'Your creature wants to play.', de: 'Deine Kreatur will spielen.' },
+}
+type Lang = keyof typeof MESSAGES.egg
 
 /** Appareils prévenus par espace ; au-delà, le plus ancien est oublié. */
 export const MAX_WATCHERS = 5
@@ -59,7 +70,7 @@ function knownZone(zone: string): boolean {
 }
 
 export function parseWatcher(raw: any): Watcher | null {
-  const { subscription, max, zone, screen } = raw ?? {}
+  const { subscription, max, zone, screen, lang } = raw ?? {}
   const { endpoint, keys } = subscription ?? {}
   if (!text(endpoint, 1000) || !pushAddress(endpoint)) return null
   // Une clé publique de 65 octets et un secret de 16, en base64url.
@@ -70,18 +81,17 @@ export function parseWatcher(raw: any): Watcher | null {
     endpoint,
     keys: { p256dh: keys.p256dh, auth: keys.auth },
     max,
+    lang: lang === 'en' || lang === 'de' ? lang : 'fr',
     zone,
     screen: typeof screen === 'string' && SCREEN_ID.test(screen) ? screen : undefined,
   }
 }
 
-function news(seen: Summary, now: Summary): string | null {
-  if (now.count > seen.count) return 'Un nouvel œuf est arrivé !'
+function news(seen: Summary, now: Summary): keyof typeof MESSAGES | null {
+  if (now.count > seen.count) return 'egg'
   if (now.id !== seen.id) return null
-  if (now.stage > seen.stage) return now.stage === 1 ? "L'œuf a éclos !" : 'Ta créature a grandi !'
-  if (now.need && !seen.need) {
-    return now.need === 'hunger' ? 'Ta créature a faim.' : 'Ta créature veut jouer.'
-  }
+  if (now.stage > seen.stage) return now.stage === 1 ? 'hatched' : 'grown'
+  if (now.need && !seen.need) return now.need
   return null
 }
 
@@ -109,12 +119,12 @@ export function decide(
   at: Date,
   visible: boolean,
 ): { watcher: Watcher; message?: string } {
-  const message = watcher.seen && !visible ? news(watcher.seen, now) : null
-  if (!message) {
+  const event = watcher.seen && !visible ? news(watcher.seen, now) : null
+  if (!event) {
     return isDeepStrictEqual(watcher.seen, now) ? { watcher } : { watcher: { ...watcher, seen: now } }
   }
   const { day, hour } = local(watcher.zone, at)
   const sent = watcher.day === day ? (watcher.sent ?? 0) : 0
   if (hour < 9 || hour >= 21 || sent >= watcher.max) return { watcher }
-  return { watcher: { ...watcher, seen: now, day, sent: sent + 1 }, message }
+  return { watcher: { ...watcher, seen: now, day, sent: sent + 1 }, message: MESSAGES[event][watcher.lang ?? 'fr'] }
 }
