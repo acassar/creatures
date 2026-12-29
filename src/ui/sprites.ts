@@ -1,4 +1,4 @@
-import type { Aptitude, Species, Stage, Variant } from '../core/types'
+import type { Aptitude, Mood, Species, Stage, Variant } from '../core/types'
 
 export const FRAME = 48
 export const COLUMNS = 4
@@ -25,6 +25,26 @@ export const EGG_ANIMATIONS = {
 
 export type AnimationName = keyof typeof ANIMATIONS
 
+/** La pose de chaque humeur à l'arrêt. */
+export const MOOD_ANIMATIONS: Record<Mood, AnimationName> = {
+  happy: 'idle',
+  curious: 'request',
+  playful: 'play',
+  cuddly: 'idle',
+  dreamy: 'idle',
+  focused: 'idle',
+  excited: 'play',
+  dance: 'joy',
+  tired: 'bored',
+  grumpy: 'angry',
+  request: 'request',
+  bored: 'bored',
+  sulk: 'sulk',
+  angry: 'angry',
+  sleep: 'sleep',
+  celebrate: 'joy',
+}
+
 const files = import.meta.glob<string>('../assets/sprites/*.png', {
   eager: true,
   query: '?url',
@@ -41,6 +61,6 @@ export const sheetUrl = (species: Species, stage: Stage, variant: Variant): stri
 export const accessoryUrl = (species: Species, stage: Stage, aptitude: Aptitude): string =>
   sheet(`acc-${species}-${stage}-${aptitude}`)
 
-export type Icon = 'heart' | 'sleep' | 'anger' | 'spark' | 'cloud' | 'apple' | 'ball'
+export type Icon = 'heart' | 'sleep' | 'anger' | 'spark' | 'cloud' | 'apple' | 'ball' | 'note' | 'question' | 'code' | 'bubbles' | 'scribble'
 
 export const iconUrl = (name: Icon): string => files[`../assets/sprites/fx-${name}.png`]!

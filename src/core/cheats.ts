@@ -1,4 +1,5 @@
 import { newGame, update } from './game'
+import { TEMPERS } from './temper'
 import { ANGRY_AFTER, APTITUDE_MINUTES, BORED_AFTER, STAGE_XP, SULK_AFTER } from './rules'
 import type {
   Activity,
@@ -9,6 +10,7 @@ import type {
   Need,
   Species,
   Stage,
+  Temper,
   Variant,
 } from './types'
 
@@ -56,12 +58,23 @@ export const restart = (state: GameState, today: string): GameState => ({
   friends: state.friends,
 })
 
+/** Une humeur forcée tient assez longtemps pour être regardée. */
+const FORCED_SECONDS = 3600
+
 /** Place l'état de façon à obtenir durablement l'humeur voulue. */
 export function forceMood(state: GameState, id: number, target: Mood): GameState {
   const next = update({ ...state, away: target === 'sleep' }, id, (c) => {
-    const base = { ...c, celebrateSeconds: 0, ignoredSeconds: 0 }
+    const base = {
+      ...c,
+      celebrateSeconds: 0,
+      ignoredSeconds: 0,
+      temper: null as Temper | null,
+      temperSeconds: FORCED_SECONDS,
+    }
     const hungry = { ...base, gauges: { ...base.gauges, hunger: 0 } }
-    switch (target) {
+    const temper = TEMPERS.find((t) => t === target)
+    if (temper) return { ...base, temper, gauges: { hunger: 100, play: 100 } }
+    switch (target as Exclude<Mood, Temper>) {
       case 'happy':
         return { ...base, gauges: { hunger: 100, play: 100 } }
       case 'request':
