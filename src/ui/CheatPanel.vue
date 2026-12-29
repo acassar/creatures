@@ -15,6 +15,7 @@ import {
 import { addEgg } from '../core/game'
 import { STAGES as ORDER } from '../core/rules'
 import { ALL_SPECIES, SPECIES } from '../core/species'
+import { TEMPERS } from '../core/temper'
 import type { Aptitude, GameState, Mood, Species, Variant } from '../core/types'
 import type { Game } from '../useGame'
 import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
@@ -53,8 +54,9 @@ function newParty() {
 function force(m: Mood) {
   // « Dort » ne tient que si l'absence est simulée.
   cheats.value.simulation = m === 'sleep' ? 'away' : 'real'
-  // La fête se décompte en temps de jeu : en accéléré elle serait invisible.
-  if (m === 'celebrate') cheats.value.timeScale = 1
+  // La fête et les humeurs du moment se décomptent en temps de jeu : en accéléré
+  // elles passeraient trop vite.
+  if (m === 'celebrate' || TEMPERS.some((t) => t === m)) cheats.value.timeScale = 1
   cheat((s, id) => forceMood(s, id, m))
 }
 </script>
