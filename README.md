@@ -134,7 +134,9 @@ Onglet **Amis** (la synchro doit être active) : échangez vos codes d'ami. Quan
 vous êtes ajoutés tous les deux, envoyez-vous des créatures (rubrique **Voyage**) :
 une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus). Ton ami
 voit ton pseudo et l'apparence de tes créatures affichées, rien d'autre. Il faut
-être sur le même serveur. Un clic sur la créature d'un ami en visite permet de la
+être sur le même serveur. L'onglet montre qui est **en ligne** (appli ouverte, page
+visible) ou **absent** : on n'envoie pas de créature à un absent, mais on peut
+toujours lui laisser un cadeau. Une créature déjà chez lui y reste. Un clic sur la créature d'un ami en visite permet de la
 caresser, de lui donner une friandise ou de jouer avec elle (elle réagit chez toi
 seulement). Tu peux aussi la **renvoyer** chez son maître.
 

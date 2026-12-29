@@ -148,6 +148,9 @@ const waitingFor = (p: Parcel) =>
             : `${f} : ${t('en attente', 'pending', 'ausstehend')}`
         }}
       </span>
+      <span v-if="nameOf(f)?.online !== undefined" class="presence" :class="{ online: nameOf(f)!.online }">
+        {{ nameOf(f)!.online ? t('en ligne', 'online', 'online') : t('absent', 'offline', 'offline') }}
+      </span>
       <button @click="remove(f)">{{ removing === f ? t('Confirmer ?', 'Confirm?', 'Bestätigen?') : t('Retirer', 'Remove', 'Entfernen') }}</button>
       <template v-if="nameOf(f)">
         <button
