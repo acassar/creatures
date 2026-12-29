@@ -6,11 +6,9 @@ import {
   rename,
   setFriend,
   setName,
-  setPocket,
   setShown,
   startGame,
   success,
-  walk,
   type Gift,
 } from './game'
 import { parseSave } from './save'
@@ -21,8 +19,6 @@ export type Action =
   | { kind: 'starter' }
   | { kind: 'shown'; id: number; shown: boolean }
   | { kind: 'success' }
-  | { kind: 'pocket'; id: number; pocket: boolean }
-  | { kind: 'steps'; steps: number }
   | { kind: 'name'; name: string }
   | { kind: 'rename'; id: number; nickname: string }
   | { kind: 'friend'; code: string; friend: boolean }
@@ -39,10 +35,6 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return setShown(state, action.id, action.shown)
     case 'success':
       return success(state, today)
-    case 'pocket':
-      return setPocket(state, action.id, action.pocket)
-    case 'steps':
-      return walk(state, action.steps, today)
     case 'name':
       return setName(state, action.name)
     case 'rename':
@@ -72,14 +64,6 @@ export function parseAction(raw: any): Action | null {
         : null
     case 'success':
       return { kind: 'success' }
-    case 'pocket':
-      return id !== null && typeof raw.pocket === 'boolean'
-        ? { kind: 'pocket', id, pocket: raw.pocket }
-        : null
-    case 'steps':
-      return typeof raw.steps === 'number' && raw.steps > 0 && raw.steps <= 100_000
-        ? { kind: 'steps', steps: raw.steps }
-        : null
     case 'name':
       return typeof raw.name === 'string' ? { kind: 'name', name: raw.name } : null
     case 'rename':

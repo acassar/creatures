@@ -1,10 +1,12 @@
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import { cheatsEnabled, simulate, type Simulation } from './core/cheats'
 import type { Friend } from './core/friends'
-import { localDate, newGame, tick } from './core/game'
+import { isActive, localDate, newGame, tick } from './core/game'
+import { newSyncKey } from './core/link'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
+import { live, nextRequest } from './core/solo'
 import type { GameState, Need, Settings } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
@@ -13,6 +15,8 @@ import { autoUpdate } from './update'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
 const MAX_STEP_SECONDS = 5
+/** Au lancement, on laisse au serveur le temps de donner la partie à jour. */
+const CONNECT_WAIT_MS = 10_000
 
 const SCREEN_KEY = 'creatures-screen'
 /** Propre à cet appareil, hors de la sauvegarde partagée. */
@@ -49,6 +53,9 @@ export function useGame() {
   const screen = screenId()
   /** Un autre appareil fait vivre les créatures. */
   const following = computed(() => syncStatus.value === 'follower')
+  /** Téléphone dont la partie n'a jamais vu de PC : il la fait vivre seul. */
+  const solo = computed(() => bridge.device === 'phone' && !state.value.computer)
+  let connectingSince = 0
   const sync = createSync({
     state: () => state.value,
     replace: (next) => (state.value = next),
@@ -102,6 +109,10 @@ export function useGame() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
     if (!ready.value || passive.value) return Promise.resolve()
+    if (solo.value && !following.value) {
+      const next = nextRequest(state.value, settings.value.demand, Date.now())
+      state.value = { ...state.value, nextRequest: next }
+    }
     sync.push()
     return bridge.save(JSON.stringify({ state: state.value, settings: settings.value }))
   }
@@ -114,14 +125,16 @@ export function useGame() {
       const elapsed = Math.min((now - last) / 1000, MAX_STEP_SECONDS)
       last = now
       if (passive.value) return await reload()
+      // Sans PC, une page masquée ne vit pas : le temps se rattrape au retour.
+      if (solo.value && document.visibilityState === 'hidden') return
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
       // Plusieurs moniteurs : on ne cache tout que s'ils sont tous couverts.
       fullscreen.value = floors.value.length
         ? floors.value.every((f) => f.covered)
         : snapshot.fullscreen
       if (!settings.value.paused) {
-        // Le téléphone ne détecte rien : synchronisé, il ne compte pas comme actif.
-        const blind = bridge.device === 'phone' && syncStatus.value !== 'off'
+        // Le téléphone ne détecte rien : à côté d'un PC, il ne compte pas comme actif.
+        const blind = bridge.device === 'phone' && !solo.value && syncStatus.value !== 'off'
         const own = simulate(
           blind ? { idleSeconds: 3600, category: 'other', music: false } : snapshot,
           cheats.value.simulation,
@@ -131,6 +144,14 @@ export function useGame() {
             sync.report({ idleSeconds: own.idleSeconds, category: own.category, music: own.music })
         } else {
           const activity = sync.merged(own)
+          if (bridge.device !== 'phone' && !state.value.computer && state.value.creatures.length) {
+            state.value = { ...state.value, computer: true }
+          }
+          const waiting =
+            syncStatus.value === 'connecting' && now - connectingSince < CONNECT_WAIT_MS
+          if (solo.value && !waiting && isActive(activity)) {
+            state.value = live(state.value, Date.now(), today(), settings.value.demand)
+          }
           // Par tranches d'une minute pour que l'accéléré reste fidèle.
           let left = elapsed * cheats.value.timeScale
           while (left > 0) {
@@ -165,6 +186,7 @@ export function useGame() {
   }
 
   function connect() {
+    connectingSince = performance.now()
     sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device, screen)
   }
 
@@ -172,6 +194,17 @@ export function useGame() {
     settings.value = { ...settings.value, ...patch }
     if (patch.sync) connect()
     void persist()
+  }
+
+  // La page du serveur marche sans PC : dès le premier œuf, elle se crée son code,
+  // pour les amis, les notifications et la sauvegarde.
+  if (isHome) {
+    watch(
+      () => ready.value && !settings.value.sync.key && state.value.creatures.length > 0,
+      (needed) => {
+        if (needed) updateSettings({ sync: { url: location.origin, key: newSyncKey() } })
+      },
+    )
   }
 
   onMounted(async () => {
@@ -211,7 +244,7 @@ export function useGame() {
     if (bridge.device === 'phone') {
       const seen = () => sync.show(document.visibilityState === 'visible')
       document.addEventListener('visibilitychange', seen)
-      // Android peut fermer l'application en arrière-plan sans prévenir.
+      // Le téléphone peut fermer la page en arrière-plan sans prévenir.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') void persist()
       })
@@ -251,6 +284,7 @@ export function useGame() {
     loadFailed,
     syncStatus,
     following,
+    solo,
     world,
     floors,
     screen,

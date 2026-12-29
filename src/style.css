@@ -826,15 +826,7 @@ body,
   cursor: pointer;
 }
 
-/* Application installée : laisser la place des barres du système. */
-.mobile #app {
-  box-sizing: border-box;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-}
-.mobile .creature,
-.mobile .rally {
-  margin-bottom: max(8dvh, env(safe-area-inset-bottom));
-}
+
 .meet-code {
   font-size: 34px;
   letter-spacing: 8px;

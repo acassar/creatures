@@ -45,7 +45,6 @@ function parseCreature(raw: any, id: number): Creature {
     temper: TEMPERS.includes(raw?.temper) ? raw.temper : null,
     temperSeconds: num(raw?.temperSeconds, 0),
     shown: raw?.shown !== false,
-    pocket: raw?.pocket === true && raw?.shown !== false,
   }
 }
 
@@ -76,10 +75,15 @@ function parseState(s: any, today: string): GameState | null {
     activityXp: num(s.day?.activityXp, 0),
     careBonuses: num(s.day?.careBonuses, 0),
     successes: num(s.day?.successes, 0),
-    stepXp: num(s.day?.stepXp, 0),
     met: strings(s.day?.met),
   }
-  state.pocketSince = num(s.pocketSince, 0)
+  state.computer = s.computer === true
+  state.seenAt = num(s.seenAt, 0)
+  state.visitAt = num(s.visitAt, 0)
+  const next = s.nextRequest
+  if (next && (next.need === 'hunger' || next.need === 'play')) {
+    state.nextRequest = { id: num(next.id, 0), need: next.need, at: num(next.at, 0) }
+  }
   state.name = typeof s.name === 'string' ? s.name.slice(0, 20) : ''
   state.friends = strings(s.friends).slice(0, MAX_FRIENDS)
   // Au lancement on repart éveillé : pas de fête à chaque démarrage.

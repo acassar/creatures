@@ -1,6 +1,6 @@
 {
   "identifier": "desktop",
-  "description": "Ordinateur seulement : mise à jour automatique.",
+  "description": "Mise à jour automatique.",
   "platforms": [
     "windows",
     "linux",

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyAction, packState, parseAction, unpackState } from '../src/core/actions'
 import { profileOf } from '../src/core/friends'
 import { newGame, startGame } from '../src/core/game'
-import { title } from '../src/core/widget'
+import { title } from '../src/core/title'
 
 const today = '2026-12-28'
 const started = () => startGame(newGame(today), () => 0)
