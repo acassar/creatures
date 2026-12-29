@@ -1,27 +1,15 @@
 /** Sur téléphone : tient le widget à jour et exécute les soins demandés depuis lui. */
 import { onMounted, onUnmounted, watch } from 'vue'
 import { bridge } from './bridge'
-import { requests } from './core/game'
 import { picture, title, widgetCreature, type Picture } from './core/widget'
 import { MOODS } from './ui/labels'
-import { ANIMATIONS, FRAME, accessoryUrl, sheetUrl } from './ui/sprites'
+import { ANIMATIONS, FRAME, MOOD_ANIMATIONS, accessoryUrl, sheetUrl } from './ui/sprites'
 import type { Game } from './useGame'
 
 /** Agrandissement de l'image : le pixel art doit rester net. */
 const SCALE = 4
 /** Sans réponse du serveur au bout de ce délai, le soin s'applique ici. */
 const CONNECT_WAIT_MS = 8000
-
-/** La ligne de la planche qui dit son humeur. */
-const ROWS = {
-  happy: ANIMATIONS.idle,
-  request: ANIMATIONS.request,
-  bored: ANIMATIONS.bored,
-  sulk: ANIMATIONS.sulk,
-  angry: ANIMATIONS.angry,
-  sleep: ANIMATIONS.sleep,
-  celebrate: ANIMATIONS.joy,
-}
 
 const load = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -40,7 +28,7 @@ async function draw({ species, stage, variant, aptitudes, mood }: Picture): Prom
   canvas.width = canvas.height = FRAME * SCALE
   const context = canvas.getContext('2d')!
   context.imageSmoothingEnabled = false
-  const row = stage === 'egg' ? 0 : ROWS[mood].row
+  const row = stage === 'egg' ? 0 : ANIMATIONS[MOOD_ANIMATIONS[mood]].row
   for (const image of await Promise.all(layers.map(load))) {
     context.drawImage(image, 0, row * FRAME, FRAME, FRAME, 0, 0, canvas.width, canvas.height)
   }
@@ -60,11 +48,7 @@ export function useWidget(game: Game) {
         picture: shown,
         title: title(creature),
         status:
-          shown.stage === 'egg'
-            ? 'Il éclot avec ton activité'
-            : requests(creature).length
-              ? MOODS[shown.mood]
-              : MOODS.happy,
+          shown.stage === 'egg' ? 'Il éclot avec ton activité' : MOODS[shown.mood],
         care: shown.stage !== 'egg',
       })
     },

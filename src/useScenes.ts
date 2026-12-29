@@ -2,6 +2,7 @@
 import { onUnmounted, shallowRef, type Ref, type ShallowRef } from 'vue'
 import { mood } from './core/game'
 import { stageFor } from './core/rules'
+import type { Mood } from './core/types'
 import {
   cuesAt,
   DURATIONS,
@@ -13,6 +14,9 @@ import {
   type Stage,
 } from './core/scenes'
 import type { Resident } from './useTravel'
+
+/** Les humeurs qui n'ont pas le cœur à jouer. */
+const UNWILLING: Mood[] = ['bored', 'sulk', 'angry', 'sleep', 'celebrate', 'tired', 'grumpy']
 
 /** Largeur d'une créature à l'écran. */
 const SIZE = 144
@@ -63,7 +67,7 @@ export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
     return (
       !r.exit &&
       stageFor(r.creature.xp) !== 'egg' &&
-      (feeling === 'happy' || feeling === 'request') &&
+      !UNWILLING.includes(feeling) &&
       now - (seen.get(r.key) ?? now) >= ARRIVAL_MS &&
       xs[r.key] !== undefined &&
       free(r)

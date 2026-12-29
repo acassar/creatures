@@ -16,7 +16,7 @@ describe('mode triche', () => {
     const played = { ...setStage(started(), 1, 'adult'), playerXp: 5000, name: 'Sam', friends: ['a'] }
     expect(restart(played, today)).toEqual({ ...newGame(today), name: 'Sam', friends: ['a'] })
   })
-  it.each<Mood>(['happy', 'request', 'bored', 'sulk', 'angry', 'sleep', 'celebrate'])(
+  it.each<Mood>(['happy', 'curious', 'dance', 'grumpy', 'request', 'bored', 'sulk', 'angry', 'sleep', 'celebrate'])(
     'force l’humeur %s',
     (target) => {
       const s = forceMood(setStage(started(), 1, 'baby'), 1, target)

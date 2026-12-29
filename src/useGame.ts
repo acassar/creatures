@@ -139,6 +139,7 @@ export function useGame() {
               seconds,
               today: today(),
               demand: settings.value.demand,
+              hour: new Date().getHours(),
               ignoreDailyCap: cheats.value.ignoreDailyCap,
             })
             left -= seconds

@@ -3,6 +3,15 @@ import type { Aptitude, Mood, Stage, Variant } from '../core/types'
 
 export const MOODS: Record<Mood, string> = {
   happy: 'Joyeux',
+  curious: 'Curieux',
+  playful: 'Joueur',
+  cuddly: 'Câlin',
+  dreamy: 'Rêveur',
+  focused: 'Concentré',
+  excited: 'Surexcité',
+  dance: 'Danse',
+  tired: 'Fatigué',
+  grumpy: 'Grognon',
   request: 'Réclame',
   bored: "S'ennuie",
   sulk: 'Boude',

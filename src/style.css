@@ -71,15 +71,37 @@ body,
 .body-bored {
   filter: saturate(0.7);
 }
+.body-curious {
+  animation: tilt 3s ease-in-out infinite;
+}
+.body-playful {
+  animation: hop 1.6s ease-in-out infinite;
+}
+.body-cuddly {
+  animation: breathe 1.8s ease-in-out infinite;
+}
+.body-dreamy {
+  animation: float 3s ease-in-out infinite;
+}
+.body-excited {
+  animation: jump 0.9s ease-in-out infinite;
+}
+.body-dance {
+  animation: wiggle 0.8s ease-in-out infinite;
+}
+.body-tired {
+  filter: saturate(0.8) brightness(0.9);
+  animation: breathe 3.5s ease-in-out infinite;
+}
+.body-grumpy {
+  filter: saturate(0.6);
+}
 .body-sleep {
   filter: brightness(0.82);
   animation: breathe 2.4s ease-in-out infinite;
 }
 
 /* Les scènes à deux. */
-.body-dance {
-  animation: sway 0.7s ease-in-out infinite;
-}
 .body-rally {
   animation: hop 1.6s ease-in-out infinite;
 }
@@ -98,31 +120,6 @@ body,
   50% {
     transform: translateY(-130px) rotate(-8deg);
   }
-}
-@keyframes sway {
-  25% {
-    transform: translateY(-10px) rotate(-10deg);
-  }
-  50% {
-    transform: none;
-  }
-  75% {
-    transform: translateY(-10px) rotate(10deg);
-  }
-}
-.effects-dance .fx {
-  opacity: 0;
-  animation: rise 1.4s ease-out infinite;
-}
-.effects-dance .fx-1,
-.effects-dance .fx-3 {
-  left: 2px;
-  top: 20px;
-}
-.effects-dance .fx-2,
-.effects-dance .fx-4 {
-  left: 38px;
-  top: 14px;
 }
 /* La balle va de l'une à l'autre en cloche. */
 .rally {
@@ -316,6 +313,43 @@ body,
   top: -2px;
   animation: hover 2s ease-in-out infinite;
 }
+.effects-curious .fx,
+.effects-focused .fx,
+.effects-grumpy .fx {
+  left: 62%;
+  top: -6px;
+  animation: hover 1.4s ease-in-out infinite;
+}
+.effects-dance .fx,
+.effects-dreamy .fx,
+.effects-cuddly .fx,
+.effects-tired .fx {
+  animation: rise 2.4s ease-out infinite;
+}
+.effects-dance .fx-2,
+.effects-dreamy .fx-2,
+.effects-cuddly .fx-2 {
+  left: 20%;
+  animation-delay: 0.8s;
+}
+.effects-dance .fx-3 {
+  left: 75%;
+  animation-delay: 1.6s;
+}
+.effects-excited .fx {
+  animation: twinkle 0.7s ease-in-out infinite;
+}
+.effects-excited .fx-2 {
+  left: 10%;
+  animation-delay: 0.25s;
+}
+.effects-excited .fx-3 {
+  left: 80%;
+  animation-delay: 0.45s;
+}
+.effects-playful .fx {
+  animation: bounce 0.9s ease-in infinite;
+}
 .effects-eat .fx {
   left: 40px;
   top: 34px;
@@ -346,6 +380,21 @@ body,
   }
   75% {
     transform: rotate(8deg);
+  }
+}
+@keyframes tilt {
+  20%,
+  40% {
+    transform: rotate(-10deg);
+  }
+  60%,
+  80% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-10px);
   }
 }
 @keyframes hop {
