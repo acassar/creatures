@@ -862,6 +862,12 @@ button.toast {
   text-align: center;
   color: var(--accent);
 }
+.row > span.note {
+  width: auto;
+}
+.elsewhere.gift {
+  bottom: 48px;
+}
 
 /* Ergonomie : les onglets et la croix restent sous la main quand le menu défile. */
 .panel > .bar {

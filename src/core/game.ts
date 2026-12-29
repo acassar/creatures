@@ -37,7 +37,7 @@ export function newGame(today: string): GameState {
     playerXp: 0,
     items: {},
     found: null,
-    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
+    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], treated: [] },
     away: false,
     computer: false,
     seenAt: 0,
@@ -45,6 +45,9 @@ export function newGame(today: string): GameState {
     nextRequest: null,
     name: '',
     friends: [],
+    opened: [],
+    given: [],
+    trades: 0,
   }
 }
 
@@ -74,10 +77,13 @@ export function newCreature(
 
 export const shownCount = (state: GameState) => state.creatures.filter((c) => c.shown).length
 
+export const nextId = (state: GameState) =>
+  Math.max(0, ...state.given, ...state.creatures.map((c) => c.id)) + 1
+
 /** Ajoute un œuf tiré au sort ; il se montre s'il reste une place. */
 export function addEgg(state: GameState, random: () => number = Math.random): GameState {
   if (state.creatures.length >= MAX_CREATURES) return state
-  const id = Math.max(0, ...state.creatures.map((c) => c.id)) + 1
+  const id = nextId(state)
   const egg = newCreature(id, drawSpecies(random(), random()), random)
   egg.shown = shownCount(state) < MAX_SHOWN
   return { ...state, creatures: [...state.creatures, egg] }
@@ -137,7 +143,7 @@ export function requests(c: Creature): Need[] {
 export const dayFor = (state: GameState, today: string) =>
   state.day.date === today
     ? { ...state.day }
-    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] }
+    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], treated: [] }
 
 export interface TickOptions {
   seconds: number
