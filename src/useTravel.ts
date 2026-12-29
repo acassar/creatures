@@ -222,6 +222,14 @@ export function useTravel(game: Game) {
     sync.recall(id)
   }
 
+  /** Rappelle ici toutes celles qui sont sous un ordre ou parties ailleurs. */
+  function recallAll() {
+    for (const { id } of state.value.creatures) {
+      const { order, away } = status(id)
+      if (order || away) recall(id)
+    }
+  }
+
   /** Destinations possibles d'un ordre. */
   const targets = computed(() => {
     const list: { to: string; label: string; absent?: boolean }[] = []
@@ -303,6 +311,7 @@ export function useTravel(game: Game) {
     bounds,
     send,
     recall,
+    recallAll,
     status,
     floor,
     visiting,
