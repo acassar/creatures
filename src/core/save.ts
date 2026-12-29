@@ -1,11 +1,11 @@
-import { cleanName, newCreature, newGame, shownCount } from './game'
+import { cleanName, newCreature, newGame, shownCount, withUnique } from './game'
 import { MAX_OPENED } from './gifts'
 import { isAccessory, isItem, parseItems } from './items'
 import { parseOuting } from './outings'
 import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
 import { TEMPERS } from './temper'
-import type { Creature, GameState, Settings } from './types'
+import type { Creature, GameState, Settings, Species } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   demand: 'normal',
@@ -104,6 +104,9 @@ function parseState(s: any, today: string): GameState | null {
   state.opened = strings(s.opened).slice(-MAX_OPENED)
   state.given = (Array.isArray(s.given) ? s.given : []).filter(Number.isInteger)
   state.trades = num(s.trades, 0)
+  state.uniques = [...strings(s.uniques), ...state.creatures.map((c) => c.species)]
+    .filter((x): x is Species => Object.hasOwn(SPECIES, x))
+    .reduce(withUnique, [] as Species[])
   // Un œuf offert ne revient pas avec une vieille copie.
   state.creatures = state.creatures.filter((c) => !state.given.includes(c.id))
   // Au lancement on repart éveillé : pas de fête à chaque démarrage.

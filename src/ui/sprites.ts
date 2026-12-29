@@ -74,6 +74,6 @@ export const wornUrl = (species: Species, stage: Stage, id: AccessoryId): string
 export const accessoryUrl = (species: Species, stage: Stage, aptitude: Aptitude): string =>
   sheet(`acc-${species}-${stage}-${aptitude}`)
 
-export type Icon = 'heart' | 'sleep' | 'anger' | 'spark' | 'cloud' | 'apple' | 'ball' | 'note' | 'question' | 'code' | 'bubbles' | 'scribble'
+export type Icon = 'heart' | 'sleep' | 'anger' | 'spark' | 'cloud' | 'apple' | 'ball' | 'note' | 'question' | 'code' | 'bubbles' | 'scribble' | 'fly' | 'stink' | 'poop'
 
 export const iconUrl = (name: Icon): string => files[`../assets/sprites/fx-${name}.png`]!

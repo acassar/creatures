@@ -13,16 +13,18 @@ const NAMES = words<Species>({
   redpanda: ['Panda roux', 'Red panda', 'Roter Panda'],
   octopus: ['Pieuvre', 'Octopus', 'Krake'],
   dragon: ['Dragon', 'Dragon', 'Drache'],
+  dog: ['Chien', 'Dog', 'Hund'],
 })
 
-const species = (id: Species, rarity: Rarity) => ({
+const species = (id: Species, rarity: Rarity, traits: { smelly?: boolean } = {}) => ({
   rarity,
+  ...traits,
   get name() {
     return NAMES[id]
   },
 })
 
-export const SPECIES: Record<Species, { name: string; rarity: Rarity }> = {
+export const SPECIES: Record<Species, { name: string; rarity: Rarity; smelly?: boolean }> = {
   elephant: species('elephant', 'common'),
   cat: species('cat', 'common'),
   frog: species('frog', 'common'),
@@ -34,6 +36,9 @@ export const SPECIES: Record<Species, { name: string; rarity: Rarity }> = {
   redpanda: species('redpanda', 'epic'),
   octopus: species('octopus', 'epic'),
   dragon: species('dragon', 'legendary'),
+  dog: species('dog', 'unique', { smelly: true }),
 }
 
 export const ALL_SPECIES = Object.keys(SPECIES) as Species[]
+
+export const isUnique = (s: Species) => SPECIES[s].rarity === 'unique'

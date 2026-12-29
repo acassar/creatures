@@ -165,7 +165,7 @@ def egg(ramp, tilt=0, cracks=0, size=(10.5, 14), taper=.12, pattern='spots'):
 # Petits symboles affichés autour de la créature, dessinés pixel par pixel.
 ICON_COLORS = {
     '#': '#211c38', 'r': '#e8344e', 'p': '#ff8fa8', 'y': '#ffd23f',
-    'w': '#ffffff', 'b': '#7aa7e8', 'g': '#4fae5c', 'v': '#8b6cf0', 'c': '#8d93ad',
+    'w': '#ffffff', 'b': '#7aa7e8', 'n': '#a9713f', 'm': '#7a4a28', 'g': '#4fae5c', 'v': '#8b6cf0', 'c': '#8d93ad',
 }
 ICONS = {
     'heart': [
@@ -205,6 +205,12 @@ ICONS = {
     'scribble': [
         '..####....', '.#....##..', '#..##...#.', '#.#..#..#.', '#..##..#.#', '.#....#..#',
         '..####..#.', '.......#..',
+    ],
+    'fly': ['##...##', '#ww.ww#', '.#w#w#.', '..###..', '.#r#r#.', '..###..'],
+    'stink': ['..g..', '.g...', '.g...', '..g..', '...g.', '...g.', '..g..', '.g...'],
+    'poop': [
+        '.....##.....', '....#nm#....', '...#nnmm#...', '...######...', '..#nnnmmm#..',
+        '..########..', '.#nnnnmmmm#.', '#nnnnnmmmmm#', '.##########.',
     ],
     'ball': [
         '..#####..', '.#wwrrr#.', '#wwwrrrr#', '#wwwrrrr#', '#rrrywww#',

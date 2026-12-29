@@ -4,6 +4,7 @@ import { mood, requests } from '../core/game'
 import type { Cue } from '../core/scenes'
 import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
 import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
+import { SPECIES } from '../core/species'
 import type { Creature, Mood } from '../core/types'
 import {
   ANIMATIONS,
@@ -18,6 +19,7 @@ import {
   type AnimationName,
   type Icon,
 } from './sprites'
+import Smell from './Smell.vue'
 
 const props = defineProps<{
   creature: Creature
@@ -424,4 +426,15 @@ function up() {
       <img v-for="n in glints" :key="n" :src="iconUrl('spark')" :class="`fx fx-${n}`" alt="" />
     </div>
   </div>
+  <Smell
+    v-if="stage !== 'egg' && SPECIES[creature.species].smelly"
+    :id="creature.id"
+    :x="x"
+    :bottom="ground + lift"
+    :size="SIZE"
+    :facing-left="facingLeft"
+    :floors="floors"
+    :can-poop="!away && !held && !travelling && !cue"
+    :paused="paused"
+  />
 </template>

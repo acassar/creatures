@@ -18,6 +18,7 @@ import { t, words } from '../i18n'
 import { STAGES as ORDER } from '../core/rules'
 import { SCENES, type SceneKind } from '../core/scenes'
 import { ALL_SPECIES, SPECIES } from '../core/species'
+import { forceSmell } from './smellCheat'
 import { TEMPERS } from '../core/temper'
 import type { Aptitude, GameState, Mood, Species, Variant } from '../core/types'
 import type { Game } from '../useGame'
@@ -110,6 +111,11 @@ function force(m: Mood) {
       <button v-for="[v, l] in variants" :key="v" @click="cheat((s, id) => setVariant(s, id, v))">
         {{ l }}
       </button>
+    </div>
+    <div v-if="creature && SPECIES[creature.species].smelly" class="row">
+      <span>{{ t('Odeurs', 'Smells', 'Gerüche') }}</span>
+      <button @click="forceSmell(creature.id, 'poop')">{{ t('Crotte', 'Poop', 'Häufchen') }}</button>
+      <button @click="forceSmell(creature.id, 'flies')">{{ t('Mouches', 'Flies', 'Fliegen') }}</button>
     </div>
     <div class="row">
       <span>{{ t('Aptitudes', 'Skills', 'Fähigkeiten') }}</span>

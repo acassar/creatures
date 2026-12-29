@@ -1,6 +1,6 @@
 import { words } from '../i18n'
 import type { SceneKind } from '../core/scenes'
-import type { Aptitude, Mood, Stage, Variant } from '../core/types'
+import type { Aptitude, Mood, Rarity, Stage, Variant } from '../core/types'
 
 export const MOODS = words<Mood>({
   happy: ['Joyeux', 'Happy', 'Fröhlich'],
@@ -33,6 +33,14 @@ export const VARIANTS = words<Variant>({
   rare: ['rare', 'rare', 'selten'],
   epic: ['épique', 'epic', 'episch'],
   legendary: ['légendaire', 'legendary', 'legendär'],
+})
+/** La rareté d'une espèce. */
+export const RARITIES = words<Rarity>({
+  common: ['commune', 'common', 'gewöhnlich'],
+  rare: ['rare', 'rare', 'selten'],
+  epic: ['épique', 'epic', 'episch'],
+  legendary: ['légendaire', 'legendary', 'legendär'],
+  unique: ['unique', 'unique', 'einzigartig'],
 })
 export const APTITUDES = words<Aptitude>({
   code: ['Codeur', 'Coder', 'Programmierer'],
