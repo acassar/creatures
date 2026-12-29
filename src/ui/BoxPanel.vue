@@ -27,7 +27,16 @@ const items = computed(() =>
 </script>
 
 <template>
-  <p v-if="!items.length" class="note">
+  <p v-if="state.treats.length" class="note">
+    {{
+      t(
+        'Une friandise attend qu’une créature soit là et libre pour la manger.',
+        'A treat is waiting for a creature to be here and free to eat it.',
+        'Ein Leckerli wartet, bis eine Kreatur da ist und Zeit hat, es zu essen.',
+      )
+    }}
+  </p>
+  <p v-else-if="!items.length" class="note">
     {{
       t(
         'Le carton est vide. Les trouvailles des sorties et les friandises des amis arrivent ici.',

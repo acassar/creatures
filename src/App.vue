@@ -213,7 +213,8 @@ async function sendTreat(code: string) {
   const reply = await game.offer(code, { kind: 'treat' }, r && visitorOf(r.creature))
   if (reply.ok) {
     panel.value = null
-    if (r) {
+    // Occupée pendant l'attente (elle mange, s'habille) : on ne la coupe pas.
+    if (r && !busy(r.key)) {
       run(r.key, [
         { to: atBox, pause: 700 },
         { to: offEdge, carry: iconUrl('treat'), pause: 1500 },
@@ -243,7 +244,8 @@ function openBox() {
   guest.value = null
   if (received.value) return void (received.value = null)
   const treat = state.value.treats[0]
-  if (treat && !falling.value) {
+  // Personne pour la manger : le carton s'ouvre, avec le reste de son contenu.
+  if (treat && !falling.value && courier()) {
     panel.value = null
     received.value = treat
   } else panel.value = panel.value === 'box' ? null : 'box'
@@ -271,8 +273,9 @@ function thank() {
 const onTake = (id: number, accessory: AccessoryId) =>
   fetch(id, () => game.act({ kind: 'wear', id, accessory }), 'joy', 2000)
 
-/** La trouvaille déjà rangée dans le carton. */
-let dropped = 0
+/** La trouvaille déjà rangée dans le carton, retenue même page rouverte. */
+const DROPPED_KEY = 'creatures-dropped'
+let dropped = Number(localStorage.getItem(DROPPED_KEY)) || 0
 const errandsTimer = window.setInterval(() => {
   if (!ready.value || hidden.value || fullscreen.value || document.visibilityState === 'hidden') return
   // Au retour d'une sortie, elle pose sa trouvaille dans le carton.
@@ -281,10 +284,12 @@ const errandsTimer = window.setInterval(() => {
     const r = here.value.find((x) => x.creature.id === found.creature.id)
     if (r && !busy(r.key)) {
       dropped = found.at
+      localStorage.setItem(DROPPED_KEY, String(found.at))
       run(r.key, [{ to: atBox, carry: itemUrl(found.item), pause: 500 }])
     }
   }
-  if (delivery.value || !travel.isHome.value || game.elsewhere.value) return
+  // Sur un moniteur en plein écran, la livraison attend.
+  if (delivery.value || !travel.isHome.value || game.elsewhere.value || boxFloor.value?.covered) return
   const parcel = game.parcels.value.find((p) => p.gift.kind === 'treat')
   if (!parcel || parcel.gift.kind !== 'treat') return
   const arrive = () => game.openParcel(parcel)
@@ -513,6 +518,7 @@ onUnmounted(() => {
     />
     <Creature
       v-if="delivery"
+      v-show="!travel.covered(places[DELIVERY])"
       :creature="delivery.creature"
       :away="false"
       :start="0"
@@ -528,18 +534,18 @@ onUnmounted(() => {
       :enter="null"
       :exit="null"
       :errand="errands[DELIVERY]"
-      @move="lefts[DELIVERY] = $event"
+      @move="places[DELIVERY] = (lefts[DELIVERY] = $event) + 72"
       @drag="onDrag"
     />
     <img
-      v-if="falling"
+      v-if="falling && !boxFloor?.covered"
       class="fallen"
       :src="iconUrl('treat')"
       alt=""
       :style="{ left: `${falling.x}px`, bottom: `${falling.bottom}px` }"
     />
     <section
-      v-if="received && !panel"
+      v-if="received && !panel && !boxFloor?.covered"
       class="hit popup"
       role="dialog"
       :style="{ left: `${Math.max(8, Math.min(boxLeft - 72, width - 248))}px`, bottom: `${(boxFloor?.lift ?? 0) + 92}px` }"

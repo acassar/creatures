@@ -30,6 +30,11 @@ function up() {
   else if (drag) emit('open')
   drag = null
 }
+/** Geste repris par le système : ce n'est pas un clic. */
+function cancel() {
+  if (drag?.moved) emit('drag', false)
+  drag = null
+}
 </script>
 
 <template>
@@ -42,7 +47,7 @@ function up() {
     @pointerdown="down"
     @pointermove="move"
     @pointerup="up"
-    @pointercancel="up"
+    @pointercancel="cancel"
     @keydown.enter="emit('open')"
   >
     <img class="layer" :src="boxUrl('back')" alt="" draggable="false" />
