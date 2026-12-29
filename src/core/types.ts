@@ -67,8 +67,6 @@ export interface Creature {
   temperSeconds: number
   /** Affichée : elle vit et grandit. Sinon elle se repose, figée. */
   shown: boolean
-  /** Emportée sur le téléphone : une seule à la fois, et affichée. */
-  pocket: boolean
 }
 
 export interface GameState {
@@ -82,14 +80,17 @@ export interface GameState {
     activityXp: number
     careBonuses: number
     successes: number
-    /** XP gagnée en marchant. */
-    stepXp: number
     /** Amis déjà rencontrés aujourd'hui. */
     met: string[]
   }
   away: boolean
-  /** Quand la créature de poche a été emmenée (millisecondes). */
-  pocketSince: number
+  /** Un PC (application ou VS Code) a fait vivre cette partie. */
+  computer: boolean
+  /** Sans PC : dernier moment vécu sur le téléphone, et dernière visite récompensée. */
+  seenAt: number
+  visitAt: number
+  /** Sans PC : la prochaine demande, pour prévenir page fermée. */
+  nextRequest: { id: number; need: Need; at: number } | null
   /** Pseudo montré aux amis. */
   name: string
   /** Codes des amis ajoutés. */

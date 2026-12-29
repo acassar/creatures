@@ -14,23 +14,31 @@ export interface Summary {
 export const STAGE_XP = [0, 60, 1500, 4000, 9000, 18000]
 export const REQUEST_BELOW = 30
 
-export function summarize(data: string | null): Summary | null {
+export function summarize(data: string | null, now = Date.now()): Summary | null {
   let creatures: any[]
+  let state: any
   try {
-    creatures = JSON.parse(data ?? '').state.creatures
+    state = JSON.parse(data ?? '').state
+    creatures = state.creatures
     if (!Array.isArray(creatures)) return null
   } catch {
     return null
   }
   const shown = creatures.filter((c) => c && c.shown !== false)
-  const creature = shown.find((c) => c.pocket) ?? shown.find((c) => c.xp >= STAGE_XP[1]!) ?? shown[0]
+  const creature = shown.find((c) => c.xp >= STAGE_XP[1]!) ?? shown[0]
   if (!creature) return null
   const stage = STAGE_XP.findLastIndex((xp) => Number(creature.xp) >= xp)
   const low = (need: 'hunger' | 'play') => Number(creature.gauges?.[need]) < REQUEST_BELOW
+  // Sans PC, rien ne tourne page fermée : la partie dit quand elle réclamera.
+  const next = state.computer ? null : state.nextRequest
+  const due =
+    next && next.id === creature.id && next.at <= now && (next.need === 'hunger' || next.need === 'play')
+      ? (next.need as 'hunger' | 'play')
+      : null
   return {
     id: Number(creature.id),
     stage: Math.max(0, stage),
-    need: stage < 1 ? null : low('hunger') ? 'hunger' : low('play') ? 'play' : null,
+    need: stage < 1 ? null : low('hunger') ? 'hunger' : low('play') ? 'play' : due,
     count: creatures.length,
   }
 }

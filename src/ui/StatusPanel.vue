@@ -3,13 +3,19 @@ import { computed, ref, watch } from 'vue'
 import { mood } from '../core/game'
 import { MAX_NAME, STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import { SPECIES } from '../core/species'
-import { title } from '../core/widget'
+import { title } from '../core/title'
 import type { Creature, Need } from '../core/types'
 import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
 import Portrait from './Portrait.vue'
 import { iconUrl } from './sprites'
 
-const props = defineProps<{ creature: Creature; away: boolean; paused: boolean }>()
+const props = defineProps<{
+  creature: Creature
+  away: boolean
+  paused: boolean
+  /** Partie sans PC, sur le téléphone. */
+  solo: boolean
+}>()
 const emit = defineEmits<{ care: [need: Need]; pet: []; rename: [id: number, nickname: string] }>()
 
 // Un brouillon local, comme le pseudo : lié à la partie, le champ serait réécrit
@@ -31,7 +37,9 @@ const goal = computed(() => (next.value ? STAGE_XP[next.value] : null))
 const aptitudes = computed(() => visibleAptitudes(props.creature).map((a) => APTITUDES[a]))
 const status = computed(() => {
   if (props.paused) return 'Détection en pause'
-  if (stage.value === 'egg') return "L'œuf éclot avec ton activité"
+  if (stage.value === 'egg') {
+    return props.solo ? "L'œuf éclot bientôt, reste avec lui" : "L'œuf éclot avec ton activité"
+  }
   return MOODS[mood(props.creature, props.away)]
 })
 const xp = computed(() => Math.floor(props.creature.xp))
@@ -83,6 +91,10 @@ const gauges = computed(() => [
       <i :style="{ width: percent(creature.xp, goal) }" />
     </div>
   </div>
+  <p v-if="solo" class="note">
+    Passe la voir : 60 XP toutes les 2 heures, plus 1 XP par minute passée avec elle (240 par jour au
+    plus), et 10 XP quand tu réponds à une demande.
+  </p>
   <template v-if="stage !== 'egg'">
     <div v-for="g in gauges" :key="g.label" class="gauge" :class="{ low: g.value < 30 }">
       <span>{{ g.label }}</span>

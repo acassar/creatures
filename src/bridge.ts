@@ -1,13 +1,13 @@
 /**
  * Lien avec le côté Rust. Hors de Tauri (navigateur, `npm run dev`), un
- * remplaçant permet de travailler sur l'interface : activité constante et
- * sauvegarde dans le localStorage.
+ * remplaçant sert la page du téléphone (et `npm run dev`) : elle ne détecte que
+ * les gestes sur elle, et sa sauvegarde est dans le localStorage.
  */
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { check } from '@tauri-apps/plugin-updater'
-import type { Activity, Need } from './core/types'
+import type { Activity } from './core/types'
 import type { Floor } from './core/world'
 import type { Device } from './sync'
 import type { PendingUpdate } from './update'
@@ -15,14 +15,6 @@ import { askPermission, pushSupported, webAlerts } from './webpush'
 
 export interface Snapshot extends Activity {
   fullscreen: boolean
-}
-
-export interface WidgetContent {
-  title: string
-  status: string
-  /** PNG en base64. */
-  image: string
-  care: boolean
 }
 
 export interface Region {
@@ -36,8 +28,6 @@ export type TrayAction = 'toggle' | 'show' | 'settings' | 'cheats' | 'pause' | '
 
 export interface Bridge {
   device: Device
-  /** L'application installée sur un téléphone. */
-  mobile?: boolean
   /** Réussites (commit, tâche) signalées par l'hôte : VS Code seulement. */
   onSuccess?(handler: () => void): Promise<() => void>
   /** VS Code : vrai si cette fenêtre fait vivre et écrit la partie. */
@@ -46,22 +36,7 @@ export interface Bridge {
   onFloors?(handler: (floors: Floor[]) => void): Promise<unknown>
   /** VS Code : la vue est visible ou repliée. */
   onVisible?(handler: (visible: boolean) => void): Promise<unknown>
-  /** Téléphone : le widget d'accueil et ce qui a fait ouvrir l'application. */
-  widget?: {
-    show(content: WidgetContent): Promise<unknown>
-    /** Propose de le poser sur l'accueil ; faux si le lanceur ne sait pas. */
-    pin(): Promise<boolean>
-    /** Le soin demandé depuis le widget, une seule fois. */
-    launch(): Promise<Need | null>
-  }
-  /** Téléphone : le podomètre. Rien n'en sort, sauf un nombre de pas. */
-  steps?: {
-    /** Demande l'autorisation ; faux si elle est refusée. */
-    permit(): Promise<boolean>
-    /** Pas faits depuis `since` (millisecondes). */
-    since(since: number): Promise<number>
-  }
-  /** Téléphone, appli ou page : les notifications, fermée. Faux si refusées. */
+  /** Page : les notifications, fermée. Faux si refusées. */
   alerts?(options: { max: number; url: string; key: string }): Promise<boolean>
   /** Page : demander l'autorisation pendant le geste qui active les notifications. */
   askAlerts?(): void
@@ -116,31 +91,13 @@ const everySecond = async (handler: () => void) => {
   return () => window.clearInterval(timer)
 }
 
-/** Sur téléphone : la sauvegarde passe par Rust, mais rien n'est détecté. */
-const android: Bridge = {
-  device: 'phone',
-  mobile: true,
-  version: getVersion,
-  activity: async () => ({ idleSeconds: 0, category: 'other', music: false, fullscreen: false }),
-  load: tauri.load,
-  save: tauri.save,
-  backup: tauri.backup,
-  quit: async () => {},
-  setHitRegions: async () => {},
-  onTray: async () => {},
-  onTick: everySecond,
-  alerts: async (options) =>
-    (await invoke<{ granted: boolean }>('plugin:pocket|alerts', options)).granted,
-  steps: {
-    permit: async () => (await invoke<{ granted: boolean }>('plugin:pocket|permit')).granted,
-    since: async (since) =>
-      (await invoke<{ steps: number }>('plugin:pocket|steps', { since })).steps,
-  },
-  widget: {
-    show: (content) => invoke('plugin:pocket|widget', { ...content }),
-    pin: async () => (await invoke<{ asked: boolean }>('plugin:pocket|pin')).asked,
-    launch: async () => (await invoke<{ care?: Need }>('plugin:pocket|launch')).care ?? null,
-  },
+/** Dernier geste sur la page : sans toucher, les créatures finissent par dormir. */
+let touched = Date.now()
+if (typeof document !== 'undefined') {
+  const touch = () => (touched = Date.now())
+  for (const event of ['pointerdown', 'keydown', 'visibilitychange']) {
+    document.addEventListener(event, touch, true)
+  }
 }
 
 const KEY = 'creatures-save'
@@ -148,7 +105,12 @@ const browser: Bridge = {
   // Un navigateur est la « maison » sur le téléphone : il ne détecte rien.
   device: 'phone',
   version: async () => '0.3.0',
-  activity: async () => ({ idleSeconds: 0, category: 'other', music: false, fullscreen: false }),
+  activity: async () => ({
+    idleSeconds: (Date.now() - touched) / 1000,
+    category: 'other',
+    music: false,
+    fullscreen: false,
+  }),
   load: async () => localStorage.getItem(KEY),
   save: async (json) => localStorage.setItem(KEY, json),
   backup: async () => {},
@@ -206,8 +168,6 @@ function vscodeBridge(): Bridge {
 export const bridge: Bridge =
   typeof acquireVsCodeApi === 'function'
     ? vscodeBridge()
-    : !isTauri()
-      ? browser
-      : /Android/.test(navigator.userAgent)
-        ? android
-        : tauri
+    : isTauri()
+      ? tauri
+      : browser

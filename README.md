@@ -78,52 +78,35 @@ Pour partager les créatures entre appareils, installe le [serveur](server/READM
 puis dans **Réglages** donne son adresse, crée un code et reprends le même code sur
 chaque appareil.
 
-## Appli Android
+## Sur téléphone, avec ou sans PC
 
-`Creature.apk` est jointe à la
-[dernière version](https://github.com/acassar/creatures/releases/latest). Ouvre-la
-sur le téléphone, puis autorise l'installation depuis cette source. Dans
-**Réglages**, colle l'adresse « à ouvrir sur le téléphone » copiée sur le PC.
+Le téléphone utilise la page servie par le [serveur](server/README.md) : ouvre son
+adresse, puis menu ⋮ → *Ajouter à l'écran d'accueil* (iPhone : Partager → *Sur
+l'écran d'accueil*). Rien d'autre à installer, et elle se met à jour avec le serveur.
 
-**Widget** : bouton « Ajouter le widget à l'accueil » dans **Réglages**. Il montre ta
-créature et son humeur ; toucher *Nourrir* ou *Jouer* ouvre l'appli et fait le soin.
-Il se met à jour quand
-l'appli est ouverte, et environ toutes les demi-heures avec la synchro.
+**Sans PC**, *Recevoir mon œuf* suffit. La page se crée seule son code de synchro
+(amis, rencontres, notifications) ; garde le **lien de ta partie** (**Réglages**)
+pour la retrouver sur un autre téléphone. L'œuf éclot après une minute, puis :
 
-**Créature de poche** : dans l'onglet **Compagnon**, *L'emmener sur le téléphone*
-(depuis le PC avec la synchro, ou depuis l'appli). Elle disparaît du PC, et sur le
-téléphone gagne 1 XP tous les 50 pas, 200 XP par jour au plus. Les pas sont comptés
-par le téléphone (services Google Play, sans compte) : seul leur nombre est utilisé.
-Ils sont relevés à l'ouverture de l'appli. *La faire rentrer* la ramène.
+- une visite toutes les 2 heures donne 60 XP, et chaque minute passée avec elle
+  (un geste de moins de 5 minutes) 1 XP : 240 par jour au plus, comme au PC ;
+- répondre à une demande donne 10 XP (3 fois par jour) ;
+- les jauges baissent aussi page fermée. Après un jour sans réponse elle boude,
+  mais ne part jamais.
 
-**Notifications** (**Réglages**, aucune par défaut) : au plus 1 ou 3 par jour, entre
-9 h et 21 h : elle réclame, elle grandit, un œuf arrive. Appli fermée, le téléphone
-interroge ton serveur toutes les demi-heures environ (synchro obligatoire, serveur à
-jour) ; le widget suit aussi. Certains téléphones (OnePlus) coupent les tâches de
-fond : autorise l'appli à tourner en arrière-plan.
+**Avec un PC** (application ou extension VS Code, même code), c'est l'activité au
+PC qui fait grandir, et le téléphone est un écran de plus. Une partie qui a connu un
+PC reste dans ce mode.
 
-### Clé de signature Android (une seule fois)
-
-Android n'accepte une mise à jour que si elle est signée avec la même clé. Avec un
-JDK installé (`winget install EclipseAdoptium.Temurin.17.JDK`), dans PowerShell :
-
-```powershell
-keytool -genkeypair -keystore "$HOME\.tauri\creature.jks" -alias creature -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Creature
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.tauri\creature.jks")) | Set-Clipboard
-```
-
-Dans **Secrets and variables → Actions → Secrets** : `ANDROID_KEYSTORE_BASE64` (le
-texte copié) et `ANDROID_KEYSTORE_PASSWORD` (le mot de passe choisi). Garde une
-copie du fichier `.jks` hors du dépôt. Sans ces secrets, l'APK reste dans les
-artefacts de la CI, signée avec une clé jetable : il faut la désinstaller avant
-chaque nouvelle version.
+Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
+Safari : colle le lien de ta partie dans ses réglages.
 
 ## Ailleurs que sur le bureau
 
 - **VS Code** : [l'extension](vscode/README.md).
-- **Téléphone** : la page servie par ton [serveur](server/README.md). Elle a les
-  rencontres côte à côte (onglet **Amis**) et les notifications (**Réglages**,
-  aucune par défaut) : au plus 1 ou 3 par jour, entre 9 h et 21 h.
+- **Téléphone** : la page ci-dessus. Elle a les rencontres côte à côte (onglet
+  **Amis**) et les notifications (**Réglages**, aucune par défaut) : au plus 1 ou 3
+  par jour, entre 9 h et 21 h.
 
 ## Amis
 

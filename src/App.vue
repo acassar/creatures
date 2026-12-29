@@ -3,14 +3,13 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } f
 import { bridge, type Region, type TrayAction } from './bridge'
 import type { SceneKind } from './core/scenes'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
-import { title } from './core/widget'
+import { title } from './core/title'
 import type { Creature as CreatureState, Need } from './core/types'
 import CheatPanel from './ui/CheatPanel.vue'
 import CollectionPanel from './ui/CollectionPanel.vue'
 import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
 import GuestPanel from './ui/GuestPanel.vue'
-import PocketPanel from './ui/PocketPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
 import ScreensPanel from './ui/ScreensPanel.vue'
@@ -20,9 +19,7 @@ import { iconUrl, type AnimationName } from './ui/sprites'
 import { useAlerts } from './useAlerts'
 import { useGame } from './useGame'
 import { useScenes } from './useScenes'
-import { useSteps } from './useSteps'
 import { useTravel, type Resident } from './useTravel'
-import { useWidget } from './useWidget'
 
 type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'cheats'
 
@@ -32,9 +29,7 @@ const { state, settings, fullscreen, ready, loadFailed, cheats, syncStatus, frie
 const { world, floors, screen, sync } = game
 const travel = useTravel(game)
 const { residents } = travel
-useWidget(game)
 const { refused: alertsRefused } = useAlerts(game)
-const { takeAlong, error: pocketError } = useSteps(game)
 /** Cachées ou sous un plein écran, elles ne partent pas d'elles-mêmes. */
 const STAY = { left: false, right: false }
 
@@ -275,7 +270,7 @@ onUnmounted(() => {
       v-show="!travel.covered(places[r.key])"
       :key="r.key"
       :creature="r.creature"
-      :away="!r.owner && !r.creature.pocket && state.away"
+      :away="!r.owner && state.away"
       :start="STARTS[i % STARTS.length]!"
       :action="actions[r.key]?.name ?? null"
       :turn="actions[r.key]?.turn ?? 0"
@@ -308,7 +303,7 @@ onUnmounted(() => {
       Elles sont ailleurs
     </button>
     <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
-      <StarterPanel @start="game.start" @join="panel = 'settings'" />
+      <StarterPanel :solo="game.solo.value" @start="game.start" @join="panel = 'settings'" />
     </section>
     <section
       v-else-if="panel && !fullscreen"
@@ -338,7 +333,8 @@ onUnmounted(() => {
         <StatusPanel
           :key="current.id"
           :creature="current"
-          :away="!current.pocket && state.away"
+          :away="state.away"
+          :solo="game.solo.value"
           :paused="settings.paused"
           @care="onCare"
           @rename="(id, nickname) => game.act({ kind: 'rename', id, nickname })"
@@ -356,14 +352,7 @@ onUnmounted(() => {
             </option>
           </select>
         </label>
-        <PocketPanel
-          :creature="current"
-          :synced="syncStatus !== 'off'"
-          :step-xp="state.day.date === game.today() ? state.day.stepXp : 0"
-          :error="pocketError"
-          @take="takeAlong"
-        />
-        <TravelPanel v-if="!current.pocket" :key="current.id" :travel="travel" :id="current.id" />
+        <TravelPanel :key="current.id" :travel="travel" :id="current.id" />
       </template>
       <CollectionPanel v-else-if="panel === 'collection'" :state="state" @show="game.show" />
       <FriendsPanel

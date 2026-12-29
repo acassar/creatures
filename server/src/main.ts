@@ -21,14 +21,6 @@ import { SyncGateway } from './sync.gateway.js'
 class HealthController {
   constructor(@Inject(SyncGateway) private readonly sync: SyncGateway) {}
 
-  /** Le code de synchro voyage dans l'en-tête, jamais dans l'adresse. */
-  @Get('etat')
-  async state(@Headers('authorization') authorization = '') {
-    const summary = await this.sync.summary(authorization.replace(/^Bearer /, ''))
-    if (!summary) throw new NotFoundException()
-    return summary
-  }
-
   @Get('alertes/cle')
   async pushKey() {
     return { key: await this.sync.pushKey() }
