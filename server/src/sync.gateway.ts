@@ -387,6 +387,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (!member || typeof body !== 'boolean' || member.present === body) return
     member.present = body
     if (!body) this.leave(space, member.screen)
+    this.elect(space)
     this.tell(space)
   }
 
