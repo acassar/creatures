@@ -1,7 +1,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
-import type { Friend } from './core/friends'
+import type { Friend, Visitor } from './core/friends'
 import { canOpen, giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
@@ -200,7 +200,7 @@ export function useGame() {
   /** Un envoi à la fois, même si le menu se ferme : le même œuf ne part pas deux fois. */
   const offering = ref(false)
   /** Le cadeau ne me quitte qu'une fois reçu par le serveur. */
-  async function offer(code: string, choice: Offer) {
+  async function offer(code: string, choice: Offer, courier?: Visitor) {
     const refused = { ok: false, reason: 'invalid' } as const
     if (offering.value) return refused
     let gift: GiftContent
@@ -212,11 +212,12 @@ export function useGame() {
     } else if (choice.kind === 'item') {
       if (!state.value.items[choice.item]) return refused
       gift = choice
-    } else gift = choice
+    } else gift = { kind: 'treat', ...(courier && { courier }) }
     offering.value = true
     try {
       const reply = await sync.gift(code, gift)
-      if (reply.ok) act({ kind: 'give', code, offer: choice })
+      // Une friandise ne change rien à ma partie.
+      if (reply.ok && choice.kind !== 'treat') act({ kind: 'give', code, offer: choice })
       return reply
     } finally {
       offering.value = false

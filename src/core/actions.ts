@@ -11,7 +11,7 @@ import {
   success,
   type Gift,
 } from './game'
-import { give, openGift, parseOffer, parseParcel, type Offer, type Parcel } from './gifts'
+import { give, openGift, parseOffer, parseParcel, snack, type Offer, type Parcel } from './gifts'
 import { isAccessory, wear, type AccessoryId } from './items'
 import { isPlace, leave, recall, type Place } from './outings'
 import { parseSave } from './save'
@@ -23,7 +23,7 @@ import type { Activity, GameState, Need, Shell } from './types'
  * partie ce qu'il ne connaît pas (cadeau qui revient, sortie aussitôt annulée).
  * À augmenter avec chaque nouveau geste ou champ de la partie.
  */
-export const STATE_LEVEL = 1
+export const STATE_LEVEL = 2
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }
@@ -40,6 +40,7 @@ export type Action =
   | { kind: 'encounter'; code: string; gift: Gift }
   | { kind: 'give'; code: string; offer: Offer }
   | { kind: 'open'; parcel: Parcel }
+  | { kind: 'snack'; id: number; treat: string }
 
 export function applyAction(state: GameState, action: Action, today: string): GameState {
   switch (action.kind) {
@@ -68,9 +69,11 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
     case 'encounter':
       return encounter(state, action.code, action.gift, today)
     case 'give':
-      return give(state, action.code, action.offer, today)
+      return give(state, action.offer)
     case 'open':
       return openGift(state, action.parcel)
+    case 'snack':
+      return snack(state, action.id, action.treat, today)
   }
 }
 
@@ -124,6 +127,8 @@ export function parseAction(raw: any): Action | null {
       const parcel = parseParcel(raw.parcel)
       return parcel ? { kind: 'open', parcel } : null
     }
+    case 'snack':
+      return id !== null && typeof raw.treat === 'string' ? { kind: 'snack', id, treat: raw.treat } : null
     case 'meet':
       return typeof raw.code === 'string' ? { kind: 'meet', code: raw.code } : null
     default:

@@ -165,7 +165,7 @@ def egg(ramp, tilt=0, cracks=0, size=(10.5, 14), taper=.12, pattern='spots'):
 # Petits symboles affichés autour de la créature, dessinés pixel par pixel.
 ICON_COLORS = {
     '#': '#211c38', 'r': '#e8344e', 'p': '#ff8fa8', 'y': '#ffd23f',
-    'w': '#ffffff', 'b': '#7aa7e8', 'n': '#a9713f', 'm': '#7a4a28', 'g': '#4fae5c', 'v': '#8b6cf0', 'c': '#8d93ad',
+    'w': '#ffffff', 'b': '#7aa7e8', 'n': '#a9713f', 'N': '#d9a25c', 'm': '#7a4a28', 'g': '#4fae5c', 'v': '#8b6cf0', 'c': '#8d93ad',
 }
 ICONS = {
     'heart': [
@@ -212,6 +212,10 @@ ICONS = {
         '.....##.....', '....#nm#....', '...#nnmm#...', '...######...', '..#nnnmmm#..',
         '..########..', '.#nnnnmmmm#.', '#nnnnnmmmmm#', '.##########.',
     ],
+    'treat': [
+        '...####...', '.##NNNN##.', '.#NNnNNN#.', '#NNNNNNnN#', '#NnNNNNNN#',
+        '#NNNNnNNN#', '.#NNNNNn#.', '.##nnnn##.', '...####...',
+    ],
     'ball': [
         '..#####..', '.#wwrrr#.', '#wwwrrrr#', '#wwwrrrr#', '#rrrywww#',
         '#rrrrwww#', '#rrrrwww#', '.#rrrww#.', '..#####..',
@@ -227,6 +231,23 @@ def icon(rows):
             if c != '.':
                 img.putpixel((x, y), H(ICON_COLORS[c]) + (255,))
     return img
+
+
+def box():
+    """Le carton, en deux couches : les objets se glissent entre les deux."""
+    dark, flap, face, side = (H(c) + (255,) for c in ('#211c38', '#d9a86c', '#c08a52', '#a9713f'))
+    back = Image.new('RGBA', (32, 22))
+    d = ImageDraw.Draw(back)
+    d.polygon([(4, 8), (8, 3), (24, 3), (27, 8)], fill=side, outline=dark)
+    d.rectangle((4, 8, 27, 14), fill=H('#6b4426') + (255,), outline=dark)
+    front = Image.new('RGBA', (32, 22))
+    d = ImageDraw.Draw(front)
+    d.rectangle((4, 11, 27, 21), fill=face, outline=dark)
+    d.rectangle((23, 12, 26, 20), fill=side)
+    d.rectangle((14, 12, 17, 16), fill=H('#f0d9a8') + (255,))
+    d.polygon([(4, 11), (0, 14), (8, 16), (13, 11)], fill=flap, outline=dark)
+    d.polygon([(27, 11), (31, 14), (23, 16), (18, 11)], fill=flap, outline=dark)
+    return back, front
 
 
 def main():
@@ -258,6 +279,8 @@ def main():
         items.icon(rows).save(OUT / f'item-{name}.png')
     for name, rows in ICONS.items():
         icon(rows).save(OUT / f'fx-{name}.png')
+    for layer, img in zip(('back', 'front'), box()):
+        img.save(OUT / f'box-{layer}.png')
     # La variante n'est tirée qu'à l'éclosion : l'œuf ne la montre pas.
     save_egg('egg', ramp=VARIANTS['common']['ramp'])
     for i, look in enumerate(SHELLS, 1):

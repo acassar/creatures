@@ -69,7 +69,9 @@ test('un cadeau attend l’ami absent, entre amis seulement', async () => {
   const wait = () => new Promise((r) => setTimeout(r, 150))
   const b = await open(keyB)
   const a = await open(keyA)
-  const gift = { to: b.friendCode, gift: { kind: 'treat' } }
+  const courier = { species: 'dog', stage: 'baby', variant: 'common', aptitudes: [] }
+  // Le porteur arrive avec la friandise, sans rien de plus que sa mine.
+  const gift = { to: b.friendCode, gift: { kind: 'treat', courier: { ...courier, nickname: 'x' } } }
   expect(await a.socket.emitWithAck('gift', gift)).toEqual({ ok: false, reason: 'not-friend' })
   a.socket.emit('profile', profile('Alix', [b.friendCode]))
   b.socket.emit('profile', profile('Bo', [a.friendCode]))
@@ -79,7 +81,7 @@ test('un cadeau attend l’ami absent, entre amis seulement', async () => {
 
   const back = await open(keyB)
   await wait()
-  expect(back.parcels[0]).toMatchObject([{ from: a.friendCode, name: 'Alix', gift: { kind: 'treat' } }])
+  expect(back.parcels[0]).toMatchObject([{ from: a.friendCode, name: 'Alix', gift: { kind: 'treat', courier } }])
   back.socket.emit('gift-done', { id: back.parcels[0]![0].id })
   await wait()
   expect(back.parcels.at(-1)).toEqual([])

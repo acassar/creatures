@@ -78,7 +78,7 @@ messages propres à l'extension VS Code restent en français pour l'instant.
 ## Sorties
 
 Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)
-ou à la plage (6 h). Elle revient avec un souvenir, parfois un accessoire à lui faire
+ou à la plage (6 h). Elle revient avec un souvenir, parfois un accessoire, qu'elle range dans le carton, à lui faire
 porter (plus souvent après une longue sortie). Pendant ce temps ses jauges ne bougent
 pas. C'est compté en temps réel, avec ou sans PC, application fermée comprise. La
 rappeler avant l'heure la fait rentrer les mains vides.
@@ -140,15 +140,26 @@ comptent aussi pour le prochain œuf. Ton ami
 voit ton pseudo, l'apparence de tes créatures affichées et si ton appli est
 ouverte, rien d'autre. Il faut être sur le même serveur. L'onglet montre qui est
 **en ligne** (appli ouverte, page visible) ou **absent** : on n'envoie pas de
-créature à un absent, mais on peut toujours lui laisser un cadeau. Une créature
+créature à un absent, mais on peut toujours lui envoyer une friandise. Une créature
 déjà chez lui y reste. Un clic sur la créature d'un ami en visite permet de la
 caresser, de lui donner une friandise ou de jouer avec elle (elle réagit chez toi
 seulement). Tu peux aussi la **renvoyer** chez son maître.
 
-**Cadeaux** (même onglet) : offre à un ami une friandise (une par ami et par jour), un de
-tes objets, ou un de tes œufs pas encore éclos ; objet et œuf quittent alors ta partie. Le cadeau l'attend sur le
-serveur jusqu'à ce qu'il l'ouvre, même s'il n'était pas là. La friandise nourrit ses
-créatures ; l'œuf demande une place libre. Le serveur doit être à jour.
+Le bouton **Options** d'un ami propose :
+
+- **Envoyer une friandise** (à volonté) : une de tes créatures en prend une au carton,
+  sort de l'écran et va la déposer dans le sien. S'il n'est pas là, elle arrivera à sa
+  prochaine visite. Le serveur en garde 5 au plus par ami en attente.
+- **Envoyer ma créature** : un écran pour choisir laquelle, et pour combien de temps.
+
+## Carton
+
+Un petit carton posé sur le sol (on peut le glisser ailleurs) recueille les trouvailles
+des sorties ; touche-le pour qu'une créature vienne mettre un accessoire.
+
+Quand un ami envoie une friandise, sa créature vient la déposer et le carton brille.
+Touche-le, lis le mot, réponds **Merci** : la friandise tombe et l'une des tiennes la mange.
+Elle gagne 10 XP (3 friandises par jour comptent, aussi pour le prochain œuf).
 
 Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : salut,
 balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses

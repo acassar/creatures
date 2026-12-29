@@ -1,16 +1,18 @@
 /**
- * Cadeaux entre amis : une friandise (une par ami et par jour), un objet, ou un
- * de ses œufs pas encore éclos. Objets et œufs changent de maison. Le serveur les
- * garde jusqu'à l'ouverture.
+ * Cadeaux entre amis : une friandise (à volonté, portée par une créature jusqu'au
+ * carton de l'ami), un objet, ou un de ses œufs pas encore éclos. Objets et œufs
+ * changent de maison. Le serveur les garde jusqu'à l'ouverture.
  */
-import { dayFor, newCreature, nextId, shownCount, withUnique } from './game'
+import { visitorCreature, type Visitor } from './friends'
+import { dayFor, earnEggs, newCreature, nextId, shownCount, update, withUnique } from './game'
 import { addItem, isItem, type ItemId } from './items'
-import { CELEBRATE_SECONDS, MAX_CREATURES, MAX_SHOWN, stageFor } from './rules'
+import { DAILY_TREATS, MAX_CREATURES, MAX_SHOWN, stageFor, TREAT_XP } from './rules'
 import { SPECIES } from './species'
 import type { Creature, GameState, Shell, Species, Variant } from './types'
 
 export type GiftContent =
-  | { kind: 'treat' }
+  /** `courier` : la créature qui l'apporte, telle que chez son maître. */
+  | { kind: 'treat'; courier?: Visitor }
   | { kind: 'egg'; species: Species; variant: Variant; shell?: Shell }
   | { kind: 'item'; item: ItemId }
 
@@ -25,11 +27,17 @@ export interface Parcel {
 }
 
 export const MAX_OPENED = 40
+/** Friandises gardées dans le carton ; la plus ancienne laisse sa place. */
+export const MAX_TREATS = 12
 const VARIANTS = ['common', 'rare', 'epic', 'legendary']
 
 /** `null` si le cadeau n'est pas connu de cette version. */
 export function parseGift(raw: any): GiftContent | null {
-  if (raw?.kind === 'treat') return { kind: 'treat' }
+  if (raw?.kind === 'treat') {
+    const courier = raw.courier
+    const known = Array.isArray(courier?.aptitudes) && visitorCreature(-1, courier)
+    return { kind: 'treat', ...(known && { courier: courier as Visitor }) }
+  }
   if (raw?.kind === 'egg' && Object.hasOwn(SPECIES, raw.species) && VARIANTS.includes(raw.variant)) {
     const shell = [1, 2, 3].includes(raw.shell) && { shell: raw.shell as Shell }
     return { kind: 'egg', species: raw.species, variant: raw.variant, ...shell }
@@ -57,17 +65,10 @@ export function giftableEggs(state: GameState): Creature[] {
   return state.creatures.filter((c) => stageFor(c.xp) === 'egg')
 }
 
-export const treatedToday = (state: GameState, code: string, today: string) =>
-  dayFor(state, today).treated.includes(code)
-
 /** Ce que devient ma partie une fois le cadeau reçu par le serveur. */
-export function give(state: GameState, code: string, offer: Offer, today: string): GameState {
-  if (offer.kind === 'treat') {
-    const day = dayFor(state, today)
-    if (day.treated.includes(code)) return state
-    day.treated = [...day.treated, code]
-    return { ...state, day }
-  }
+export function give(state: GameState, offer: Offer): GameState {
+  // La réserve de friandises est sans fin.
+  if (offer.kind === 'treat') return state
   const trades = state.trades + 1
   if (offer.kind === 'item') {
     return state.items[offer.item] ? { ...addItem(state, offer.item, -1), trades } : state
@@ -81,9 +82,7 @@ export function give(state: GameState, code: string, offer: Offer, today: string
 
 /** Faux tant qu'il n'y a pas de quoi l'accueillir : le cadeau attend. */
 export function canOpen(state: GameState, gift: GiftContent): boolean {
-  if (gift.kind === 'egg') return state.creatures.length < MAX_CREATURES
-  if (gift.kind === 'item') return true
-  return state.creatures.some((c) => c.shown && !c.outing && stageFor(c.xp) !== 'egg')
+  return gift.kind !== 'egg' || state.creatures.length < MAX_CREATURES
 }
 
 export function openGift(state: GameState, parcel: Parcel): GameState {
@@ -99,10 +98,29 @@ export function openGift(state: GameState, parcel: Parcel): GameState {
     egg.shown = shownCount(state) < MAX_SHOWN
     return { ...next, creatures: [...state.creatures, egg], uniques: withUnique(state.uniques, egg.species) }
   }
-  const creatures = state.creatures.map((c) =>
-    c.shown && !c.outing && stageFor(c.xp) !== 'egg'
-      ? { ...c, gauges: { ...c.gauges, hunger: 100 }, ignoredSeconds: 0, celebrateSeconds: CELEBRATE_SECONDS }
-      : c,
-  )
-  return { ...next, creatures }
+  const treat = { id: parcel.id, from: parcel.name }
+  return { ...next, treats: [...state.treats, treat].slice(-MAX_TREATS) }
+}
+
+/** Une créature mange une friandise du carton : de l'XP, aussi pour l'œuf. */
+export function snack(
+  state: GameState,
+  creatureId: number,
+  treatId: string,
+  today: string,
+): GameState {
+  const creature = state.creatures.find((c) => c.id === creatureId)
+  const treats = state.treats.filter((t) => t.id !== treatId)
+  if (!creature || creature.outing || stageFor(creature.xp) === 'egg') return state
+  if (treats.length === state.treats.length) return state
+  const day = dayFor(state, today)
+  const gained = day.snacks < DAILY_TREATS ? TREAT_XP : 0
+  if (gained) day.snacks += 1
+  const next = update({ ...state, treats, day, trades: state.trades + 1 }, creatureId, (c) => ({
+    ...c,
+    xp: c.xp + gained,
+    gauges: { ...c.gauges, hunger: 100 },
+    ignoredSeconds: 0,
+  }))
+  return earnEggs(next, gained)
 }

@@ -20,6 +20,9 @@ export const FIRST_VISIT_MS = 60_000
 /** Rencontre avec les créatures d'un ami : une fois par jour et par ami. */
 export const MEETING_XP = 20
 export const DAILY_MEETINGS = 3
+/** Manger la friandise d'un ami ; au-delà, elle nourrit seulement. */
+export const TREAT_XP = 10
+export const DAILY_TREATS = 3
 export const MAX_NAME = 20
 export const MAX_FRIENDS = 20
 export const IDLE_AFTER_SECONDS = 300

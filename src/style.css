@@ -1174,3 +1174,122 @@ button.toast {
 .row > span.presence.online {
   color: #7fdc8a;
 }
+
+/* Le carton, posé sur le sol : devant, pour qu'une créature venue se servir ne le cache pas. */
+.box {
+  position: absolute;
+  z-index: 1;
+  width: 96px;
+  height: 66px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.box img {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.box .layer {
+  left: 0;
+  bottom: 0;
+  width: 96px;
+  height: 66px;
+}
+.box .peek {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 24px;
+  display: flex;
+  justify-content: center;
+}
+.box .peek img {
+  position: static;
+  width: 24px;
+  height: 24px;
+  margin: 0 -3px;
+  object-fit: contain;
+}
+/* Ce qu'elle porte au-dessus de la tête. */
+.carried {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 30px;
+  pointer-events: none;
+}
+.carried img {
+  display: block;
+  zoom: 3;
+  image-rendering: pixelated;
+}
+.thing {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.row.actions {
+  flex-wrap: wrap;
+}
+.panel .destinations .portrait {
+  vertical-align: middle;
+}/* Une friandise attend : le carton brille. */
+.box.glow {
+  animation: glow 1.1s ease-in-out infinite;
+}
+@keyframes glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 6px #ffd23f);
+  }
+  50% {
+    filter: drop-shadow(0 0 8px #fff3b0) drop-shadow(0 0 18px #ffd23f) brightness(1.15);
+  }
+}
+.popup {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  width: 240px;
+  padding: 10px 14px;
+  border: 3px solid #120f24;
+  border-radius: 12px;
+  background: #262145;
+  color: #f4f1ff;
+  text-align: center;
+}
+.popup p {
+  margin: 0 0 8px;
+}
+.popup button {
+  padding: 5px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffd23f;
+  color: #211c38;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fallen {
+  position: absolute;
+  zoom: 1;
+  width: 30px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: fall 0.7s cubic-bezier(0.4, 0, 0.8, 0.6) backwards;
+}
+@keyframes fall {
+  from {
+    translate: 0 -90px;
+    rotate: -200deg;
+  }
+}
+.home .box,
+.home .fallen,
+.home .popup {
+  margin-bottom: 8dvh;
+}

@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
-import { ACCESSORIES, SOUVENIRS, itemName, type AccessoryId, type ItemId } from '../core/items'
+import { ACCESSORIES, type AccessoryId } from '../core/items'
 import { PLACES, type Place } from '../core/outings'
 import { t } from '../i18n'
 import { stageFor } from '../core/rules'
 import type { Creature, GameState } from '../core/types'
-import { itemUrl } from './sprites'
 
-/** Envoyer la créature en sortie, l'habiller, et voir ce qu'elle a rapporté. */
+/** Envoyer la créature en sortie et l'habiller ; ses trouvailles vont au carton. */
 const props = defineProps<{ state: GameState; creature: Creature }>()
 const emit = defineEmits<{
   leave: [place: Place]
@@ -33,12 +32,6 @@ const owned = computed(() =>
   (Object.keys(ACCESSORIES) as AccessoryId[]).filter(
     (a) => props.state.items[a] || props.creature.wearing === a,
   ),
-)
-const bag = computed(() =>
-  (Object.keys({ ...ACCESSORIES, ...SOUVENIRS }) as ItemId[]).flatMap((id) => {
-    const count = props.state.items[id]
-    return count ? [{ id, count }] : []
-  }),
 )
 </script>
 
@@ -89,14 +82,5 @@ const bag = computed(() =>
         <option v-for="a in owned" :key="a" :value="a">{{ ACCESSORIES[a].name }}</option>
       </select>
     </label>
-  </template>
-  <template v-if="bag.length">
-    <h3>{{ t('Trouvailles', 'Finds', 'Fundstücke') }}</h3>
-    <ul class="bag">
-      <li v-for="i in bag" :key="i.id">
-        <img :src="itemUrl(i.id)" alt="" />{{ itemName(i.id)
-        }}<template v-if="i.count > 1"> × {{ i.count }}</template>
-      </li>
-    </ul>
   </template>
 </template>
