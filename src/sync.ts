@@ -112,6 +112,7 @@ export function createSync(game: Game, open: typeof io = io) {
   }
 
   let parcels: Parcel[] = []
+  let friends: Friend[] = []
   /** Cadeaux que la partie enregistrée contient : le serveur peut les oublier. */
   function settle(saved: GameState) {
     for (const p of parcels) if (saved.opened.includes(p.id)) socket?.emit('gift-done', { id: p.id })
@@ -196,7 +197,7 @@ export function createSync(game: Game, open: typeof io = io) {
       socket.on('space', onSpace)
       socket.on('relay', onRelay)
       socket.on('met', (met: Met) => game.met?.(met))
-      socket.on('visitors', (friends: Friend[]) => game.visitors?.(friends))
+      socket.on('visitors', (list: Friend[]) => game.visitors?.((friends = list)))
       socket.on('parcels', (list: unknown[]) => {
         parcels = list.map(parseParcel).filter((p): p is Parcel => p !== null)
         game.parcels?.(parcels)
@@ -208,6 +209,9 @@ export function createSync(game: Game, open: typeof io = io) {
         parcels = []
         game.parcels?.([])
         game.world?.(null)
+        // Sans serveur, on ne sait plus qui est là et rien ne peut partir.
+        friends = friends.map((f) => ({ ...f, online: false }))
+        game.visitors?.(friends)
       })
       const opened = socket
       socket.on('connect_error', () => {
@@ -224,7 +228,7 @@ export function createSync(game: Game, open: typeof io = io) {
       fresh = true
       activities.clear()
       game.friendCode?.('')
-      game.visitors?.([])
+      game.visitors?.((friends = []))
       parcels = []
       game.parcels?.([])
       game.world?.(null)

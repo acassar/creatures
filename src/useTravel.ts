@@ -224,7 +224,7 @@ export function useTravel(game: Game) {
 
   /** Destinations possibles d'un ordre. */
   const targets = computed(() => {
-    const list: { to: string; label: string }[] = []
+    const list: { to: string; label: string; absent?: boolean }[] = []
     if (floors.value.length > 1) {
       floors.value.forEach((_, i) => list.push({ to: `monitor:${i}`, label: t(`PC, écran ${i + 1}`, `PC, screen ${i + 1}`, `PC, Bildschirm ${i + 1}`) }))
     }
@@ -236,11 +236,14 @@ export function useTravel(game: Game) {
       list.push({ to: s.id, label })
     }
     for (const f of friends.value) {
-      list.push({ to: friendTarget(f.code), label: t(
-          `Chez ${f.name || 'mon ami'}`,
-          `${f.name || 'My friend'}’s place`,
-          `Bei ${f.name || 'meinem Freund'}`,
-        ) })
+      const place = t(
+        `Chez ${f.name || 'mon ami'}`,
+        `${f.name || 'My friend'}’s place`,
+        `Bei ${f.name || 'meinem Freund'}`,
+      )
+      const absent = f.online === false
+      const label = absent ? `${place} (${t('absent', 'offline', 'offline')})` : place
+      list.push({ to: friendTarget(f.code), label, absent })
     }
     return list
   })
