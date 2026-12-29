@@ -183,9 +183,9 @@ const waitingFor = (p: Parcel) =>
     <p class="note">
       {{
         t(
-          "Quand vous vous êtes ajoutés tous les deux, envoyez-vous vos créatures depuis l'onglet Compagnon (« Envoyer vers »). Ils voient ton pseudo et l'apparence de tes créatures affichées, rien d'autre.",
-          'Once you have both added each other, send your creatures from the Companion tab (“Send to”). They see your nickname and how your shown creatures look, nothing else.',
-          'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch eure Kreaturen über den Tab „Gefährte“ („Ziel“). Die anderen sehen nur deinen Spitznamen und das Aussehen deiner angezeigten Kreaturen.',
+          "Quand vous vous êtes ajoutés tous les deux, envoyez-vous vos créatures depuis l'onglet Compagnon (« Envoyer vers »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
+          'Once you have both added each other, send your creatures from the Companion tab (“Send to”). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
+          'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch eure Kreaturen über den Tab „Gefährte“ („Ziel“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
         )
       }}
     </p>

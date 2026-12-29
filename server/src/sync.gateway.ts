@@ -314,6 +314,13 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const from = space.members.get(socket.id)?.screen
     if (!from || !creatureId(id) || typeof to !== 'string') return
     const friend = friendOf(to)
+    // Parti pendant qu'elle marchait : l'ordre est annulé, elle reste ici.
+    if (friend && space.world.pins[id]?.to === to && !(await this.reachable(space, friend))) {
+      delete space.world.pins[id]
+      this.tell(space)
+      await this.keep(space)
+      return
+    }
     if (!cross(space.world, this.screens(space), this.home(space), from, id, to)) return
     this.tell(space)
     if (friend) {
@@ -331,7 +338,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (minutes !== null && typeof minutes !== 'number') return
     const friend = friendOf(to)
     // Chez un ami seulement si vous vous êtes ajoutés tous les deux, et s'il est là.
-    if (friend && !(await this.visitors(space)).some((f) => f.code === friend && f.online)) return
+    if (friend && !(await this.reachable(space, friend))) return
     const before = friendOf(space.world.pins[id]?.to ?? '')
     if (!send(space.world, id, to, minutes, Date.now())) return
     this.tell(space)
@@ -533,6 +540,10 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     })
     space.writing = written
     return written
+  }
+
+  private async reachable(space: Space, friend: string): Promise<boolean> {
+    return (await this.visitors(space)).some((f) => f.code === friend && f.online)
   }
 
   /** Son appli est ouverte quelque part : ni page masquée, ni vue repliée. */

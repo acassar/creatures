@@ -105,7 +105,7 @@ test('en ligne ou absent : rien ne part chez un ami absent', async () => {
   a.socket.emit('profile', profile('Alix', [b.friendCode]))
   b.socket.emit('profile', profile('Bo', [a.friendCode]))
   await wait()
-  const seen = () => a.visitors.at(-1)![0].online
+  const seen = () => a.visitors.at(-1)?.[0]?.online
   const send = async () => {
     a.socket.emit('send', { id: 1, to: `friend:${b.friendCode}`, minutes: null })
     await wait()
@@ -115,19 +115,24 @@ test('en ligne ou absent : rien ne part chez un ami absent', async () => {
 
   // Page du téléphone masquée, puis fermée.
   b.socket.emit('present', false)
-  await wait()
-  expect(seen()).toBe(false)
+  await expect.poll(seen).toBe(false)
   expect(await send()).toBeUndefined()
   b.socket.emit('present', true)
-  await wait()
-  expect(seen()).toBe(true)
+  await expect.poll(seen).toBe(true)
   b.socket.disconnect()
-  await wait()
-  expect(seen()).toBe(false)
+  await expect.poll(seen).toBe(false)
   expect(await send()).toBeUndefined()
 
   await open(keyB)
-  await wait()
-  expect(seen()).toBe(true)
+  await expect.poll(seen).toBe(true)
   expect(await send()).toMatchObject({ to: `friend:${b.friendCode}` })
+
+  // Parti avant qu'elle n'arrive : l'ordre est annulé au bord de l'écran.
+  const screen = io(URL, { auth: { key: keyA, device: 'desktop', screen: 'ecran-a' }, transports: ['websocket'] })
+  sockets.push(screen)
+  await wait()
+  sockets.filter((s) => (s.auth as any).key === keyB).forEach((s) => s.disconnect())
+  await expect.poll(seen).toBe(false)
+  screen.emit('cross', { id: 1, to: `friend:${b.friendCode}` })
+  await expect.poll(() => a.worlds.at(-1).pins['1']).toBeUndefined()
 })
