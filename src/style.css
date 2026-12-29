@@ -987,6 +987,16 @@ button.toast {
   }
 }
 
+/* Le prochain œuf : la première image de sa planche. */
+.next-egg {
+  align-self: center;
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  background-size: 400% auto;
+}
+
 /* Le carnet de collection : une ligne par espèce, une case par couleur. */
 .panel .carnet {
   display: flex;
