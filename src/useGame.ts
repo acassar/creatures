@@ -20,6 +20,8 @@ const CONNECT_WAIT_MS = 10_000
 
 /** La page ne se crée un code qu'une fois : effacé, il le reste. */
 const AUTO_KEY = 'creatures-auto-key'
+/** Code donné à la main et pas encore rejoint : retenu si la page se ferme avant. */
+const JOIN_KEY = 'creatures-joining'
 const SCREEN_KEY = 'creatures-screen'
 /** Propre à cet appareil, hors de la sauvegarde partagée. */
 function screenId(): string {
@@ -62,7 +64,14 @@ export function useGame() {
     state: () => state.value,
     replace: (next) => (state.value = next),
     today,
-    status: (next) => (syncStatus.value = next),
+    joined: () => localStorage.removeItem(JOIN_KEY),
+    status: (next) => {
+      // Après une coupure aussi, on attend le serveur avant de faire vivre.
+      if (next === 'connecting' && syncStatus.value !== 'connecting') {
+        connectingSince = performance.now()
+      }
+      syncStatus.value = next
+    },
     friendCode: (code) => (friendCode.value = code),
     visitors: (list) => (friends.value = list),
     met: (met) => greeted(met),
@@ -189,14 +198,18 @@ export function useGame() {
     apply((s) => applyAction(s, action, today()))
   }
 
-  function connect() {
-    connectingSince = performance.now()
-    sync.connect(settings.value.sync.url, settings.value.sync.key, bridge.device, screen)
+  /** `changed` : le code vient d'être donné à la main sur ce téléphone. */
+  function connect(changed = false) {
+    const { url, key } = settings.value.sync
+    const phone = bridge.device === 'phone'
+    if (phone && changed) localStorage.setItem(JOIN_KEY, key)
+    sync.connect(url, key, bridge.device, screen, phone && localStorage.getItem(JOIN_KEY) === key)
   }
 
   function updateSettings(patch: Partial<Settings>) {
+    const joined = !!patch.sync && patch.sync.key !== settings.value.sync.key
     settings.value = { ...settings.value, ...patch }
-    if (patch.sync) connect()
+    if (patch.sync) connect(joined)
     void persist()
   }
 
@@ -242,8 +255,9 @@ export function useGame() {
       }
     }
     ready.value = true
+    const saved = settings.value.sync.key
     if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
-    connect()
+    connect(settings.value.sync.key !== saved)
     await bridge.onFloors?.((next) => {
       // La liste arrive chaque seconde : ne prévenir que d'un changement.
       if (JSON.stringify(next) !== JSON.stringify(floors.value)) floors.value = next

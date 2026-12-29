@@ -60,6 +60,12 @@ describe('synchro', () => {
     expect(t.state.playerXp).toBe(900)
     expect(t.sent[0]).toEqual(['push', { data: packState(withXp(900)) }])
   })
+  it('rejoint par un lien : la partie désignée l’emporte, même moins avancée', () => {
+    const t = setup(withXp(900))
+    t.sync.connect('https://exemple.test', 'autre-code', 'phone', undefined, true)
+    t.receive('space', { data: packState(withXp(500)), leader: true })
+    expect(t.state.playerXp).toBe(500)
+  })
   it('suiveur plus avancé : il propose sa partie au meneur', () => {
     const t = setup(withXp(900))
     t.receive('space', { data: packState(withXp(500)), leader: false })
