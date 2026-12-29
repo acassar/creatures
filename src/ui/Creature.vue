@@ -193,8 +193,8 @@ const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
 
 // Les accessoires des aptitudes apparaissent à partir de l'enfance.
 const layers = computed(() => {
-  const { species, variant } = props.creature
-  const base = sheetUrl(species, stage.value, variant)
+  const { species, variant, shell } = props.creature
+  const base = sheetUrl(species, stage.value, variant, shell)
   if (stage.value === 'egg') return [base]
   const { wearing } = props.creature
   // Ce qu'on lui met prend la place de l'accessoire d'aptitude au même endroit.

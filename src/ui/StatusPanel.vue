@@ -55,7 +55,7 @@ const gauges = computed(() => [
 <template>
   <div class="hero" :class="stage !== 'egg' && `rarity-${creature.variant}`">
     <div class="frame">
-      <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" />
+      <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" :shell="creature.shell" />
     </div>
     <div>
       <h2>{{ title(creature) }}</h2>

@@ -3,7 +3,7 @@ import { isAccessory, type AccessoryId } from './items'
 import { newCreature } from './game'
 import { APTITUDE_MINUTES, STAGES, STAGE_XP, stageFor, visibleAptitudes } from './rules'
 import { SPECIES } from './species'
-import type { Aptitude, Creature, GameState, Species, Stage, Variant } from './types'
+import type { Aptitude, Creature, GameState, Shell, Species, Stage, Variant } from './types'
 
 export interface Visitor {
   id: number
@@ -12,6 +12,8 @@ export interface Visitor {
   variant: Variant
   aptitudes: Aptitude[]
   wearing?: AccessoryId
+  /** Allure d'un œuf choisi à l'accueil. */
+  shell?: Shell
 }
 
 export interface Friend {
@@ -34,6 +36,7 @@ export function profileOf(state: GameState) {
         variant: c.variant,
         aptitudes: visibleAptitudes(c),
         ...(c.wearing && { wearing: c.wearing }),
+        ...(c.shell && { shell: c.shell }),
       })),
   }
 }
@@ -47,5 +50,6 @@ export function visitorCreature(id: number, v: Visitor): Creature | null {
   for (const a of v.aptitudes) {
     if (Object.hasOwn(creature.aptitudes, a)) creature.aptitudes[a] = APTITUDE_MINUTES
   }
-  return { ...creature, variant: v.variant, xp: STAGE_XP[v.stage] }
+  const shell = v.shell && [1, 2, 3].includes(v.shell) ? v.shell : 0
+  return { ...creature, variant: v.variant, shell, xp: STAGE_XP[v.stage] }
 }

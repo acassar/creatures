@@ -41,8 +41,9 @@ plus être mises à jour et il faut réinstaller à la main.
 
 ## Utiliser
 
-- Au premier lancement, tu reçois un œuf tiré au sort, rare ou pas. Les
-  suivants arrivent avec ton activité, environ un toutes les deux semaines.
+- Au premier lancement, tu choisis ton pseudo et l'un de trois œufs. Seule son
+  allure change : ce qu'il contient est tiré au sort, rare ou pas. Les suivants
+  arrivent avec ton activité, environ un toutes les deux semaines.
 - Un clic sur une créature ouvre son panneau (soins, collection, réglages) ; on
   peut la faire glisser. Trois au plus sont affichées, les autres se reposent.
 - Tu peux donner un nom à chacune dans son panneau. Il reste entre tes appareils :
@@ -92,7 +93,7 @@ Le téléphone utilise la page servie par le [serveur](server/README.md) : ouvre
 adresse, puis menu ⋮ → *Ajouter à l'écran d'accueil* (iPhone : Partager → *Sur
 l'écran d'accueil*). Rien d'autre à installer, et elle se met à jour avec le serveur.
 
-**Sans PC**, *Recevoir mon œuf* suffit. La page se crée seule son code de synchro
+**Sans PC**, choisir un pseudo et un œuf suffit. La page se crée seule son code de synchro
 (amis, rencontres, notifications) ; garde le **lien de ta partie** (**Réglages**)
 pour la retrouver sur un autre téléphone. L'œuf éclot après une minute, puis :
 
