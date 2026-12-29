@@ -186,6 +186,10 @@ export function createSync(game: Game, open: typeof io = io) {
     recall(id: number) {
       socket?.emit('recall', { id })
     },
+    /** Renvoie chez son maître (`code`) la créature d'un ami. */
+    dismiss(code: string, id: number) {
+      socket?.emit('dismiss', { code, id })
+    },
     arrange(screens: string[]) {
       socket?.emit('order', { screens })
     },

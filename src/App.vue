@@ -200,6 +200,12 @@ function onKey(e: KeyboardEvent) {
 function onGuest(name: AnimationName) {
   play(guest.value!, name, name === 'joy' ? 2000 : 4000)
 }
+/** Elle repart par le bord dès que le serveur l'a renvoyée. */
+function onDismiss() {
+  const from = visited.value?.from
+  if (from) sync.dismiss(from.code, from.id)
+  guest.value = null
+}
 function open(r: Resident) {
   if (!r.owner) return select(r.creature)
   if (guest.value === r.key) {
@@ -401,7 +407,12 @@ onUnmounted(() => {
           ×
         </button>
       </header>
-      <GuestPanel :creature="visited.creature" :owner="visited.owner!" @interact="onGuest" />
+      <GuestPanel
+        :creature="visited.creature"
+        :owner="visited.owner!"
+        @interact="onGuest"
+        @dismiss="onDismiss"
+      />
     </section>
   </main>
 </template>

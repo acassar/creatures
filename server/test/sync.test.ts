@@ -256,6 +256,19 @@ test('on envoie une créature chez un ami, puis on la rappelle', async () => {
   await ana.world((w) => w.places['7'] === `friend:${bob.code}`)
   bob.socket.emit('profile', { ...profile('Bob', ana.code), friends: [] })
   await ana.world((w) => !w.places['7'] && !w.pins['7'])
+
+  // L'hôte la renvoie, même si son maître est parti entre-temps.
+  bob.socket.emit('profile', profile('Bob', ana.code))
+  await ana.until(() => ana.visitors().length === 1)
+  ana.socket.emit('send', { id: 7, to: `friend:${bob.code}`, minutes: null })
+  await ana.world((w) => w.pins['7'])
+  ana.socket.emit('cross', { id: 7, to: `friend:${bob.code}` })
+  await bob.until(() => bob.visitors()[0]?.creatures.length === 1)
+  ana.socket.disconnect()
+  bob.socket.emit('dismiss', { code: ana.code, id: 7 })
+  await bob.until(() => bob.visitors()[0]?.creatures.length === 0)
+  const back = screen_('desktop', 'ecran-ana-1', KEY)
+  await back.world((w) => !w.places['7'] && !w.pins['7'])
 })
 
 test('deux appareils se rencontrent par un code, une seule fois', async () => {

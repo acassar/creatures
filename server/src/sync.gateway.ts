@@ -352,6 +352,27 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (before) await this.showTo(before)
   }
 
+  /** « Rentre chez toi » : l'hôte renvoie la créature d'un ami, qui perd son ordre. */
+  @SubscribeMessage('dismiss')
+  async dismiss(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const { code, id } = (body ?? {}) as { code?: unknown; id?: unknown }
+    if (!creatureId(id)) return
+    // Un ami réciproque seulement, et une créature arrivée chez nous : rien d'autre.
+    if (!(await this.visitors(space)).some((f) => f.code === code)) return
+    const owner = (await this.store.ids()).find((other) => friendCode(other) === code)
+    if (!owner) return
+    // Son maître est peut-être absent : on ouvre son espace pour lever l'ordre.
+    const target = await this.space(owner)
+    const pin = target.world.pins[id]
+    if (!pin?.arrived || pin.to !== `friend:${friendCode(space.id)}`) return
+    delete target.world.pins[id]
+    target.world.places.delete(id)
+    this.tell(target)
+    await this.keep(target)
+    await this.showTo(friendCode(space.id))
+  }
+
   /** Nouvel ordre de la rangée, choisi dans les réglages. */
   @SubscribeMessage('order')
   async order(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
