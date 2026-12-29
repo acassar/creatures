@@ -4,9 +4,11 @@ import { computed } from 'vue'
 import { dayFor, localDate } from '../core/game'
 import {
   DAILY_ACTIVITY_XP,
+  DAILY_MEETINGS,
   DAILY_SUCCESSES,
   EGG_EVERY_XP,
   MAX_CREATURES,
+  MEETING_XP,
   SUCCESS_XP,
   VISIT_EVERY_MS,
   VISIT_XP,
@@ -93,9 +95,18 @@ const hours = VISIT_EVERY_MS / 3_600_000
     <p class="note">
       {{
         t(
-          "Les soins et les rencontres font grandir tes créatures, mais ne comptent pas pour l'œuf.",
-          'Care and meetings help your creatures grow, but do not count towards the egg.',
-          'Pflege und Begegnungen lassen deine Kreaturen wachsen, zählen aber nicht für das Ei.',
+          `Une rencontre avec un ami donne aussi ${MEETING_XP} XP (${DAILY_MEETINGS} par jour au plus, une par ami) : ${today.met.length} / ${DAILY_MEETINGS} aujourd'hui.`,
+          `Meeting a friend also gives ${MEETING_XP} XP (${DAILY_MEETINGS} a day at most, one per friend): ${today.met.length} / ${DAILY_MEETINGS} today.`,
+          `Eine Begegnung mit Freunden gibt auch ${MEETING_XP} XP (höchstens ${DAILY_MEETINGS} am Tag, eine pro Freund): heute ${today.met.length} / ${DAILY_MEETINGS}.`,
+        )
+      }}
+    </p>
+    <p class="note">
+      {{
+        t(
+          "Les soins font grandir tes créatures, mais ne comptent pas pour l'œuf.",
+          'Care helps your creatures grow, but does not count towards the egg.',
+          'Pflege lässt deine Kreaturen wachsen, zählt aber nicht für das Ei.',
         )
       }}
     </p>
