@@ -76,6 +76,84 @@ body,
   animation: breathe 2.4s ease-in-out infinite;
 }
 
+/* Les scènes à deux. */
+.body-dance {
+  animation: sway 0.7s ease-in-out infinite;
+}
+.body-rally {
+  animation: hop 1.6s ease-in-out infinite;
+}
+.body.leap-1 {
+  animation: leap-a 1.35s ease-in-out;
+}
+.body.leap-2 {
+  animation: leap-b 1.35s ease-in-out;
+}
+@keyframes leap-a {
+  50% {
+    transform: translateY(-130px) rotate(8deg);
+  }
+}
+@keyframes leap-b {
+  50% {
+    transform: translateY(-130px) rotate(-8deg);
+  }
+}
+@keyframes sway {
+  25% {
+    transform: translateY(-10px) rotate(-10deg);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(-10px) rotate(10deg);
+  }
+}
+.effects-dance .fx {
+  opacity: 0;
+  animation: rise 1.4s ease-out infinite;
+}
+.effects-dance .fx-1,
+.effects-dance .fx-3 {
+  left: 2px;
+  top: 20px;
+}
+.effects-dance .fx-2,
+.effects-dance .fx-4 {
+  left: 38px;
+  top: 14px;
+}
+/* La balle va de l'une à l'autre en cloche. */
+.rally {
+  position: absolute;
+  height: 0;
+  pointer-events: none;
+}
+.rally span {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  translate: -50% 0;
+  animation: cross 0.8s linear infinite alternate;
+}
+.rally img {
+  display: block;
+  image-rendering: pixelated;
+  zoom: 3;
+  animation: arc 0.8s ease-in-out infinite;
+}
+@keyframes cross {
+  to {
+    left: 100%;
+  }
+}
+@keyframes arc {
+  50% {
+    translate: 0 -20px;
+  }
+}
+
 /* Balancement quand on la tient, écrasement à l'atterrissage. */
 .body-held {
   transform-origin: 50% 10%;

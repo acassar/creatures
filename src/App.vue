@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
+import type { SceneKind } from './core/scenes'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
 import { title } from './core/widget'
 import type { Creature as CreatureState, Need } from './core/types'
@@ -15,9 +16,10 @@ import StarterPanel from './ui/StarterPanel.vue'
 import ScreensPanel from './ui/ScreensPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
-import type { AnimationName } from './ui/sprites'
+import { iconUrl, type AnimationName } from './ui/sprites'
 import { useAlerts } from './useAlerts'
 import { useGame } from './useGame'
+import { useScenes } from './useScenes'
 import { useSteps } from './useSteps'
 import { useTravel, type Resident } from './useTravel'
 import { useWidget } from './useWidget'
@@ -67,9 +69,11 @@ const canHide = bridge.device === 'desktop'
 const actions = reactive<Record<string, { name: AnimationName | null; turn: number }>>({})
 const positions = reactive<Record<number, number>>({})
 /** Le milieu de chacune, visiteurs compris. */
+const lefts: Record<string, number> = {}
 const places = reactive<Record<string, number>>({})
 function moved(r: Resident, x: number) {
   places[r.key] = x + 72
+  lefts[r.key] = x
   if (!r.owner) positions[r.creature.id] = x
 }
 const timers = new Map<string, number>()
@@ -131,6 +135,28 @@ const panelLeft = computed(() => {
 })
 
 const own = (id: number) => `own-${id}`
+const scenes = useScenes({
+  residents,
+  xs: lefts,
+  free: (r) =>
+    !actions[r.key]?.name &&
+    !dragging.value &&
+    !hidden.value &&
+    !fullscreen.value &&
+    !travel.covered(places[r.key]) &&
+    !travel.leaveTo(r) &&
+    (!!r.owner || !settings.value.paused),
+  area: travel.bounds,
+  away: computed(() => state.value.away),
+  quiet: () => panel.value !== null || guest.value !== null,
+})
+const { cues, ball } = scenes
+/** Mode triche : le menu se ferme pour laisser voir la scène. */
+function onScene(kind: SceneKind) {
+  panel.value = null
+  // Le temps que la joie du clic retombe.
+  window.setTimeout(() => scenes.force(kind), 1000)
+}
 function play(key: string, name: AnimationName, ms: number) {
   actions[key] = { name, turn: (actions[key]?.turn ?? 0) + 1 }
   window.clearTimeout(timers.get(key))
@@ -252,11 +278,23 @@ onUnmounted(() => {
       :leave-to="travel.leaveTo(r)"
       :enter="r.enter"
       :exit="r.exit"
+      :cue="cues[r.key]"
       @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
       @drag="onDrag"
     />
+    <div
+      v-if="ball"
+      class="rally"
+      :style="{
+        left: `${ball.x}px`,
+        bottom: `${travel.floor(ball.x)?.lift ?? 0}px`,
+        width: `${ball.width}px`,
+      }"
+    >
+      <span><img :src="iconUrl('ball')" alt="" /></span>
+    </div>
     <button v-if="allAway && !panel" class="hit elsewhere" @click="panel = 'status'">
       Elles sont ailleurs
     </button>
@@ -345,6 +383,7 @@ onUnmounted(() => {
         :game="game"
         :target="current?.id ?? 0"
         @restarted="panel = null"
+        @scene="onScene"
       />
       <button v-if="canHide" class="hide" @click="setHidden(true)">Cacher les créatures</button>
     </section>
