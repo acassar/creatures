@@ -833,3 +833,79 @@ body,
   text-align: center;
   color: var(--accent);
 }
+
+/* Ergonomie : les onglets et la croix restent sous la main quand le menu défile. */
+.panel > .bar {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  margin: -12px -12px -6px;
+  padding: 12px 12px 6px;
+  background: var(--surface);
+}
+.panel summary {
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.panel .group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel details.group:not([open]) {
+  display: block;
+}
+.panel details > :not(summary) {
+  margin-top: 8px;
+}
+.panel details.group > :not(summary) {
+  margin-top: 10px;
+}
+.copy {
+  display: flex;
+  gap: 6px;
+}
+.copy input {
+  flex: 1;
+  min-width: 0;
+}
+.qr {
+  align-self: center;
+  width: 220px;
+  max-width: 100%;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+/* Au doigt : des cibles assez grandes, et pas de zoom à la saisie (16px). */
+@media (pointer: coarse) {
+  .panel button,
+  .panel select,
+  .panel input:not([type='checkbox']) {
+    min-height: 40px;
+  }
+  .panel input,
+  .panel select,
+  .panel textarea {
+    font-size: 16px;
+  }
+  .panel input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+  }
+  .panel .close {
+    width: 40px;
+  }
+  .panel summary {
+    padding: 8px 0;
+  }
+}
+/* Téléphone debout : le menu en haut, pour voir la créature réagir en bas. */
+@media (max-width: 500px) and (min-height: 560px) {
+  .home .panel:not(.starter) {
+    top: 8px;
+    bottom: auto;
+    margin-bottom: 0 !important;
+    max-height: calc(100% - 8dvh - 176px) !important;
+  }
+}
