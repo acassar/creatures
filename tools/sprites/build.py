@@ -121,22 +121,31 @@ def sheet(rows):
     return img
 
 
-def egg(ramp, tilt=0, cracks=0):
-    """Œuf tacheté ; `cracks` de 0 à 3."""
+def egg(ramp, tilt=0, cracks=0, size=(10.5, 14), taper=.12, pattern='spots'):
+    """Œuf décoré ; `cracks` de 0 à 3."""
     R = [H(c) for c in ramp]
     img = Image.new('RGBA', (N, N))
     px = img.load()
+    rx, ry = size
     for j in range(N):
         for i in range(N):
-            dy = (j + .5 - 32) / 14
-            dx = (i + .5 - 24 - tilt * (-dy)) / (10.5 * (1 + .12 * dy))
+            dy = (j + .5 - (46 - ry)) / ry
+            dx = (i + .5 - 24 - tilt * (-dy)) / (rx * (1 + taper * dy))
             d = dx * dx + dy * dy
             if d > 1:
                 continue
             light = -.45 * dx - .72 * dy + .53 * (1 - d) ** .5
             c = 5 if light > .8 else 4 if light > .35 else 3
-            for sx, sy, r in ((-.4, .1, .22), (.35, -.35, .17), (.3, .5, .2)):
-                if (dx - sx) ** 2 + (dy - sy) ** 2 < r * r:
+            if pattern == 'spots':
+                for sx, sy, r in ((-.4, .1, .22), (.35, -.35, .17), (.3, .5, .2)):
+                    if (dx - sx) ** 2 + (dy - sy) ** 2 < r * r:
+                        c -= 2
+            elif pattern == 'stripes':
+                if any(abs(dy - y - .1 * dx * dx) < .09 for y in (-.45, 0, .45)):
+                    c -= 2
+            elif pattern == 'zigzag':
+                wave = abs((dx * 2.5) % 2 - 1) * .3 - .15
+                if any(abs(dy - y - wave) < .11 for y in (-.2, .35)):
                     c -= 2
             px[i, j] = R[max(1, c)] + (255,)
     draw = ImageDraw.Draw(img)
@@ -238,12 +247,29 @@ def main():
                 ]).save(OUT / f'acc-{name}-{stage}-{aptitude}.png')
     for name, rows in ICONS.items():
         icon(rows).save(OUT / f'fx-{name}.png')
-    # La variante n'est tirée qu'à l'éclosion : un seul œuf.
-    shell = VARIANTS['common']['ramp']
+    # La variante n'est tirée qu'à l'éclosion : l'œuf ne la montre pas.
+    save_egg('egg', ramp=VARIANTS['common']['ramp'])
+    for i, look in enumerate(SHELLS, 1):
+        save_egg(f'egg-{i}', **look)
+
+
+# Les trois œufs proposés à la première connexion : rond, élancé, pointu.
+SHELLS = [
+    dict(ramp=['#173f35', '#236652', '#33946b', '#5cc488', '#a5e8b0', '#e6ffe0'],
+         size=(12.5, 13), taper=.04),
+    dict(ramp=['#4a1530', '#8a2a45', '#c9485a', '#f27a6c', '#ffb59a', '#ffe9d8'],
+         size=(9, 16), taper=.08, pattern='stripes'),
+    dict(ramp=['#1f1b52', '#343089', '#5650b8', '#8379dc', '#b9b0f4', '#eee9ff'],
+         size=(11, 15), taper=.24, pattern='zigzag'),
+]
+
+
+def save_egg(name, **look):
     sheet([
-        [egg(shell), egg(shell, tilt=1), egg(shell), egg(shell, tilt=-1)],
-        [egg(shell, 0, 1), egg(shell, 1, 2), egg(shell, -1, 3), egg(shell, 0, 3)],
-    ]).save(OUT / 'egg.png')
+        [egg(**look), egg(**look, tilt=1), egg(**look), egg(**look, tilt=-1)],
+        [egg(**look, cracks=1), egg(**look, tilt=1, cracks=2),
+         egg(**look, tilt=-1, cracks=3), egg(**look, cracks=3)],
+    ]).save(OUT / f'{name}.png')
 
 
 if __name__ == '__main__':

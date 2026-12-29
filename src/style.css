@@ -826,20 +826,50 @@ body,
   cursor: pointer;
 }
 
-/* Application installée : laisser la place des barres du système. */
-.mobile #app {
-  box-sizing: border-box;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-}
-.mobile .creature,
-.mobile .rally {
-  margin-bottom: max(8dvh, env(safe-area-inset-bottom));
-}
+
 .meet-code {
   font-size: 34px;
   letter-spacing: 8px;
   text-align: center;
   color: var(--accent);
+}
+
+/* L'accueil : trois œufs côte à côte. */
+.eggs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.panel .eggs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 12px;
+}
+.panel .eggs button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #473e7c;
+}
+/* La planche de l'œuf : 4 images de 4 poses, affichées en double taille. */
+.eggs .portrait {
+  width: 100%;
+  max-width: 96px;
+  aspect-ratio: 1;
+  background-size: 400% auto;
+}
+.eggs button[aria-pressed='true'] .portrait {
+  animation: egg-wobble 2s steps(4) infinite;
+}
+@keyframes egg-wobble {
+  to {
+    background-position-x: 133.333%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eggs button[aria-pressed='true'] .portrait {
+    animation: none;
+  }
 }
 
 /* Le carnet de collection : une ligne par espèce, une case par couleur. */

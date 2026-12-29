@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { cheatsEnabled, forceMood, restart, setStage } from '../src/core/cheats'
-import { mood, newGame, startGame } from '../src/core/game'
+import { mood, newCreature, newGame, startGame } from '../src/core/game'
 import { DEFAULT_SETTINGS, parseSave } from '../src/core/save'
 import type { Mood } from '../src/core/types'
 
 const today = '2026-12-28'
 const started = () => startGame(newGame(today), () => 0)
+
+describe('sauvegarde sans le champ computer', () => {
+  it('reconnaît une partie venue d’un PC à ses aptitudes', () => {
+    const old = (code: number) => {
+      const egg = newCreature(1, 'cat', () => 0)
+      const state = { ...newGame('2026-12-29'), creatures: [{ ...egg, aptitudes: { ...egg.aptitudes, code } }] }
+      return parseSave(JSON.stringify({ state: { ...state, computer: undefined } }), '2026-12-29')!.state
+    }
+    expect(old(3).computer).toBe(true)
+    expect(old(0).computer).toBe(false)
+  })
+})
 
 describe('mode triche', () => {
   it('disparaît à la version 1.0', () => {
@@ -45,7 +57,7 @@ describe('sauvegarde', () => {
       '{"state":{"version":2,"creatures":[{"species":"licorne","aptitudes":{"code":null}}],"day":{"activityXp":"abc"}}}',
       today,
     )
-    expect(save?.state.day).toEqual({ date: today, activityXp: 0, careBonuses: 0, successes: 0, stepXp: 0, met: [] })
+    expect(save?.state.day).toEqual({ date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] })
     expect(save?.state.creatures[0]).toMatchObject({ species: 'elephant', aptitudes: { code: 0 } })
   })
   it('refuse un fichier abîmé', () => {

@@ -1,7 +1,6 @@
 /**
  * Notifications de la page du téléphone (Web Push). Le serveur compare la
- * créature à ce que ce téléphone en savait, comme le fait l'appli Android (voir
- * PocketWatch.kt) : au plus `max` par jour, entre 9 h et 21 h chez lui.
+ * créature à ce que ce téléphone en savait : au plus `max` par jour, entre 9 h et 21 h chez lui.
  */
 import { isDeepStrictEqual } from 'node:util'
 import type { Summary } from './summary.js'

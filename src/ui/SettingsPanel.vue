@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { bridge } from '../bridge'
-import { splitSyncLink } from '../core/link'
+import { newSyncKey, splitSyncLink } from '../core/link'
 import type { Alerts, Demand, Settings } from '../core/types'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 
@@ -21,13 +21,6 @@ const STATUS: Record<SyncStatus, string> = {
   refused: 'Le serveur refuse la connexion (code invalide ou serveur plein). Nouvel essai bientôt.',
 }
 
-const pinned = ref('')
-async function pinWidget() {
-  if (!(await bridge.widget!.pin())) {
-    pinned.value = "Ajoute-le à la main : appui long sur l'accueil, puis Widgets, puis Créature."
-  }
-}
-
 function setAlerts(alerts: Alerts) {
   if (alerts !== 'off') bridge.askAlerts?.()
   emit('update', { alerts })
@@ -45,10 +38,19 @@ function saveGames() {
 
 const url = ref(props.settings.sync.url)
 const key = ref(props.settings.sync.key)
+// La page se crée son code seule : le champ doit le montrer.
+watch(
+  () => `${props.settings.sync.url} ${props.settings.sync.key}`,
+  () => {
+    url.value = props.settings.sync.url
+    key.value = props.settings.sync.key
+  },
+)
 function generate() {
-  const bytes = crypto.getRandomValues(new Uint8Array(20))
-  key.value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  key.value = newSyncKey()
 }
+/** La page du téléphone ne détecte rien : ni pause, ni liste de jeux. */
+const phoneOnly = bridge.device === 'phone'
 const phone = computed(
   () => `${props.settings.sync.url.replace(/\/+$/, '')}/#code=${encodeURIComponent(props.settings.sync.key)}`,
 )
@@ -80,7 +82,7 @@ function saveSync() {
       <option value="demanding">Exigeant (environ 6)</option>
     </select>
   </label>
-  <label v-if="!bridge.mobile" class="check">
+  <label v-if="!phoneOnly" class="check">
     <input
       type="checkbox"
       :checked="settings.paused"
@@ -88,15 +90,11 @@ function saveSync() {
     />
     Mettre la détection en pause
   </label>
-  <label v-if="!bridge.mobile">
+  <label v-if="!phoneOnly">
     <span>Mes jeux en plus (un nom de programme par ligne, ex. <code>jeu.exe</code>)</span>
     <textarea v-model="games" rows="3" @change="saveGames" />
   </label>
 
-  <template v-if="bridge.widget">
-    <button @click="pinWidget">Ajouter le widget à l'accueil</button>
-    <p v-if="pinned" class="note">{{ pinned }}</p>
-  </template>
   <template v-if="bridge.alerts">
     <label>
       Notifications
@@ -109,16 +107,16 @@ function saveSync() {
         <option value="often">Au plus 3 par jour</option>
       </select>
     </label>
-    <p v-if="alertsRefused" class="note">Le téléphone les bloque : autorise-les dans les réglages du site ou de l'appli.</p>
+    <p v-if="alertsRefused" class="note">Le téléphone les bloque : autorise-les dans les réglages du site.</p>
     <p v-else-if="settings.alerts !== 'off' && !settings.sync.key" class="note">
-      Elles ont besoin de la synchro : appli fermée, rien ne change sans le PC.
+      Elles ont besoin de la synchro (le serveur).
     </p>
   </template>
 
   <h3>Synchro entre appareils</h3>
   <label>Adresse du serveur <input v-model="url" type="url" placeholder="https://…" @change="paste" /></label>
-  <p v-if="bridge.mobile" class="note">
-    Tu peux y coller l'adresse « à ouvrir sur le téléphone » du PC : elle remplit aussi le code.
+  <p v-if="phoneOnly" class="note">
+    Pour reprendre une partie, colle ici son lien : il remplit aussi le code.
   </p>
   <label>Code de synchro (le même partout) <input v-model="key" type="text" /></label>
   <div class="row">
@@ -127,11 +125,11 @@ function saveSync() {
   </div>
   <p v-if="short" class="note">Le code doit faire au moins {{ MIN_KEY_LENGTH }} caractères.</p>
   <p class="note">{{ STATUS[syncStatus] }}</p>
-  <label v-if="!bridge.mobile && settings.sync.url && settings.sync.key">
-    Adresse à ouvrir sur le téléphone
+  <label v-if="settings.sync.url && settings.sync.key">
+    {{ phoneOnly ? 'Lien de ta partie (à garder pour la retrouver)' : 'Adresse à ouvrir sur le téléphone' }}
     <input :value="phone" type="text" readonly @focus="($event.target as HTMLInputElement).select()" />
   </label>
-  <p v-if="!bridge.mobile" class="note">
+  <p v-if="!phoneOnly" class="note">
     Seul le nom du programme au premier plan est lu, puis oublié. La synchro n'envoie que l'état des
     créatures et une catégorie d'activité.
   </p>

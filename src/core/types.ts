@@ -1,6 +1,8 @@
 export type Stage = 'egg' | 'baby' | 'child' | 'teen' | 'adult' | 'senior'
 export type Variant = 'common' | 'rare' | 'epic' | 'legendary'
 export type Rarity = Variant
+/** 1 à 3 : les œufs proposés à la première connexion. */
+export type Shell = 0 | 1 | 2 | 3
 export type Species =
   | 'elephant'
   | 'cat'
@@ -52,6 +54,8 @@ export interface Creature {
   nickname: string
   /** Tirée avec l'œuf, visible à l'éclosion. */
   variant: Variant
+  /** Allure de l'œuf choisi à l'accueil ; 0 : l'œuf ordinaire. */
+  shell: Shell
   /** XP propre, jamais diminuée par le jeu. */
   xp: number
   /** Jauges de 0 (vide) à 100 (satisfaite). */
@@ -67,8 +71,6 @@ export interface Creature {
   temperSeconds: number
   /** Affichée : elle vit et grandit. Sinon elle se repose, figée. */
   shown: boolean
-  /** Emportée sur le téléphone : une seule à la fois, et affichée. */
-  pocket: boolean
 }
 
 export interface GameState {
@@ -82,14 +84,17 @@ export interface GameState {
     activityXp: number
     careBonuses: number
     successes: number
-    /** XP gagnée en marchant. */
-    stepXp: number
     /** Amis déjà rencontrés aujourd'hui. */
     met: string[]
   }
   away: boolean
-  /** Quand la créature de poche a été emmenée (millisecondes). */
-  pocketSince: number
+  /** Un PC (application ou VS Code) a fait vivre cette partie. */
+  computer: boolean
+  /** Sans PC : dernier moment vécu sur le téléphone, et dernière visite récompensée. */
+  seenAt: number
+  visitAt: number
+  /** Sans PC : la prochaine demande, pour prévenir page fermée. */
+  nextRequest: { id: number; need: Need; at: number } | null
   /** Pseudo montré aux amis. */
   name: string
   /** Codes des amis ajoutés. */

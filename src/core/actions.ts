@@ -6,23 +6,19 @@ import {
   rename,
   setFriend,
   setName,
-  setPocket,
   setShown,
   startGame,
   success,
-  walk,
   type Gift,
 } from './game'
 import { parseSave } from './save'
-import type { Activity, GameState, Need } from './types'
+import type { Activity, GameState, Need, Shell } from './types'
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }
-  | { kind: 'starter' }
+  | { kind: 'starter'; shell?: Shell; name?: string }
   | { kind: 'shown'; id: number; shown: boolean }
   | { kind: 'success' }
-  | { kind: 'pocket'; id: number; pocket: boolean }
-  | { kind: 'steps'; steps: number }
   | { kind: 'name'; name: string }
   | { kind: 'rename'; id: number; nickname: string }
   | { kind: 'friend'; code: string; friend: boolean }
@@ -34,15 +30,11 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
     case 'care':
       return care(state, action.id, action.need, today)
     case 'starter':
-      return startGame(state)
+      return startGame(state, undefined, action)
     case 'shown':
       return setShown(state, action.id, action.shown)
     case 'success':
       return success(state, today)
-    case 'pocket':
-      return setPocket(state, action.id, action.pocket)
-    case 'steps':
-      return walk(state, action.steps, today)
     case 'name':
       return setName(state, action.name)
     case 'rename':
@@ -65,21 +57,17 @@ export function parseAction(raw: any): Action | null {
         ? { kind: 'care', id, need: raw.need }
         : null
     case 'starter':
-      return { kind: 'starter' }
+      return {
+        kind: 'starter',
+        ...([1, 2, 3].includes(raw.shell) && { shell: raw.shell as Shell }),
+        ...(typeof raw.name === 'string' && { name: raw.name }),
+      }
     case 'shown':
       return id !== null && typeof raw.shown === 'boolean'
         ? { kind: 'shown', id, shown: raw.shown }
         : null
     case 'success':
       return { kind: 'success' }
-    case 'pocket':
-      return id !== null && typeof raw.pocket === 'boolean'
-        ? { kind: 'pocket', id, pocket: raw.pocket }
-        : null
-    case 'steps':
-      return typeof raw.steps === 'number' && raw.steps > 0 && raw.steps <= 100_000
-        ? { kind: 'steps', steps: raw.steps }
-        : null
     case 'name':
       return typeof raw.name === 'string' ? { kind: 'name', name: raw.name } : null
     case 'rename':

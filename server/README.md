@@ -31,10 +31,11 @@ Avec Caddy : `reverse_proxy 127.0.0.1:3000`.
 
 ## Sur le téléphone
 
-Le serveur sert aussi la « maison » des créatures. Dans les réglages de
+Le serveur sert aussi la « maison » des créatures, avec ou sans PC. Sans PC, ouvre
+simplement l'adresse du serveur et reçois un œuf. Avec un PC, dans les réglages de
 l'application, copie **Adresse à ouvrir sur le téléphone**, ouvre-la dans Chrome sur
 le OnePlus, puis menu ⋮ → *Ajouter à l'écran d'accueil* pour l'avoir en plein écran.
-L'écran reste allumé tant qu'elle est affichée. PC éteint, les créatures dorment.
+L'écran reste allumé tant qu'elle est affichée. Si la partie vient d'un PC, elles dorment quand il est éteint.
 
 ## Mettre à jour
 
@@ -61,7 +62,7 @@ sortir en HTTPS vers ce service.
 ## Amis
 
 Vos amis doivent utiliser ce serveur, chacun avec son propre code de synchro (20
-espaces au plus). Ils peuvent installer l'application et y mettre ton adresse.
+espaces au plus ; chaque joueur sans PC en prend un, créé avec son premier œuf). Ils peuvent installer l'application et y mettre ton adresse.
 
 Le premier qui enregistre un code prend une place, y compris un inconnu qui trouve
 l'adresse. Une fois tes appareils et ceux de tes amis connectés, mets `MAX_SPACES`

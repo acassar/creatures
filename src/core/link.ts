@@ -7,3 +7,9 @@ export function splitSyncLink(text: string): { url: string; key: string } | null
   const key = new URLSearchParams(fragment).get('code')
   return url && key ? { url: url.replace(/\/+$/, ''), key } : null
 }
+
+/** Un nouveau code de synchro, impossible à deviner. */
+export function newSyncKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(20))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}

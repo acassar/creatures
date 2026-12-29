@@ -6,7 +6,6 @@ import {
   DAILY_ACTIVITY_XP,
   DAILY_CARE_BONUSES,
   DAILY_MEETINGS,
-  DAILY_STEP_XP,
   DAILY_SUCCESSES,
   IDLE_AFTER_SECONDS,
   MAX_CREATURES,
@@ -16,7 +15,6 @@ import {
   MEETING_XP,
   REQUEST_BELOW,
   SUCCESS_CODE_MINUTES,
-  STEPS_PER_XP,
   SUCCESS_XP,
   SULK_AFTER,
   XP_PER_ACTIVE_SECOND,
@@ -27,7 +25,7 @@ import {
   stageFor,
 } from './rules'
 import { TEMPER_MIN, nextTemper, outdated } from './temper'
-import type { Activity, Creature, Demand, GameState, Mood, Need, Species } from './types'
+import type { Activity, Creature, Demand, GameState, Mood, Need, Shell, Species } from './types'
 
 export const NEEDS: Need[] = ['hunger', 'play']
 
@@ -37,9 +35,12 @@ export function newGame(today: string): GameState {
     version: 2,
     creatures: [],
     playerXp: 0,
-    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, stepXp: 0, met: [] },
+    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] },
     away: false,
-    pocketSince: 0,
+    computer: false,
+    seenAt: 0,
+    visitAt: 0,
+    nextRequest: null,
     name: '',
     friends: [],
   }
@@ -55,6 +56,7 @@ export function newCreature(
     species,
     nickname: '',
     variant: drawVariant(random()),
+    shell: 0,
     xp: 0,
     gauges: { hunger: 100, play: 100 },
     ignoredSeconds: 0,
@@ -63,7 +65,6 @@ export function newCreature(
     temper: null,
     temperSeconds: 0,
     shown: true,
-    pocket: false,
   }
 }
 
@@ -78,9 +79,22 @@ export function addEgg(state: GameState, random: () => number = Math.random): Ga
   return { ...state, creatures: [...state.creatures, egg] }
 }
 
-/** Le premier œuf, tiré au sort comme les suivants. */
-export function startGame(state: GameState, random?: () => number): GameState {
-  return state.creatures.length ? state : addEgg(state, random)
+/**
+ * Le premier œuf : son allure se choisit à l'accueil, avec le pseudo. Ce qu'il contient
+ * reste tiré au sort comme pour les suivants.
+ */
+export function startGame(
+  state: GameState,
+  random?: () => number,
+  choice: { shell?: Shell; name?: string } = {},
+): GameState {
+  if (state.creatures.length) return state
+  const next = addEgg(state, random)
+  return {
+    ...next,
+    name: cleanName(choice.name ?? '') || next.name,
+    creatures: next.creatures.map((c) => ({ ...c, shell: choice.shell ?? 0 })),
+  }
 }
 
 /** Montre ou met au repos ; il en reste toujours au moins une affichée. */
@@ -89,7 +103,7 @@ export function setShown(state: GameState, id: number, shown: boolean): GameStat
   const target = state.creatures.find((c) => c.id === id)
   if (!target || target.shown === shown) return state
   if (shown ? count >= MAX_SHOWN : count <= 1) return state
-  return update(state, id, (c) => ({ ...c, shown, pocket: c.pocket && shown }))
+  return update(state, id, (c) => ({ ...c, shown }))
 }
 
 export function update(
@@ -116,10 +130,10 @@ export function requests(c: Creature): Need[] {
   return NEEDS.filter((n) => c.gauges[n] < REQUEST_BELOW)
 }
 
-const dayFor = (state: GameState, today: string) =>
+export const dayFor = (state: GameState, today: string) =>
   state.day.date === today
     ? { ...state.day }
-    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, stepXp: 0, met: [] }
+    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [] }
 
 export interface TickOptions {
   seconds: number
@@ -181,7 +195,7 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
 }
 
 /** Compte l'XP du joueur et donne un œuf à chaque palier franchi. */
-function earnEggs(state: GameState, gained: number, random?: () => number): GameState {
+export function earnEggs(state: GameState, gained: number, random?: () => number): GameState {
   const playerXp = state.playerXp + gained
   let next = { ...state, playerXp }
   for (let t = eggTier(state.playerXp); t < eggTier(playerXp); t++) next = addEgg(next, random)
@@ -222,35 +236,6 @@ export function success(state: GameState, today: string, random?: () => number):
       : c,
   )
   return earnEggs({ ...state, creatures, day }, SUCCESS_XP, random)
-}
-
-/** Emporte une créature affichée sur le téléphone, ou la ramène. */
-export function setPocket(
-  state: GameState,
-  id: number,
-  pocket: boolean,
-  now = Date.now(),
-): GameState {
-  const target = state.creatures.find((c) => c.id === id)
-  if (!target || target.pocket === pocket || (pocket && !target.shown)) return state
-  return {
-    ...state,
-    pocketSince: pocket ? now : state.pocketSince,
-    creatures: state.creatures.map((c) =>
-      c.id === id ? { ...c, pocket } : pocket ? { ...c, pocket: false } : c,
-    ),
-  }
-}
-
-/** Les pas faits avec la créature emportée, jusqu'au plafond du jour. */
-export function walk(state: GameState, steps: number, today: string, random?: () => number): GameState {
-  const day = dayFor(state, today)
-  const walker = state.creatures.find((c) => c.pocket)
-  const gained = Math.min(DAILY_STEP_XP - day.stepXp, steps / STEPS_PER_XP)
-  if (!walker || !(gained > 0)) return state
-  day.stepXp += gained
-  const next = update({ ...state, day }, walker.id, (c) => ({ ...c, xp: c.xp + gained }))
-  return earnEggs(next, gained, random)
 }
 
 /** Le pseudo du joueur, montré aux amis. */
