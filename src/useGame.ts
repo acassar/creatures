@@ -18,6 +18,8 @@ const MAX_STEP_SECONDS = 5
 /** Au lancement, on laisse au serveur le temps de donner la partie à jour. */
 const CONNECT_WAIT_MS = 10_000
 
+/** La page ne se crée un code qu'une fois : effacé, il le reste. */
+const AUTO_KEY = 'creatures-auto-key'
 const SCREEN_KEY = 'creatures-screen'
 /** Propre à cet appareil, hors de la sauvegarde partagée. */
 function screenId(): string {
@@ -110,7 +112,9 @@ export function useGame() {
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
     if (!ready.value || passive.value) return Promise.resolve()
     if (solo.value && !following.value) {
-      const next = nextRequest(state.value, settings.value.demand, Date.now())
+      // Les jauges datent du dernier moment vécu, pas de maintenant.
+      const since = state.value.seenAt || Date.now()
+      const next = nextRequest(state.value, settings.value.demand, since)
       state.value = { ...state.value, nextRequest: next }
     }
     sync.push()
@@ -200,9 +204,13 @@ export function useGame() {
   // pour les amis, les notifications et la sauvegarde.
   if (isHome) {
     watch(
-      () => ready.value && !settings.value.sync.key && state.value.creatures.length > 0,
-      (needed) => {
-        if (needed) updateSettings({ sync: { url: location.origin, key: newSyncKey() } })
+      () => ready.value && state.value.creatures.length > 0,
+      (playing) => {
+        if (!playing || localStorage.getItem(AUTO_KEY)) return
+        localStorage.setItem(AUTO_KEY, '1')
+        if (!settings.value.sync.key) {
+          updateSettings({ sync: { url: location.origin, key: newSyncKey() } })
+        }
       },
     )
   }
