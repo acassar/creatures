@@ -154,11 +154,6 @@ Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : sal
 balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses
 et de bonne humeur. Tes compagnons le font aussi entre eux, plus rarement.
 
-**Rencontre côte à côte** (même onglet) : l'un montre un code à quatre chiffres,
-l'autre le tape. Chacun choisit un salut, une friandise ou une balle pour l'autre :
-vous devenez amis, c'est la fête et 20 XP (une fois par jour et par ami, comptés
-aussi pour l'œuf), même PC éteint. Aucune position n'est utilisée. Le serveur doit être à jour.
-
 ## Vie privée
 
 Le programme au premier plan est classé (code, jeu, création, autre) puis oublié.
