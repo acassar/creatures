@@ -884,7 +884,7 @@ body,
   .panel input:not([type='checkbox']) {
     min-height: 40px;
   }
-  .panel input,
+  .panel input:not([type='checkbox']),
   .panel select,
   .panel textarea {
     font-size: 16px;

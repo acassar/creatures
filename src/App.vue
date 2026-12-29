@@ -187,8 +187,6 @@ async function onTray(tray: TrayAction) {
 }
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
-  // Un champ en cours de saisie est validé avant de disparaître.
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   closeMenu()
 }
 /** Rien n'en sort : la visiteuse réagit ici, sans toucher à la partie de son maître. */
@@ -245,6 +243,8 @@ function onDrag(active: boolean) {
 }
 const menuOpen = computed(() => panel.value !== null || guest.value !== null)
 function closeMenu() {
+  // Un champ en cours de saisie est validé avant de disparaître.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   panel.value = null
   guest.value = null
 }
@@ -255,7 +255,8 @@ function onPointerDown(e: PointerEvent) {
 // Sur la page du téléphone, « retour » ferme le menu au lieu de quitter.
 watch(menuOpen, (open) => {
   if (!isHome) return
-  if (open) history.pushState({ menu: true }, '')
+  // Après un rechargement, l'entrée du menu peut être restée : on la réutilise.
+  if (open) history[history.state?.menu ? 'replaceState' : 'pushState']({ menu: true }, '')
   else if (history.state?.menu) history.back()
 })
 onMounted(() => {
