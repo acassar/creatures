@@ -8,6 +8,10 @@ body,
   user-select: none;
   font: 13px/1.4 'Segoe UI', system-ui, sans-serif;
 }
+/* Les noms des maîtres passent devant les créatures, pas devant les menus. */
+main {
+  isolation: isolate;
+}
 .creature {
   position: absolute;
 }
@@ -880,6 +884,8 @@ button.toast {
   position: absolute;
   bottom: 0;
   translate: -50% 0;
+  /* Devant les créatures : la sienne, animée, le recouvrait. */
+  z-index: 1;
   padding: 0 6px;
   border-radius: 6px;
   background: #211c38cc;
