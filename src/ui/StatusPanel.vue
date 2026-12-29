@@ -47,8 +47,8 @@ const status = computed(() => {
 const xp = computed(() => Math.floor(props.creature.xp))
 const percent = (value: number, max = 100) => `${Math.min(100, Math.max(0, (value / max) * 100))}%`
 const gauges = computed(() => [
-  { label: 'Faim', value: props.creature.gauges.hunger },
-  { label: 'Envie de jouer', value: props.creature.gauges.play },
+  { label: 'Satiété', value: props.creature.gauges.hunger },
+  { label: 'Amusement', value: props.creature.gauges.play },
 ])
 </script>
 
@@ -93,10 +93,13 @@ const gauges = computed(() => [
       <i :style="{ width: percent(creature.xp, goal) }" />
     </div>
   </div>
-  <p v-if="solo" class="note">
-    Passe la voir : 60 XP toutes les 2 heures, plus 1 XP par minute passée avec elle (240 par jour au
-    plus), et 10 XP quand tu réponds à une demande.
-  </p>
+  <details v-if="solo">
+    <summary>Comment gagner de l'XP ?</summary>
+    <p class="note">
+      Passe la voir : 60 XP toutes les 2 heures, plus 1 XP par minute passée avec elle (240 par jour
+      au plus), et 10 XP quand tu réponds à une demande.
+    </p>
+  </details>
   <template v-if="stage !== 'egg'">
     <div v-for="g in gauges" :key="g.label" class="gauge" :class="{ low: g.value < 30 }">
       <span>{{ g.label }}</span>

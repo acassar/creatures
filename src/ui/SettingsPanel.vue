@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import qrcode from 'qrcode-generator'
 import { computed, ref, watch } from 'vue'
 import { bridge } from '../bridge'
 import { newSyncKey, splitSyncLink } from '../core/link'
 import type { Alerts, Demand, Settings } from '../core/types'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
+import CopyField from './CopyField.vue'
 
 const props = defineProps<{
   settings: Settings
@@ -54,6 +56,15 @@ const phoneOnly = bridge.device === 'phone'
 const phone = computed(
   () => `${props.settings.sync.url.replace(/\/+$/, '')}/#code=${encodeURIComponent(props.settings.sync.key)}`,
 )
+/** Le même lien à scanner : rien à recopier sur le téléphone. */
+const showQr = ref(false)
+const qr = computed(() => {
+  const code = qrcode(0, 'M')
+  code.addData(phone.value)
+  code.make()
+  return code.createDataURL(4, 16)
+})
+const linked = computed(() => !!props.settings.sync.url && !!props.settings.sync.key)
 const short = computed(() => key.value.trim() !== '' && key.value.trim().length < MIN_KEY_LENGTH)
 /** Coller l'adresse complète copiée sur le PC remplit aussi le code. */
 function paste() {
@@ -114,21 +125,33 @@ function saveSync() {
   </template>
 
   <h3>Synchro entre appareils</h3>
-  <label>Adresse du serveur <input v-model="url" type="url" placeholder="https://…" @change="paste" /></label>
-  <p v-if="phoneOnly" class="note">
-    Pour reprendre une partie, colle ici son lien : il remplit aussi le code.
-  </p>
-  <label>Code de synchro (le même partout) <input v-model="key" type="text" /></label>
-  <div class="row">
-    <button @click="generate">Créer un code</button>
-    <button @click="saveSync">Connecter</button>
-  </div>
-  <p v-if="short" class="note">Le code doit faire au moins {{ MIN_KEY_LENGTH }} caractères.</p>
-  <p class="note">{{ STATUS[syncStatus] }}</p>
-  <label v-if="settings.sync.url && settings.sync.key">
-    {{ phoneOnly ? 'Lien de ta partie (à garder pour la retrouver)' : 'Adresse à ouvrir sur le téléphone' }}
-    <input :value="phone" type="text" readonly @focus="($event.target as HTMLInputElement).select()" />
-  </label>
+  <p class="note" role="status">{{ STATUS[syncStatus] }}</p>
+  <template v-if="linked">
+    <CopyField
+      :label="phoneOnly ? 'Lien de ta partie (à garder pour la retrouver)' : 'Adresse à ouvrir sur le téléphone'"
+      :value="phone"
+    />
+    <template v-if="!phoneOnly">
+      <button :aria-expanded="showQr" @click="showQr = !showQr">
+        {{ showQr ? 'Masquer le QR code' : 'QR code pour le téléphone' }}
+      </button>
+      <img v-if="showQr" class="qr" :src="qr" alt="QR code de l'adresse à ouvrir sur le téléphone" />
+    </template>
+  </template>
+  <!-- Sur la page, la synchro se règle seule : les champs ne servent qu'à changer de partie. -->
+  <component :is="phoneOnly ? 'details' : 'div'" class="group" :open="!linked || undefined">
+    <summary v-if="phoneOnly">Reprendre une autre partie</summary>
+    <label>Adresse du serveur <input v-model="url" type="url" placeholder="https://…" @change="paste" /></label>
+    <p v-if="phoneOnly" class="note">
+      Pour reprendre une partie, colle ici son lien : il remplit aussi le code.
+    </p>
+    <label>Code de synchro (le même partout) <input v-model="key" type="text" /></label>
+    <div class="row">
+      <button @click="generate">Créer un code</button>
+      <button @click="saveSync">Connecter</button>
+    </div>
+    <p v-if="short" class="note">Le code doit faire au moins {{ MIN_KEY_LENGTH }} caractères.</p>
+  </component>
   <p v-if="!phoneOnly" class="note">
     Seul le nom du programme au premier plan est lu, puis oublié. La synchro n'envoie que l'état des
     créatures et une catégorie d'activité.
