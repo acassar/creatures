@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import {
   addXp,
+  endOutings,
   forceMood,
   resetDay,
   restart,
@@ -75,6 +76,7 @@ function force(m: Mood) {
       <button @click="cheat((s, id) => addXp(s, id, 1000))">+1000 XP</button>
       <button @click="apply((s) => addEgg(s))">Nouvel œuf</button>
       <button @click="apply(resetDay)">Remettre le jour à zéro</button>
+      <button @click="apply(endOutings)">Retour de sortie</button>
     </div>
     <div class="row">
       <span>Âge</span>

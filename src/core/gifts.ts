@@ -83,7 +83,7 @@ export function give(state: GameState, code: string, offer: Offer, today: string
 export function canOpen(state: GameState, gift: GiftContent): boolean {
   if (gift.kind === 'egg') return state.creatures.length < MAX_CREATURES
   if (gift.kind === 'item') return true
-  return state.creatures.some((c) => c.shown && stageFor(c.xp) !== 'egg')
+  return state.creatures.some((c) => c.shown && !c.outing && stageFor(c.xp) !== 'egg')
 }
 
 export function openGift(state: GameState, parcel: Parcel): GameState {
@@ -100,7 +100,7 @@ export function openGift(state: GameState, parcel: Parcel): GameState {
     return { ...next, creatures: [...state.creatures, egg] }
   }
   const creatures = state.creatures.map((c) =>
-    c.shown && stageFor(c.xp) !== 'egg'
+    c.shown && !c.outing && stageFor(c.xp) !== 'egg'
       ? { ...c, gauges: { ...c.gauges, hunger: 100 }, ignoredSeconds: 0, celebrateSeconds: CELEBRATE_SECONDS }
       : c,
   )

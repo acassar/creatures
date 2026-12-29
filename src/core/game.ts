@@ -273,6 +273,9 @@ export function meet(state: GameState, code: string, today: string): GameState {
   const day = dayFor(state, today)
   if (state.away || !state.friends.includes(code)) return state
   if (day.met.includes(code) || day.met.length >= DAILY_MEETINGS) return state
+  // Toutes en sortie : la rencontre du jour reste à faire.
+  const shown = state.creatures.filter((c) => c.shown)
+  if (shown.length && shown.every((c) => c.outing)) return state
   day.met = [...day.met, code]
   const creatures = state.creatures.map((c) =>
     c.shown && !c.outing && stageFor(c.xp) !== 'egg'

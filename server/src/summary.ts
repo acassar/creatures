@@ -24,8 +24,11 @@ export function summarize(data: string | null, now = Date.now()): Summary | null
   } catch {
     return null
   }
-  const shown = creatures.filter((c) => c && c.shown !== false && !c.outing)
-  const creature = shown.find((c) => c.xp >= STAGE_XP[1]!) ?? shown[0]
+  const shown = creatures.filter((c) => c && c.shown !== false)
+  // En sortie, elle ne réclame rien ; toutes dehors, on suit quand même les œufs.
+  const home = shown.filter((c) => !(Number(c.outing?.until) > now))
+  const pool = home.length ? home : shown
+  const creature = pool.find((c) => c.xp >= STAGE_XP[1]!) ?? pool[0]
   if (!creature) return null
   const stage = STAGE_XP.findLastIndex((xp) => Number(creature.xp) >= xp)
   const low = (need: 'hunger' | 'play') => Number(creature.gauges?.[need]) < REQUEST_BELOW
@@ -38,7 +41,7 @@ export function summarize(data: string | null, now = Date.now()): Summary | null
   return {
     id: Number(creature.id),
     stage: Math.max(0, stage),
-    need: stage < 1 ? null : low('hunger') ? 'hunger' : low('play') ? 'play' : due,
+    need: stage < 1 || !home.length ? null : low('hunger') ? 'hunger' : low('play') ? 'play' : due,
     count: creatures.length,
   }
 }

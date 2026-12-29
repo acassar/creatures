@@ -75,6 +75,8 @@ function ahead(a: GameState, b: GameState): number {
     // Un don retire de l'XP : la copie d'avant ne doit pas passer devant.
     s.trades,
     s.creatures.reduce((sum, c) => sum + c.xp, 0),
+    // À égalité, ne pas perdre une trouvaille rapportée hors ligne.
+    s.found?.at ?? 0,
   ]
   const other = score(b)
   return score(a).map((v, i) => v - other[i]!).find((d) => d !== 0) ?? 0

@@ -36,14 +36,17 @@ export function live(
   let next: GameState = { ...state, seenAt: now }
   if (gap > AWAY_MS) {
     next.creatures = next.creatures.map((c) => {
-      if (!c.shown || c.outing || stageFor(c.xp) === 'egg') return c
+      if (!c.shown || stageFor(c.xp) === 'egg') return c
+      // En sortie, seul le temps écoulé depuis son retour compte.
+      const home = c.outing ? Math.max(0, Math.min(gap, now - c.outing.until)) : gap
+      if (!home) return c
       const gauges = { ...c.gauges }
       for (const need of NEEDS) {
-        const lost = (Math.min(gap, MISSED_MS) / 1000) * drainPerSecond(need, demand)
+        const lost = (Math.min(home, MISSED_MS) / 1000) * drainPerSecond(need, demand)
         gauges[need] = Math.max(0, gauges[need] - lost)
       }
       const after = { ...c, gauges }
-      if (gap >= MISSED_MS && requests(after).length) {
+      if (home >= MISSED_MS && requests(after).length) {
         after.ignoredSeconds = Math.max(after.ignoredSeconds, SULK_AFTER)
       }
       return after
@@ -68,12 +71,14 @@ export function live(
 
 /** Quand la première créature éclose réclamera, si personne ne revient. */
 export function nextRequest(state: GameState, demand: Demand, now: number): GameState['nextRequest'] {
-  const c = state.creatures.find((x) => x.shown && !x.outing && stageFor(x.xp) !== 'egg')
+  const hatched = state.creatures.filter((x) => x.shown && stageFor(x.xp) !== 'egg')
+  // Toutes en sortie : la demande se compte à partir du retour.
+  const c = hatched.find((x) => !x.outing) ?? hatched[0]
   if (!c || requests(c).length) return null
   const [first] = NEEDS.map((need) => ({
     id: c.id,
     need,
-    at: now + Math.round(((c.gauges[need] - REQUEST_BELOW) / drainPerSecond(need, demand)) * 1000),
+    at: Math.max(now, c.outing?.until ?? 0) + Math.round(((c.gauges[need] - REQUEST_BELOW) / drainPerSecond(need, demand)) * 1000),
   })).sort((a, b) => a.at - b.at)
   return first ?? null
 }
