@@ -20,6 +20,8 @@ export interface Friend {
   code: string
   name: string
   creatures: Visitor[]
+  /** Son appli est ouverte ; absent d'un serveur pas encore à jour. */
+  online?: boolean
 }
 
 /** Pseudo, amis et apparence des créatures affichées : rien d'autre ne sort. */

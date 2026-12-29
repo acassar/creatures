@@ -7,9 +7,14 @@ const props = defineProps<{ travel: Travel; id: number }>()
 
 const status = computed(() => props.travel.status(props.id))
 const chosen = ref('')
-const to = computed(() => chosen.value || (props.travel.targets.value[0]?.to ?? ''))
+const to = computed(
+  () => chosen.value || (props.travel.targets.value.find((d) => !d.absent)?.to ?? props.travel.targets.value[0]?.to ?? ''),
+)
+/** Chez un ami absent, rien ne part. */
+const absent = computed(() => !!props.travel.targets.value.find((d) => d.to === to.value)?.absent)
 const minutes = ref<number | ''>('')
 function send() {
+  if (absent.value) return
   const duration = typeof minutes.value === 'number' && minutes.value > 0 ? minutes.value : null
   props.travel.send(props.id, to.value, duration)
 }
@@ -31,7 +36,7 @@ function send() {
     <label v-if="travel.targets.value.length">
       {{ t('Envoyer vers', 'Send to', 'Ziel') }}
       <select :value="to" @change="chosen = ($event.target as HTMLSelectElement).value">
-        <option v-for="d in travel.targets.value" :key="d.to" :value="d.to">{{ d.label }}</option>
+        <option v-for="d in travel.targets.value" :key="d.to" :value="d.to" :disabled="d.absent">{{ d.label }}</option>
       </select>
     </label>
     <label v-if="travel.targets.value.length">
@@ -45,7 +50,7 @@ function send() {
       <input v-model.number="minutes" type="number" min="1" max="43200" placeholder="∞" />
     </label>
     <div class="row">
-      <button v-if="travel.targets.value.length" @click="send">{{ t('Envoyer', 'Send', 'Losschicken') }}</button>
+      <button v-if="travel.targets.value.length" :disabled="absent" @click="send">{{ t('Envoyer', 'Send', 'Losschicken') }}</button>
       <button v-if="status.order || status.away" @click="travel.recall(id)">
         {{ t('Rappeler ici', 'Call back here', 'Hierher rufen') }}
       </button>

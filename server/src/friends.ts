@@ -29,6 +29,8 @@ export interface FriendView {
   code: string
   name: string
   creatures: Visitor[]
+  /** Son appli est ouverte : on peut lui envoyer une créature. */
+  online: boolean
 }
 
 /** Le code à donner à un ami. Il ne permet pas de retrouver le code de synchro. */

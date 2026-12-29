@@ -1108,3 +1108,12 @@ button.toast {
   image-rendering: pixelated;
   zoom: 3;
 }
+
+.row > span.presence {
+  width: auto;
+  color: #aea7d6;
+  font-size: 12px;
+}
+.row > span.presence.online {
+  color: #7fdc8a;
+}
