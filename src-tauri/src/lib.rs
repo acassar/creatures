@@ -20,7 +20,8 @@ pub fn run() {
             storage::write_save,
             storage::backup_save,
             desktop::set_hit_regions,
-            desktop::quit
+            desktop::quit,
+            desktop::set_tray_labels
         ])
         .setup(|app| Ok(desktop::setup(app)?))
         .run(tauri::generate_context!())

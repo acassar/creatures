@@ -52,6 +52,8 @@ export interface Bridge {
   /** Zones cliquables (pixels CSS) ; ailleurs, les clics traversent la fenêtre. */
   setHitRegions(regions: Region[]): Promise<void>
   onTray(handler: (action: TrayAction) => void): Promise<unknown>
+  /** Bureau : les libellés du menu de l'icône, dans la langue choisie. */
+  setTrayLabels?(labels: Record<Exclude<TrayAction, 'show'>, string>): Promise<void>
   /**
    * Un battement par seconde. Il vient de Rust dans l'application : la vue web
    * peut brider ses propres minuteries quand un plein écran la recouvre.
@@ -81,6 +83,7 @@ const tauri: Bridge = {
   quit: () => invoke('quit'),
   setHitRegions: (regions) => invoke('set_hit_regions', { regions }),
   onTray: (handler) => listen<TrayAction>('tray', (e) => handler(e.payload)),
+  setTrayLabels: (labels) => invoke('set_tray_labels', { labels }),
   onTick: (handler) => listen('tick', () => handler()),
   onFloors: (handler) => listen<Floor[]>('floors', (e) => handler(e.payload)),
 }

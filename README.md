@@ -68,9 +68,9 @@ plus être mises à jour et il faut réinstaller à la main.
 ## Langues
 
 La page et l'application existent en français, anglais et allemand : la langue est
-celle de l'appareil (anglais pour les autres) et se change dans **Réglages**. L'icône
-près de l'horloge, ainsi que les menus et messages propres à l'extension VS Code,
-restent en français pour l'instant.
+celle de l'appareil (anglais pour les autres) et se change dans **Réglages**, menu de
+l'icône près de l'horloge compris. L'installeur suit la langue de Windows. Les menus et
+messages propres à l'extension VS Code restent en français pour l'instant.
 
 ## Sorties
 
