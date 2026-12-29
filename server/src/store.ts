@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { Watcher } from './alerts.js'
 import type { Profile } from './friends.js'
 import type { Pin } from './world.js'
 
@@ -12,6 +13,8 @@ export interface Stored {
   /** Rangée des écrans et ordres donnés aux créatures. */
   order?: string[]
   pins?: Record<string, Pin>
+  /** Téléphones à prévenir. */
+  watchers?: Watcher[]
 }
 
 /** Un fichier par espace, nommé d'après l'empreinte du code : le code n'est pas écrit. */

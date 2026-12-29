@@ -91,6 +91,8 @@ function saveSync() {
   <template v-if="bridge.widget">
     <button @click="pinWidget">Ajouter le widget à l'accueil</button>
     <p v-if="pinned" class="note">{{ pinned }}</p>
+  </template>
+  <template v-if="bridge.alerts">
     <label>
       Notifications
       <select
@@ -102,7 +104,7 @@ function saveSync() {
         <option value="often">Au plus 3 par jour</option>
       </select>
     </label>
-    <p v-if="alertsRefused" class="note">Android les bloque : autorise-les dans les réglages du téléphone.</p>
+    <p v-if="alertsRefused" class="note">Le téléphone les bloque : autorise-les dans les réglages du site ou de l'appli.</p>
     <p v-else-if="settings.alerts !== 'off' && !settings.sync.key" class="note">
       Elles ont besoin de la synchro : appli fermée, rien ne change sans le PC.
     </p>

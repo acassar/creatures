@@ -117,7 +117,9 @@ chaque nouvelle version.
 ## Ailleurs que sur le bureau
 
 - **VS Code** : [l'extension](vscode/README.md).
-- **Téléphone fixe (hub)** : la page servie par ton [serveur](server/README.md).
+- **Téléphone** : la page servie par ton [serveur](server/README.md). Elle a les
+  rencontres côte à côte (onglet **Amis**) et les notifications (**Réglages**,
+  aucune par défaut) : au plus 1 ou 3 par jour, entre 9 h et 21 h.
 
 ## Amis
 

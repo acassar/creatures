@@ -2,6 +2,7 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway } from
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets'
 import type { OnModuleDestroy } from '@nestjs/common'
 import type { Server, Socket } from 'socket.io'
+import { MAX_WATCHERS, decide, parseWatcher, type Watcher } from './alerts.js'
 import { config } from './config.js'
 import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
 import { chooseLeader, type Member } from './leader.js'
@@ -17,6 +18,7 @@ import {
   type PushReply,
   type SpaceMessage,
 } from './protocol.js'
+import { Push } from './push.js'
 import { Store, type Stored } from './store.js'
 import { summarize, type Summary } from './summary.js'
 import {
@@ -64,9 +66,97 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private server: Server | undefined
   private readonly meetings = new Meetings()
   private readonly clock = setInterval(() => void this.expireAll(), 1000)
+  private readonly pusher = new Push(config().dataDir, config().vapidSubject)
+  /** Pour ce qui attendait le matin, même sans aucun appareil connecté. */
+  private readonly reminders = setInterval(() => void this.notifyAll(), 5 * 60_000)
 
   onModuleDestroy() {
     clearInterval(this.clock)
+    clearInterval(this.reminders)
+  }
+
+  pushKey(): Promise<string> {
+    return this.pusher.publicKey()
+  }
+
+  /** La page du téléphone demande à être prévenue. */
+  async watch(key: string, body: unknown): Promise<'ok' | 'unknown' | 'invalid'> {
+    const watcher = parseWatcher(body)
+    if (!watcher) return 'invalid'
+    const space = await this.saved(key)
+    if (!space) return 'unknown'
+    await this.editWatchers(space, (list) => {
+      const known = list.find((w) => w.endpoint === watcher.endpoint)
+      // Rouvrir l'appli ne remet pas le compte du jour à zéro.
+      const next = { ...known, ...watcher }
+      const data = summarize(space.stored.data)
+      if (data) next.seen = data
+      return [...list.filter((w) => w !== known), next].slice(-MAX_WATCHERS)
+    })
+    return 'ok'
+  }
+
+  async unwatch(key: string, endpoint: unknown): Promise<void> {
+    const space = await this.saved(key)
+    if (space) await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== endpoint))
+  }
+
+  /** Un espace déjà enregistré : un code inconnu ne crée rien. */
+  private async saved(key: string): Promise<Space | null> {
+    if (key.length < MIN_KEY_LENGTH || key.length > 200) return null
+    const id = Store.id(key)
+    if (!this.spaces.has(id) && !(await this.store.read(id)).revision) return null
+    const space = await this.space(id)
+    return space.stored.revision ? space : null
+  }
+
+  private editWatchers(space: Space, edit: (list: Watcher[]) => Watcher[]): Promise<unknown> {
+    const written = space.writing.then(async () => {
+      const before = space.stored.watchers ?? []
+      const watchers = edit(before)
+      if (watchers.length === before.length && watchers.every((w, i) => w === before[i])) return
+      const next = { ...space.stored, watchers }
+      await this.store.write(space.id, next)
+      space.stored = next
+    })
+    space.writing = written.catch((error) => console.error('Écriture impossible', error))
+    return written
+  }
+
+  /** Compare la créature à ce que chaque téléphone en savait. */
+  private async notify(space: Space): Promise<void> {
+    if (!space.stored.watchers?.length) return
+    const now = summarize(space.stored.data)
+    if (!now) return
+    const due: { watcher: Watcher; message: string }[] = []
+    try {
+      await this.editWatchers(space, (list) =>
+        list.map((w) => {
+          const visible = [...space.members.values()].some((m) => m.present && !!w.screen && m.screen === w.screen)
+          const { watcher, message } = decide(w, now, new Date(), visible)
+          if (message) due.push({ watcher, message })
+          return watcher
+        }),
+      )
+      for (const { watcher, message } of due) {
+        if ((await this.pusher.send(watcher, message)) !== 'gone') continue
+        await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== watcher.endpoint))
+      }
+    } catch (error) {
+      console.error('Notifications', error)
+    }
+  }
+
+  private async notifyAll() {
+    try {
+      for (const id of await this.store.ids()) {
+        const open = this.spaces.get(id)
+        if (open) await this.notify(await open)
+        else if ((await this.store.read(id)).watchers?.length) await this.notify(await this.space(id))
+      }
+    } catch (error) {
+      console.error('Notifications', error)
+    }
   }
 
   /** Pour l'appli fermée : sans rien créer si le code est inconnu. */
@@ -150,6 +240,9 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       return { ok: true, revision: next.revision }
     })
     space.writing = written
+    void written.then(async (reply) => {
+      if (reply.ok) await this.notify(space)
+    })
     return written
   }
 
