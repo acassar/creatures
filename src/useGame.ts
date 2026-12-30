@@ -124,7 +124,7 @@ export function useGame() {
     if (!ready.value || passive.value) return Promise.resolve()
     if (!following.value) {
       // Les jauges datent du dernier moment vécu, pas de maintenant.
-      const since = state.value.seenAt || Date.now()
+      const since = state.value.drainedAt || Date.now()
       const next = nextRequest(state.value, settings.value.demand, since)
       state.value = { ...state.value, nextRequest: next }
     }
@@ -187,7 +187,11 @@ export function useGame() {
   }
 
   function apply(change: (s: GameState) => GameState) {
-    state.value = change(state.value)
+    // Les jauges d'abord : un soin ne doit pas être effacé par le temps déjà passé.
+    const now = following.value
+      ? state.value
+      : drain(state.value, Date.now(), settings.value.demand)
+    state.value = change(now)
     void persist()
   }
 

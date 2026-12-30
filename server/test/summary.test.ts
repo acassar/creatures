@@ -25,18 +25,20 @@ describe('résumé pour les notifications', () => {
     })
   })
   it('tout fermé, réclame à l’heure annoncée par la partie', () => {
-    const state = (computer: boolean) =>
+    const state = (computer: boolean, drainedAt?: number) =>
       JSON.stringify({
         state: {
           ...newGame('2026-12-28'),
           creatures: [cat(1, 100)],
           computer,
+          drainedAt,
           nextRequest: { id: 1, need: 'play', at: 1000 },
         },
       })
     expect(server.summarize(state(false), 999)).toMatchObject({ need: null })
     expect(server.summarize(state(false), 1000)).toMatchObject({ need: 'play' })
-    expect(server.summarize(state(true), 1000)).toMatchObject({ need: 'play' })
+    expect(server.summarize(state(true, 1), 1000)).toMatchObject({ need: 'play' })
+    expect(server.summarize(state(true), 1000)).toMatchObject({ need: null })
   })
   it('un œuf ne réclame rien, et une sauvegarde illisible ne dit rien', () => {
     expect(server.summarize(save(cat(1, 0, 0)))).toMatchObject({ stage: 0, need: null })

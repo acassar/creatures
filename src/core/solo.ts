@@ -34,8 +34,9 @@ export function live(
   random?: () => number,
 ): GameState {
   if (!state.creatures.length) return state
-  let next = state
-  if (!next.visitAt) next.visitAt = now - VISIT_EVERY_MS + FIRST_VISIT_MS
+  let next = state.visitAt
+    ? state
+    : { ...state, visitAt: now - VISIT_EVERY_MS + FIRST_VISIT_MS }
   if (now - next.visitAt < VISIT_EVERY_MS) return next
 
   const day = dayFor(next, today)

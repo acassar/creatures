@@ -10,7 +10,7 @@ const HOUR = 3_600_000
 const hatched = () => ({
   ...newGame(day),
   creatures: [{ ...newCreature(1, 'cat', () => 0), xp: STAGE_XP.baby }],
-  seenAt: T,
+  drainedAt: T,
   visitAt: T,
 })
 
@@ -40,8 +40,16 @@ describe('sans PC', () => {
     for (const computer of [false, true]) {
       const later = drain({ ...hatched(), computer }, T + 30 * 24 * HOUR, 'calm')
       expect(later.creatures[0]!.gauges).toEqual({ hunger: 0, play: 0 })
-      expect(later.seenAt).toBe(T + 30 * 24 * HOUR)
+      expect(later.drainedAt).toBe(T + 30 * 24 * HOUR)
     }
+  })
+  it('une ancienne partie « PC » ne se vide pas à la mise à jour', () => {
+    const old = (computer: boolean) => {
+      const { drainedAt, ...state } = hatched()
+      return parseSave(JSON.stringify({ state: { ...state, computer, seenAt: T } }), day)!.state
+    }
+    expect(old(true).drainedAt).toBe(0)
+    expect(old(false).drainedAt).toBe(T)
   })
   it('une horloge en retard ne remplit rien', () => {
     expect(drain(hatched(), T - HOUR, 'normal').creatures[0]!.gauges).toEqual({ hunger: 100, play: 100 })
@@ -51,7 +59,7 @@ describe('sans PC', () => {
     expect(next).toMatchObject({ id: 1, need: 'play' })
     expect(next.at - T).toBeCloseTo(288 * 60_000, -2)
     const save = JSON.stringify({ state: { ...hatched(), nextRequest: next, computer: true } })
-    expect(parseSave(save, day)!.state).toMatchObject({ nextRequest: next, computer: true, seenAt: T })
+    expect(parseSave(save, day)!.state).toMatchObject({ nextRequest: next, computer: true, drainedAt: T })
   })
 })
 

@@ -42,12 +42,12 @@ function run(
   step = 60,
 ) {
   for (let t = 0; t < seconds; t += step) {
-    state = drain(state, state.seenAt + step * 1000, demand)
+    state = drain(state, state.drainedAt + step * 1000, demand)
     state = tick(state, activity, { seconds: step, today, random: zero })
   }
   return state
 }
-const started = () => ({ ...startGame(newGame(today), zero), seenAt: 1 })
+const started = () => ({ ...startGame(newGame(today), zero), drainedAt: 1 })
 const set = (s: GameState, patch: Partial<Creature>) => update(s, 1, (c) => ({ ...c, ...patch }))
 const baby = () => set(started(), { xp: STAGE_XP.baby })
 const first = (s: GameState) => s.creatures[0]!

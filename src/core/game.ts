@@ -43,7 +43,7 @@ export function newGame(today: string): GameState {
     day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], snacks: 0 },
     away: false,
     computer: false,
-    seenAt: 0,
+    drainedAt: 0,
     visitAt: 0,
     nextRequest: null,
     name: '',
@@ -159,10 +159,10 @@ const MISSED_MS = 24 * 60 * 60_000
 
 /**
  * Les jauges suivent l'heure, sans limite : application ouverte ou fermée, avec ou
- * sans PC. `seenAt` date les dernières jauges calculées.
+ * sans PC. `drainedAt` date les dernières jauges calculées.
  */
 export function drain(state: GameState, now: number, demand: Demand): GameState {
-  const gap = state.seenAt ? Math.max(0, now - state.seenAt) : 0
+  const gap = state.drainedAt ? Math.max(0, now - state.drainedAt) : 0
   const creatures = state.creatures.map((c) => {
     if (!c.shown || stageFor(c.xp) === 'egg') return c
     // En sortie, seul le temps écoulé depuis son retour compte.
@@ -178,7 +178,7 @@ export function drain(state: GameState, now: number, demand: Demand): GameState 
     }
     return after
   })
-  return { ...state, creatures, seenAt: now }
+  return { ...state, creatures, drainedAt: now }
 }
 
 export interface TickOptions {

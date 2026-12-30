@@ -97,9 +97,12 @@ function parseState(s: any, today: string): GameState | null {
   state.computer =
     s.computer ?? state.creatures.some((c) => Object.values(c.aptitudes).some((m) => m > 0))
   state.computer = state.computer === true
-  state.seenAt = num(s.seenAt, 0)
+  // Avant `drainedAt`, seule la partie sans PC tenait `seenAt` à jour : avec un PC,
+  // cette date est périmée et viderait les jauges d'un coup.
+  const stale = s.drainedAt === undefined && state.computer
+  state.drainedAt = stale ? 0 : num(s.drainedAt ?? s.seenAt, 0)
   state.visitAt = num(s.visitAt, 0)
-  const next = s.nextRequest
+  const next = stale ? null : s.nextRequest
   if (next && (next.need === 'hunger' || next.need === 'play')) {
     state.nextRequest = { id: num(next.id, 0), need: next.need, at: num(next.at, 0) }
   }

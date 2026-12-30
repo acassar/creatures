@@ -55,7 +55,7 @@ describe('sorties', () => {
 
 describe('sorties sans PC', () => {
   const start = 1_000_000_000_000
-  const solo = () => ({ ...leave(hatched(), 1, 'garden', start), seenAt: start, visitAt: start })
+  const solo = () => ({ ...leave(hatched(), 1, 'garden', start), drainedAt: start, visitAt: start })
 
   it('les jauges baissent à partir du retour', () => {
     const during = drain(solo(), start + HOUR, 'normal')
