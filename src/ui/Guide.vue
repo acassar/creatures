@@ -144,7 +144,8 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
           <span class="guide-odds" aria-hidden="true">
             <i v-for="[r, q] in RARITY_ODDS[egg]" :key="r" :class="`rarity-${r}`" :style="{ width: `${q}%` }" />
           </span>
-          <span class="guide-nums">
+          <!-- Les colonnes suivent les parts de la barre, sans jamais rogner un nombre. -->
+          <span class="guide-nums" :style="{ gridTemplateColumns: RARITY_ODDS[egg].map(([, q]) => `${q}fr`).join(' ') }">
             <span v-for="[r, q] in RARITY_ODDS[egg]" :key="r" :class="`rarity-${r}`" :title="RARITIES[r]">{{ pct(q) }}</span>
           </span>
         </div>

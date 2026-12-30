@@ -346,7 +346,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **GUIDE-01** Dans Collection, le bouton « Guide » résume XP, œufs, raretés et âges :
   dans sa fenêtre sur PC, en plein écran ailleurs. Ses chiffres viennent de
   `rules.ts`, sauf les durées du catalogue (issues de simulations, écrites en dur, à
-  refaire si les règles changent). Il suit MYS-03.
+  refaire si les règles changent). Il suit MYS-03. Sous la barre de chaque œuf, chaque
+  pourcentage se place au plus près sous la part qu'il chiffre, dans la couleur de la
+  rareté de la créature (pas celle de l'œuf).
 - **GUIDE-02** Le guide ne dit pas quelles sont les créatures : silhouettes seulement,
   sans nom d'espèce (les œufs, eux, sont montrés).
 - **LANG-01** Français, anglais, allemand ; langue de l'appareil (anglais sinon),

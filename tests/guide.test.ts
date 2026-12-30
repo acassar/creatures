@@ -10,6 +10,13 @@ describe('guide', () => {
   })
 })
 
+it('[GUIDE-01] place les pourcentages sous leur part de la barre', () => {
+  const source = Object.values(
+    import.meta.glob<string>('../src/ui/Guide.vue', { query: '?raw', import: 'default', eager: true }),
+  )[0]!
+  expect(source).toContain('gridTemplateColumns: RARITY_ODDS[egg].map(([, q]) => `${q}fr`)')
+})
+
 it('[GUIDE-02] le guide ne montre que des silhouettes sans nom', () => {
   const source = Object.values(
     import.meta.glob<string>('../src/ui/Guide.vue', { query: '?raw', import: 'default', eager: true }),
