@@ -33,8 +33,6 @@ class Scene:
         self.s, self.hm = AGES[stage]
         self.R = [H(c) for c in ramp]
         self.A = [H(c) for c in accent]
-        self.bob = pose['bob']
-        self.lie = pose['lie']
         self.head = pose['bob'] + pose['head_dy'] + pose['lie']
         self.body = pose['bob'] * .5 + pose['lie']
         self.parts, self.lined, self.order = [], set(), []
