@@ -413,6 +413,18 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     await this.announce(space)
   }
 
+  /** Plus personne devant cet appareil, ou quelqu'un de retour : le meneur peut changer. */
+  @SubscribeMessage('idle')
+  async idle(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    const space = await this.space(socket.data.id as string)
+    const member = space.members.get(socket.id)
+    if (!member || typeof body !== 'boolean' || !!member.idle === body) return
+    member.idle = body
+    this.elect(space)
+    // L'accueil suit le meneur : créatures à la maison et visiteurs avec lui.
+    this.tell(space)
+  }
+
   /** « Voici mon code » : à montrer à la personne à côté. */
   @SubscribeMessage('meet-open')
   meetOpen(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): MeetReply {

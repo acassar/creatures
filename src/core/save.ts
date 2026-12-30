@@ -48,6 +48,7 @@ function parseCreature(raw: any, id: number): Creature {
       creative: num(raw?.aptitudes?.creative, 0),
       music: num(raw?.aptitudes?.music, 0),
     },
+    awakeUntil: num(raw?.awakeUntil, 0),
     temper: TEMPERS.includes(raw?.temper) ? raw.temper : null,
     temperSeconds: num(raw?.temperSeconds, 0),
     shown: raw?.shown !== false,

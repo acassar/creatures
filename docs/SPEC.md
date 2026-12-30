@@ -27,7 +27,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `DAILY_CAPS.care` | 60 |
 | `DAILY_CAPS.outings` | 40 |
 | `DAILY_CAPS.friends` | 40 |
-| `CARE_XP` | 20 |
+| `CARE_POINTS_PER_XP` | 3 |
 | `OUTING_XP.garden` | 10 |
 | `OUTING_XP.forest` | 20 |
 | `OUTING_XP.beach` | 30 |
@@ -46,6 +46,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `MAX_FRIENDS` | 20 |
 | `IDLE_AFTER_SECONDS` | 300 |
 | `REQUEST_BELOW` | 30 |
+| `NIGHT_FROM` | 22 |
+| `NIGHT_TO` | 8 |
+| `NIGHT_DRAIN` | 0.5 |
+| `AWAKE_SECONDS` | 300 |
 | `CELEBRATE_SECONDS` | 8 |
 | `UNIQUE_ODDS` | 0.5 |
 | `STAGE_XP.baby` | 60 |
@@ -147,7 +151,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **MYS-04** Une fois éclose, elle porte un nom imposé et ne se renomme pas.
 - **MYS-05** Elle pue souvent, attire les mouches par moments et fait des crottes
   (première après 1 à 3 min, puis toutes les 4 à 8 min, 3 au plus à l'écran, 15 min
-  de vie) qu'on ramasse d'un clic. Pas de crotte endormie, tenue, en voyage ou en
+  de vie) qu'on ramasse d'un clic. Pas de crotte endormie (ni la nuit), tenue, en voyage ou en
   scène. C'est un spectacle : rien n'est enregistré ni ne change le jeu.
 
 ## 6. Soins et humeurs
@@ -156,21 +160,31 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   continu, application ouverte, fermée ou en pause, jusqu'à 0.
 - **SOIN-02** Rythme « normal » : de 100 à 30 en 6 h (satiété) et 4 h 48
   (amusement). « Calme » : 3 fois plus lent ; « exigeant » : 2 fois plus rapide. Ce
-  réglage est propre à chaque appareil ; celui du meneur s'applique. Les réglages
-  annoncent environ 3, 9 ou 18 demandes par jour (soignée dès qu'elle réclame).
+  réglage est propre à chaque appareil ; celui du meneur s'applique. Ces durées sont
+  celles du jour (la nuit : SOIN-08). Les réglages annoncent environ 2, 6 ou 11
+  demandes par jour (soignée dès qu'elle réclame, réveillée).
 - **SOIN-03** Sous 30, la créature réclame. Un œuf ne réclame rien.
 - **SOIN-04** Seule une créature au repos a ses jauges figées. En sortie, elles
   baissent comme à la maison ; elle ne réclame et ne boude qu'une fois rentrée.
 - **SOIN-05** Nourrir ou jouer remplit la jauge, efface la bouderie et la rend
   joyeuse un moment. Possible seulement si elle est affichée, éclose et à la maison.
-- **SOIN-06** Seul un soin **réclamé** rapporte 20 XP (plafond 60 par jour).
-- **SOIN-07** Caresser anime la créature sans rien changer à la partie.
+- **SOIN-06** Tout soin rapporte selon la quantité remplie, sans seuil : 1 XP pour 3
+  points de jauge, arrondi en dessous (plafond 60 par jour).
+- **SOIN-07** Caresser anime la créature sans rien changer à la partie, ni la
+  réveiller.
+- **SOIN-08** De 22 h à 8 h, à l'heure de l'appareil, les jauges baissent deux fois
+  moins vite : la créature dort. En sortie aussi (SOIN-04).
+- **SOIN-09** La nuit, une créature à la maison dort : elle ne réclame pas, ne se
+  promène pas, ne joue pas avec les autres et rien n'est compté comme ignoré. La
+  nourrir, jouer avec elle ou lui faire manger une friandise la réveille 5 min : les
+  jauges baissent alors au rythme du jour, puis elle se rendort.
 - **HUM-01** Demande ignorée, comptée en temps d'activité : réclame, puis s'ennuie
   (15 min), boude (30 min), se fâche (1 h).
 - **HUM-02** Après 24 h ou plus sans que la partie ait vécu (application fermée), elle
   boude si elle réclame à ce moment-là.
 - **HUM-03** Après 5 min sans activité, toutes dorment ; au retour les créatures
-  écloses font la fête 8 s. Un jeu au premier plan compte comme actif, même sans
+  écloses font la fête 8 s, puis se rendorment s'il fait nuit
+  (SOIN-09). Un jeu au premier plan compte comme actif, même sans
   clavier ni souris.
 - **HUM-04** Quand rien ne manque, l'humeur change toutes les 2 à 5 min d'activité,
   jamais deux fois la même : joyeuse, curieuse, joueuse, câline, rêveuse ;
@@ -307,8 +321,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **SYNC-01** Un code de synchro (24 caractères au moins) réunit les appareils d'un
   joueur. Un seul **mène** et fait vivre la partie : d'abord la version la plus à
-  jour (`STATE_LEVEL`), puis le PC devant le téléphone, puis l'écran visible. Les
-  autres affichent et transmettent gestes et activité.
+  jour (`STATE_LEVEL`), puis un appareil dont on se sert (PC actif, ou page visible et
+  touchée depuis moins de 5 min), puis le PC devant le téléphone, puis l'écran
+  visible. Ainsi le téléphone prend la main quand le PC est inactif, avec l'accueil
+  (créatures à la maison et visiteurs des amis), et la rend à son retour. Les autres
+  affichent et transmettent gestes et activité.
 - **SYNC-02** Tout nouveau geste ou champ de la partie augmente `STATE_LEVEL`.
 - **SYNC-03** À la connexion, la partie la plus avancée l'emporte : avoir des
   créatures, puis l'XP gagnée en jouant (hors XP automatique), puis les dons et
@@ -323,8 +340,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   « lien de ta partie » la retrouve ailleurs.
 - **TEL-02** Partie jamais passée par un PC : le téléphone mène ; page masquée, rien
   ne s'anime et le temps se rattrape au retour. Partie passée par un PC : le
-  téléphone est un écran de plus ; PC éteint, la page regardée réveille les
-  créatures.
+  téléphone est un écran de plus ; PC éteint ou inactif, la page dont on se sert
+  mène et réveille les créatures (SYNC-01).
 - **TEL-03** La page garde l'écran allumé et son décor suit l'heure (jour, soir,
   nuit).
 - **NOTIF-01** Page fermée, aucune notification par défaut ; au choix 1 ou 3 par jour

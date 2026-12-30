@@ -10,8 +10,8 @@ export const AUTO_XP_PER_DAY = 100
 export const DAILY_CAPS = { care: 60, outings: 40, friends: 40 }
 export const DAILY_BONUS_XP = DAILY_CAPS.care + DAILY_CAPS.outings + DAILY_CAPS.friends
 export type XpSource = keyof typeof DAILY_CAPS
-/** Répondre à une demande. */
-export const CARE_XP = 20
+/** Nourrir ou jouer : une XP pour tant de points de jauge remplis, sans seuil. */
+export const CARE_POINTS_PER_XP = 3
 /** Au retour d'une sortie, selon sa longueur. */
 export const OUTING_XP = { garden: 10, forest: 20, beach: 30 }
 /** Chance qu'une sortie rapporte aussi un œuf, en plus de ceux de l'XP. */
@@ -32,6 +32,12 @@ export const MAX_NAME = 20
 export const MAX_FRIENDS = 20
 export const IDLE_AFTER_SECONDS = 300
 export const REQUEST_BELOW = 30
+/** La nuit, à l'heure du joueur, elles dorment et les jauges baissent moins vite. */
+export const NIGHT_FROM = 22
+export const NIGHT_TO = 8
+export const NIGHT_DRAIN = 0.5
+/** Réveillée par un soin, elle se rendort au bout de ce temps. */
+export const AWAKE_SECONDS = 300
 export const CELEBRATE_SECONDS = 8
 
 export const STAGES: Stage[] = ['egg', 'baby', 'child', 'teen', 'adult', 'senior']
@@ -83,7 +89,8 @@ export const ANGRY_AFTER = 60 * 60
 
 /**
  * Minutes actives pour qu'une jauge pleine passe sous le seuil de demande.
- * En « normal », une journée entière donne 1440/360 + 1440/288 = 9 demandes.
+ * En « normal », avec la nuit à moitié et sans répondre avant le matin : environ
+ * 6 demandes par jour.
  */
 const NORMAL_MINUTES = { hunger: 360, play: 288 }
 const DEMAND_FACTOR: Record<Demand, number> = { calm: 3, normal: 1, demanding: 0.5 }

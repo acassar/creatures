@@ -5,7 +5,8 @@ import { parseSave } from '../src/core/save'
 import { nextRequest, phoneStandsBy } from '../src/core/solo'
 
 const day = '2026-12-29'
-const T = 1_000_000_000
+// De jour quel que soit le fuseau : la nuit, les jauges vont moins vite.
+const T = new Date(2026, 11, 29, 9).getTime()
 const HOUR = 3_600_000
 const hatched = () => ({
   ...newGame(day),

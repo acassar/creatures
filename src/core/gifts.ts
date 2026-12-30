@@ -6,7 +6,7 @@
 import { visitorCreature, type Visitor } from './friends'
 import { newCreature, nextId, reward, shownCount, update, withUnique } from './game'
 import { addItem, isItem, type ItemId } from './items'
-import { MAX_SHOWN, stageFor, TREAT_XP } from './rules'
+import { MAX_SHOWN, stageFor, AWAKE_SECONDS, TREAT_XP } from './rules'
 import { SPECIES, colorOf } from './species'
 import type { Creature, GameState, Shell, Species, Variant } from './types'
 
@@ -113,6 +113,7 @@ export function snack(
   creatureId: number,
   treatId: string,
   today: string,
+  now: number = Date.now(),
 ): GameState {
   const creature = state.creatures.find((c) => c.id === creatureId)
   const treats = state.treats.filter((t) => t.id !== treatId)
@@ -122,6 +123,7 @@ export function snack(
     ...c,
     gauges: { ...c.gauges, hunger: 100 },
     ignoredSeconds: 0,
+    awakeUntil: now + AWAKE_SECONDS * 1000,
   }))
   return reward(next, 'friends', TREAT_XP, today)
 }

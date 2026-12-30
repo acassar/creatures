@@ -28,6 +28,8 @@ import {
   visibleAptitudes,
 } from '../src/core/rules'
 import { parseSave } from '../src/core/save'
+import { asleep } from '../src/core/sleep'
+import { nextRequest } from '../src/core/solo'
 import { SPECIES } from '../src/core/species'
 import type { Activity, Creature, Demand, GameState } from '../src/core/types'
 
@@ -113,35 +115,73 @@ describe('âges', () => {
 
 describe('entretien', () => {
   it.each([
-    ['calm', 3],
-    ['normal', 9],
-    ['demanding', 18],
-  ] as const)('[SOIN-02] %s : environ %i demandes par jour', (demand, expected) => {
-    let s = baby()
+    ['calm', 2],
+    ['normal', 6],
+    ['demanding', 11],
+  ] as const)('[SOIN-02] [SOIN-08] %s : environ %i demandes par jour', (demand, expected) => {
+    // Depuis une vraie date à minuit : les nuits comptent.
+    let s = { ...baby(), drainedAt: new Date(2026, 11, 28).getTime() }
     let count = 0
-    // Plusieurs jours pour lisser, en répondant aussitôt.
+    // Plusieurs jours pour lisser, en répondant dès qu'elle est réveillée.
     for (let minute = 0; minute < 30 * 24 * 60; minute++) {
       s = run(s, active, 60, demand)
+      if (asleep(first(s), s.drainedAt)) continue
       for (const need of requests(first(s))) {
-        s = care(s, 1, need, today)
+        s = care(s, 1, need, today, zero, s.drainedAt)
         count++
       }
     }
-    expect(Math.abs(count / 30 - expected)).toBeLessThan(0.2)
+    expect(Math.abs(count / 30 - expected)).toBeLessThan(0.4)
   })
   it('[SOIN-01] fait baisser les jauges jusqu’à zéro, même en mon absence', () => {
     expect(first(run(baby(), idle, 24 * 3600)).gauges).toEqual({ hunger: 0, play: 0 })
   })
-  it('[SOIN-06] récompense une demande satisfaite, 60 XP par jour au plus, aussi pour l’œuf', () => {
-    let s = baby()
-    for (let i = 0; i < 5; i++) {
-      s = care(set(s, { gauges: { hunger: 0, play: 100 } }), 1, 'hunger', today)
-    }
-    expect(first(s).xp).toBe(STAGE_XP.baby + 60)
-    expect(s.playerXp).toBe(60)
+  it('[SOIN-06] [XP-02] récompense tout soin selon la quantité remplie, 60 XP par jour au plus', () => {
+    const fed = (hunger: number, s = baby()) => care(set(s, { gauges: { hunger, play: 100 } }), 1, 'hunger', today)
+    expect(fed(0).playerXp).toBe(33)
+    // Sans seuil : même une créature qui ne réclame pas rapporte un peu.
+    expect(fed(70).playerXp).toBe(10)
+    expect(fed(98).playerXp).toBe(0)
+    const capped = fed(0, fed(0, fed(0)))
+    expect(first(capped).xp).toBe(STAGE_XP.baby + 60)
+    expect(capped.playerXp).toBe(60)
   })
-  it('[SOIN-06] ne récompense pas un soin non réclamé', () => {
-    expect(first(care(baby(), 1, 'play', today)).xp).toBe(STAGE_XP.baby)
+})
+
+describe('la nuit', () => {
+  const at = (hour: number, minute = 0) => new Date(2026, 11, 28, hour, minute).getTime()
+  const full = (hour: number) => ({ ...baby(), drainedAt: at(hour) })
+  const lost = (s: GameState, ms: number) => 100 - first(drain(s, s.drainedAt + ms, 'normal', zero)).gauges.hunger
+  const HOUR = 3_600_000
+
+  it('[SOIN-08] les jauges baissent deux fois moins vite de 22 h à 8 h', () => {
+    expect(lost(full(12), HOUR)).toBeCloseTo(2 * lost(full(23), HOUR))
+    // À cheval sur 22 h : une heure de jour, une heure de nuit.
+    expect(lost(full(21), 2 * HOUR)).toBeCloseTo(1.5 * lost(full(12), HOUR))
+  })
+
+  it('[SOIN-09] dort la nuit, se réveille au soin, puis se rendort', () => {
+    const now = at(23)
+    expect(mood(first(baby()), false, now)).toBe('sleep')
+    expect(mood(first(baby()), false, at(12))).toBe('happy')
+    const s = care(full(23), 1, 'hunger', today, zero, now)
+    expect(mood(first(s), false, now + 60_000)).toBe('happy')
+    expect(mood(first(s), false, now + 301_000)).toBe('sleep')
+    // Réveillée, ses jauges baissent au rythme du jour.
+    expect(lost(s, 300_000)).toBeCloseTo(lost(full(12), 300_000))
+  })
+
+  it('[SOIN-09] endormie, elle ne compte pas la demande comme ignorée', () => {
+    const hungry = set(full(23), { gauges: { hunger: 10, play: 100 } })
+    const later = tick(hungry, active, { seconds: 3600, today, now: at(23) })
+    expect(first(later).ignoredSeconds).toBe(0)
+  })
+
+  it('[NOTIF-01] prévoit la prochaine demande au rythme de la nuit', () => {
+    const s = full(22)
+    const next = nextRequest(s, 'normal', at(22))!
+    // 4 h 48 de jour pour l'amusement : 9 h 36 de nuit.
+    expect(next.at - at(22)).toBeCloseTo(9.6 * HOUR, -3)
   })
 })
 

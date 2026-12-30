@@ -58,7 +58,7 @@ const status = computed(() => {
       'Das Ei schlüpft von selbst, innerhalb einer Stunde',
     )
   }
-  return MOODS[mood(props.creature, props.away)]
+  return MOODS[mood(props.creature, props.away, Date.now())]
 })
 const xp = computed(() => Math.floor(props.creature.xp))
 const earned = computed(() => {

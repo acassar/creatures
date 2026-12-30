@@ -8,7 +8,7 @@ import { commonBeforeUnique, oneIn, overall } from '../core/guide'
 import { PLACES, type Place } from '../core/outings'
 import {
   AUTO_XP_PER_DAY,
-  CARE_XP,
+  CARE_POINTS_PER_XP,
   DAILY_BONUS_XP,
   DAILY_CAPS,
   EGG_EVERY_XP,
@@ -21,7 +21,6 @@ import {
   OUTING_EGG_ODDS,
   OUTING_XP,
   RARITY_ODDS,
-  REQUEST_BELOW,
   STAGES as AGES,
   STAGE_XP,
   TREAT_XP,
@@ -68,9 +67,9 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
         <dd>
           {{
             t(
-              `Soins : ${CARE_XP} par demande (jauge sous ${REQUEST_BELOW} %).`,
-              `Care: ${CARE_XP} per request (gauge under ${REQUEST_BELOW} %).`,
-              `Pflege: ${CARE_XP} pro Bitte (Anzeige unter ${REQUEST_BELOW} %).`,
+              `Soins : 1 XP pour ${CARE_POINTS_PER_XP} points de jauge remplis.`,
+              `Care: 1 XP for every ${CARE_POINTS_PER_XP} gauge points filled.`,
+              `Pflege: 1 XP für je ${CARE_POINTS_PER_XP} aufgefüllte Punkte der Anzeige.`,
             )
           }}
         </dd>

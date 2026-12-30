@@ -1,8 +1,9 @@
 import {
   ANGRY_AFTER,
+  AWAKE_SECONDS,
   BORED_AFTER,
   AUTO_XP_PER_DAY,
-  CARE_XP,
+  CARE_POINTS_PER_XP,
   CELEBRATE_SECONDS,
   DAILY_CAPS,
   DAILY_MEETINGS,
@@ -27,6 +28,7 @@ import {
   type XpSource,
 } from './rules'
 import { colorOf, isUnique } from './species'
+import { asleep, drainTime } from './sleep'
 import { fixedName } from './title'
 import { TEMPER_MIN, nextTemper, outdated } from './temper'
 import type { Activity, Creature, Demand, GameState, Mood, Need, Shell, Species, Variant } from './types'
@@ -84,6 +86,7 @@ export function newCreature(
     ignoredSeconds: 0,
     aptitudes: { code: 0, game: 0, creative: 0, music: 0 },
     celebrateSeconds: 0,
+    awakeUntil: 0,
     temper: null,
     temperSeconds: 0,
     shown: true,
@@ -230,8 +233,9 @@ export function drain(
     // En sortie aussi, les jauges baissent : seul le repos les fige.
     if (!gap) return c
     const gauges = { ...c.gauges }
+    const worn = drainTime(c, now - gap, now)
     for (const need of NEEDS) {
-      gauges[need] = Math.max(0, gauges[need] - (gap / 1000) * drainPerSecond(need, demand))
+      gauges[need] = Math.max(0, gauges[need] - (worn / 1000) * drainPerSecond(need, demand))
     }
     const after = { ...c, gauges }
     if (gap >= MISSED_MS && requests(after).length) {
@@ -249,6 +253,8 @@ export interface TickOptions {
   random?: () => number
   /** Heure locale : la nuit, elle fatigue. */
   hour?: number
+  /** La date, pour savoir lesquelles dorment. */
+  now?: number
 }
 
 export function tick(state: GameState, activity: Activity, opts: TickOptions): GameState {
@@ -279,7 +285,8 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
     if (hatched && !c.outing) {
       if (state.away) next.celebrateSeconds = CELEBRATE_SECONDS
     }
-    if (c.outing) return next
+    // Endormie, elle ne réclame pas : rien n'est ignoré et l'humeur attend.
+    if (c.outing || (opts.now !== undefined && asleep(c, opts.now))) return next
     next.ignoredSeconds = requests(next).length ? next.ignoredSeconds + seconds : 0
     if (hatched) {
       next.temperSeconds -= seconds
@@ -310,10 +317,11 @@ export function care(
   need: Need,
   today: string,
   random?: () => number,
+  now: number = Date.now(),
 ): GameState {
   const c = state.creatures.find((x) => x.id === id)
   if (!c || !c.shown || c.outing || stageFor(c.xp) === 'egg') return state
-  const asked = c.gauges[need] < REQUEST_BELOW
+  const earned = Math.floor((100 - c.gauges[need]) / CARE_POINTS_PER_XP)
   const next = update(state, id, (x) => ({
     ...x,
     gauges: { ...x.gauges, [need]: 100 },
@@ -321,8 +329,9 @@ export function care(
     ignoredSeconds: 0,
     temper: null,
     temperSeconds: TEMPER_MIN,
+    awakeUntil: now + AWAKE_SECONDS * 1000,
   }))
-  return asked ? reward(next, 'care', CARE_XP, today, random) : next
+  return reward(next, 'care', earned, today, random)
 }
 
 /** Le pseudo du joueur, montré aux amis. */
@@ -399,9 +408,10 @@ export function encounter(state: GameState, code: string, gift: Gift, today: str
   return { ...met, creatures, away: state.away }
 }
 
-export function mood(c: Creature, away: boolean): Mood {
+export function mood(c: Creature, away: boolean, now?: number): Mood {
   if (away) return 'sleep'
   if (c.celebrateSeconds > 0) return 'celebrate'
+  if (now !== undefined && asleep(c, now)) return 'sleep'
   if (requests(c).length === 0) return c.temper ?? 'happy'
   if (c.ignoredSeconds >= ANGRY_AFTER) return 'angry'
   if (c.ignoredSeconds >= SULK_AFTER) return 'sulk'

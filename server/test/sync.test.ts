@@ -82,6 +82,24 @@ test('[SYNC-01] le meneur écrit, le suiveur reçoit, et le bureau reprend la ma
   expect(await phone.next()).toMatchObject({ revision: 2, data: 'c', leader: true })
 })
 
+test('[SYNC-01] le téléphone prend la main quand le PC est inactif, et la rend', async () => {
+  const desktop = join_('desktop')
+  expect((await desktop.next()).leader).toBe(true)
+  const phone = join_('phone')
+  expect((await phone.next()).leader).toBe(false)
+  desktop.socket.emit('idle', true)
+  expect((await phone.next()).leader).toBe(true)
+  expect((await desktop.next()).leader).toBe(false)
+  desktop.socket.emit('idle', false)
+  expect((await desktop.next()).leader).toBe(true)
+  expect((await phone.next()).leader).toBe(false)
+  // Tous deux délaissés : le PC garde la main.
+  phone.socket.emit('idle', true)
+  desktop.socket.emit('idle', true)
+  await new Promise((r) => setTimeout(r, 100))
+  expect((desktop.inbox.at(-1)?.leader ?? true)).toBe(true)
+})
+
 test("[SRV-01] la sauvegarde survit et le code n'est pas écrit sur le disque", async () => {
   const desktop = join_('desktop')
   expect((await desktop.next()).data).toBe('c')

@@ -3,7 +3,7 @@ import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
 import { giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
-import { drain, localDate, newGame, offerStarters, tick } from './core/game'
+import { drain, isActive, localDate, newGame, offerStarters, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
@@ -132,6 +132,10 @@ export function useGame() {
       fullscreen.value = floors.value.length
         ? floors.value.every((f) => f.covered)
         : snapshot.fullscreen
+      // Même en pause : l'appareil dont personne ne se sert laisse la main.
+      sync.rest(
+        !isActive(snapshot) || (bridge.device === 'phone' && document.visibilityState === 'hidden'),
+      )
       if (!settings.value.paused) {
         // Le téléphone ne détecte rien : à côté d'un PC, il ne compte pas comme actif.
         const blind =
@@ -150,6 +154,7 @@ export function useGame() {
             seconds: elapsed,
             today: today(),
             hour: new Date().getHours(),
+            now: Date.now(),
           })
         }
       }

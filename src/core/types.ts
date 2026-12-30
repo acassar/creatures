@@ -72,6 +72,8 @@ export interface Creature {
   ignoredSeconds: number
   /** Minutes actives vécues par aptitude : elles font l'apparence. */
   aptitudes: Record<Aptitude, number>
+  /** La nuit, réveillée par un soin jusqu'à cette date. */
+  awakeUntil: number
   celebrateSeconds: number
   /** Humeur du moment ; `null` : joyeuse. */
   temper: Temper | null
