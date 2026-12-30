@@ -289,7 +289,7 @@ const errandsTimer = window.setInterval(() => {
     }
   }
   // Sur un moniteur en plein écran, la livraison attend.
-  if (delivery.value || !travel.isHome.value || game.elsewhere.value || boxFloor.value?.covered) return
+  if (delivery.value || !travel.isHome.value || boxFloor.value?.covered) return
   const parcel = game.parcels.value.find((p) => p.gift.kind === 'treat')
   if (!parcel || parcel.gift.kind !== 'treat') return
   const arrive = () => game.openParcel(parcel)

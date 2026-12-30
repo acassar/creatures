@@ -3,10 +3,10 @@
  * fois, le meneur, fait vivre les créatures ; les autres affichent son état et
  * lui transmettent leurs gestes et leur activité.
  */
-export type Device = 'desktop' | 'vscode' | 'phone'
+export type Device = 'desktop' | 'phone'
 
 /** Plus le rang est haut, plus l'appareil est prioritaire pour mener. */
-export const RANK: Record<Device, number> = { desktop: 2, vscode: 1, phone: 0 }
+export const RANK: Record<Device, number> = { desktop: 1, phone: 0 }
 
 export const MIN_KEY_LENGTH = 24
 export const MAX_DATA_BYTES = 64 * 1024

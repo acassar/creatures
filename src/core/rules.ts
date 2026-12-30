@@ -5,10 +5,6 @@ export const XP_PER_ACTIVE_SECOND = 1 / 60
 export const DAILY_ACTIVITY_XP = 240
 export const CARE_BONUS_XP = 10
 export const DAILY_CARE_BONUSES = 3
-/** Une réussite : un commit ou une tâche qui aboutit. */
-export const SUCCESS_XP = 15
-export const SUCCESS_CODE_MINUTES = 15
-export const DAILY_SUCCESSES = 5
 /**
  * Sans PC, le téléphone fait grandir : une visite récompensée toutes les deux
  * heures, sous le même plafond quotidien que l'activité au PC.

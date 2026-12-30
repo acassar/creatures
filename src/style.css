@@ -830,17 +830,6 @@ button.toast {
   display: inline-block;
   image-rendering: pixelated;
 }
-.embedded {
-  background: var(--vscode-sideBar-background);
-}
-.embedded body {
-  padding: 0;
-}
-.embedded .panel {
-  left: 8px !important;
-  right: 8px;
-  width: auto;
-}
 /* La maison sur le téléphone. */
 .home,
 .home body,
@@ -900,7 +889,7 @@ button.toast {
   pointer-events: none;
 }
 
-/* Téléphone ou VS Code sans créature : le seul accès au menu. */
+/* Téléphone sans créature : le seul accès au menu. */
 .elsewhere {
   position: absolute;
   right: 8px;

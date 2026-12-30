@@ -98,14 +98,13 @@ export interface GameState {
     date: string
     activityXp: number
     careBonuses: number
-    successes: number
     /** Amis déjà rencontrés aujourd'hui. */
     met: string[]
     /** Friandises d'amis mangées qui ont rapporté de l'XP. */
     snacks: number
   }
   away: boolean
-  /** Un PC (application ou VS Code) a fait vivre cette partie. */
+  /** Un PC (application Windows) a fait vivre cette partie. */
   computer: boolean
   /** Sans PC : dernier moment vécu sur le téléphone, et dernière visite récompensée. */
   seenAt: number

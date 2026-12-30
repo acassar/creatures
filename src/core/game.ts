@@ -6,7 +6,6 @@ import {
   DAILY_ACTIVITY_XP,
   DAILY_CARE_BONUSES,
   DAILY_MEETINGS,
-  DAILY_SUCCESSES,
   IDLE_AFTER_SECONDS,
   MAX_CREATURES,
   MAX_FRIENDS,
@@ -14,8 +13,6 @@ import {
   MAX_SHOWN,
   MEETING_XP,
   REQUEST_BELOW,
-  SUCCESS_CODE_MINUTES,
-  SUCCESS_XP,
   SULK_AFTER,
   XP_PER_ACTIVE_SECOND,
   drainPerSecond,
@@ -40,7 +37,7 @@ export function newGame(today: string): GameState {
     items: {},
     treats: [],
     found: null,
-    day: { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], snacks: 0 },
+    day: { date: today, activityXp: 0, careBonuses: 0, met: [], snacks: 0 },
     away: false,
     computer: false,
     seenAt: 0,
@@ -152,7 +149,7 @@ export function requests(c: Creature): Need[] {
 export const dayFor = (state: GameState, today: string) =>
   state.day.date === today
     ? { ...state.day }
-    : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], snacks: 0 }
+    : { date: today, activityXp: 0, careBonuses: 0, met: [], snacks: 0 }
 
 export interface TickOptions {
   seconds: number
@@ -239,24 +236,6 @@ export function care(state: GameState, id: number, need: Need, today: string): G
   }))
 }
 
-/** Un commit ou une tâche réussie : de l'XP et un peu d'aptitude « codeur ». */
-export function success(state: GameState, today: string, random?: () => number): GameState {
-  const day = dayFor(state, today)
-  if (!state.creatures.length || day.successes >= DAILY_SUCCESSES) return state
-  day.successes += 1
-  const creatures = state.creatures.map((c) =>
-    c.shown
-      ? {
-          ...c,
-          xp: c.xp + SUCCESS_XP,
-          aptitudes: { ...c.aptitudes, code: c.aptitudes.code + SUCCESS_CODE_MINUTES },
-          celebrateSeconds: stageFor(c.xp) === 'egg' || c.outing ? 0 : CELEBRATE_SECONDS,
-        }
-      : c,
-  )
-  return earnEggs({ ...state, creatures, day }, SUCCESS_XP, random)
-}
-
 /** Le pseudo du joueur, montré aux amis. */
 export function setName(state: GameState, name: string): GameState {
   return { ...state, name: cleanName(name) }
@@ -310,7 +289,7 @@ export function meet(
       ? { ...c, xp: c.xp + MEETING_XP, celebrateSeconds: CELEBRATE_SECONDS }
       : c,
   )
-  // Comme un commit : une fois par rencontre, quel que soit le nombre de créatures.
+  // Pour l’œuf : une fois par rencontre, quel que soit le nombre de créatures.
   const next = { ...state, creatures, day }
   return shown.length ? earnEggs(next, MEETING_XP, random) : next
 }
