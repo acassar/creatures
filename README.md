@@ -39,6 +39,11 @@ Puis **Actions → CI → Run workflow** sur `main`. Garde une copie de la clé 
 du mot de passe hors du dépôt : sans eux, les applications installées ne peuvent
 plus être mises à jour et il faut réinstaller à la main.
 
+## Extension VS Code (retirée)
+
+L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le panneau
+**Extensions** de VS Code.
+
 ## Utiliser
 
 - Au premier lancement, tu choisis ton pseudo et l'un de trois œufs. Seule son
@@ -75,8 +80,7 @@ plus être mises à jour et il faut réinstaller à la main.
 
 La page et l'application existent en français, anglais et allemand : la langue est
 celle de l'appareil (anglais pour les autres) et se change dans **Réglages**, menu de
-l'icône près de l'horloge compris. L'installeur suit la langue de Windows. Les menus et
-messages propres à l'extension VS Code restent en français pour l'instant.
+l'icône près de l'horloge compris. L'installeur suit la langue de Windows.
 
 ## Sorties
 
@@ -92,7 +96,7 @@ Les écrans forment une rangée : chaque créature est sur un seul à la fois, s
 un bord et entre en même temps par le bord du voisin.
 
 - Sur un PC à plusieurs moniteurs côte à côte, elles se promènent de l'un à l'autre.
-- Avec la synchro, le téléphone et VS Code entrent dans la rangée. Leur ordre se
+- Avec la synchro, le téléphone entre dans la rangée. Leur ordre se
   règle dans **Réglages**. Elles partent parfois d'elles-mêmes, et on peut les
   pousser contre un bord.
 - Onglet **Compagnon**, rubrique **Voyage** : l'envoyer sur un écran, un moniteur ou
@@ -118,7 +122,7 @@ pour la retrouver sur un autre téléphone. L'œuf éclot après une minute, pui
   (un geste de moins de 5 minutes) 1 XP : 240 par jour au plus, comme au PC ;
 - répondre à une demande donne 10 XP (3 fois par jour).
 
-**Avec un PC** (application ou extension VS Code, même code), c'est l'activité au
+**Avec un PC** (application Windows, même code), c'est l'activité au
 PC qui fait grandir, et le téléphone est un écran de plus. PC éteint, les créatures se
 réveillent sur la page : chaque minute passée avec elles donne 1 XP, sous le même
 plafond. Une partie qui a connu un PC reste dans ce mode (pas de visites à 60 XP).
@@ -126,12 +130,8 @@ plafond. Une partie qui a connu un PC reste dans ce mode (pas de visites à 60 X
 Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
 Safari : colle le lien de ta partie dans ses réglages.
 
-## Ailleurs que sur le bureau
-
-- **VS Code** : [l'extension](vscode/README.md).
-- **Téléphone** : la page ci-dessus. Elle a les rencontres côte à côte (onglet
-  **Amis**) et les notifications (**Réglages**, aucune par défaut) : au plus 1 ou 3
-  par jour, entre 9 h et 21 h.
+La page a aussi les rencontres côte à côte (onglet **Amis**) et les notifications
+(**Réglages**, aucune par défaut) : au plus 1 ou 3 par jour, entre 9 h et 21 h.
 
 ## Amis
 
@@ -191,4 +191,3 @@ npm run sprites     # régénère les images (Python + Pillow)
 | `src-tauri` | fenêtre, icône, collecteur d'activité, sauvegarde |
 | `tools/sprites` | générateur de sprites (quelques minutes) |
 | `server` | synchro, amis, page du téléphone |
-| `vscode` | extension VS Code |

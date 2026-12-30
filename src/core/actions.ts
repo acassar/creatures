@@ -8,7 +8,6 @@ import {
   setName,
   setShown,
   startGame,
-  success,
   type Gift,
 } from './game'
 import { give, openGift, parseOffer, parseParcel, snack, type Offer, type Parcel } from './gifts'
@@ -29,7 +28,6 @@ export type Action =
   | { kind: 'care'; id: number; need: Need }
   | { kind: 'starter'; shell?: Shell; name?: string }
   | { kind: 'shown'; id: number; shown: boolean }
-  | { kind: 'success' }
   | { kind: 'wear'; id: number; accessory: AccessoryId | null }
   | { kind: 'outing'; id: number; place: Place }
   | { kind: 'comeback'; id: number }
@@ -50,8 +48,6 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return startGame(state, undefined, action)
     case 'shown':
       return setShown(state, action.id, action.shown)
-    case 'success':
-      return success(state, today)
     case 'wear':
       return wear(state, action.id, action.accessory)
     case 'outing':
@@ -95,8 +91,6 @@ export function parseAction(raw: any): Action | null {
       return id !== null && typeof raw.shown === 'boolean'
         ? { kind: 'shown', id, shown: raw.shown }
         : null
-    case 'success':
-      return { kind: 'success' }
     case 'wear':
       return id !== null && (raw.accessory === null || isAccessory(raw.accessory))
         ? { kind: 'wear', id, accessory: raw.accessory }

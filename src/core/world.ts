@@ -9,7 +9,7 @@ export type Side = 'left' | 'right'
 
 export interface Screen {
   id: string
-  device: 'desktop' | 'vscode' | 'phone'
+  device: 'desktop' | 'phone'
 }
 
 export interface World {
@@ -62,7 +62,6 @@ export function nextStep(world: World, me: string, id: number): Exit | null {
 
 const NAMES = words<Screen['device']>({
   desktop: ['PC', 'PC', 'PC'],
-  vscode: ['VS Code', 'VS Code', 'VS Code'],
   phone: ['Téléphone', 'Phone', 'Handy'],
 })
 

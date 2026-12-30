@@ -91,37 +91,16 @@ export function useGame() {
   }
   let last = performance.now()
   let stopTicking: (() => void) | undefined
-  let stopSuccess: (() => void) | undefined
   let stopUpdates: (() => void) | undefined
   /** La sauvegarde n'a pas pu être lue : ni partie, ni écriture. */
   const loadFailed = ref(false)
   let busy = false
   let sinceSave = 0
 
-  /** Une autre fenêtre VS Code tient la partie : on ne fait que la relire. */
-  const passive = ref(false)
-  /** Elle montre alors les créatures à notre place. */
-  const elsewhere = computed(
-    () => passive.value && !!settings.value.sync.url && !!settings.value.sync.key,
-  )
-  async function reload() {
-    const json = await bridge.load()
-    const save = json === null ? null : parseSave(json, today())
-    if (!save) return
-    state.value = save.state
-    settings.value = save.settings
-  }
-  async function setOwner(owner: boolean) {
-    passive.value = !owner
-    if (passive.value) return sync.disconnect()
-    await reload()
-    connect()
-  }
-
   function persist() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
-    if (!ready.value || passive.value) return Promise.resolve()
+    if (!ready.value) return Promise.resolve()
     if (!following.value) {
       // Les jauges datent du dernier moment vécu, pas de maintenant.
       const since = state.value.drainedAt || Date.now()
@@ -139,7 +118,6 @@ export function useGame() {
       const now = performance.now()
       const elapsed = Math.min((now - last) / 1000, MAX_STEP_SECONDS)
       last = now
-      if (passive.value) return await reload()
       // Sans PC, une page masquée ne vit pas : le temps se rattrape au retour.
       if (solo.value && document.visibilityState === 'hidden') return
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
@@ -296,7 +274,6 @@ export function useGame() {
       // La liste arrive chaque seconde : ne prévenir que d'un changement.
       if (JSON.stringify(next) !== JSON.stringify(floors.value)) floors.value = next
     })
-    await bridge.onVisible?.((visible) => sync.show(visible))
     if (bridge.device === 'phone') {
       const seen = () => sync.show(document.visibilityState === 'visible')
       // Le téléphone peut fermer la page en arrière-plan sans prévenir.
@@ -309,10 +286,6 @@ export function useGame() {
     }
     last = performance.now()
     stopTicking = await bridge.onTick(() => void step())
-    await bridge.onOwner?.((owner) => void setOwner(owner))
-    stopSuccess = await bridge.onSuccess?.(() => {
-      if (!settings.value.paused) act({ kind: 'success' })
-    })
     if (bridge.findUpdate && !import.meta.env.DEV) {
       stopUpdates = autoUpdate({
         find: bridge.findUpdate,
@@ -325,7 +298,6 @@ export function useGame() {
   })
   onUnmounted(() => {
     stopTicking?.()
-    stopSuccess?.()
     stopUpdates?.()
     sync.disconnect()
   })
@@ -344,7 +316,6 @@ export function useGame() {
     world,
     floors,
     screen,
-    elsewhere,
     sync,
     friendCode,
     friends,

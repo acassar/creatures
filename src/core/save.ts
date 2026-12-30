@@ -89,7 +89,6 @@ function parseState(s: any, today: string): GameState | null {
     date: typeof s.day?.date === 'string' ? s.day.date : today,
     activityXp: num(s.day?.activityXp, 0),
     careBonuses: num(s.day?.careBonuses, 0),
-    successes: num(s.day?.successes, 0),
     met: strings(s.day?.met),
     snacks: num(s.day?.snacks, 0),
   }

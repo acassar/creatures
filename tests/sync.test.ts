@@ -93,8 +93,8 @@ describe('synchro', () => {
   it('meneur, il applique les gestes et l’activité des autres', () => {
     const t = setup(withXp(10))
     t.receive('space', { data: null, leader: true })
-    t.receive('relay', { from: 'a', body: { kind: 'success' } })
-    expect(t.state.creatures[0]!.aptitudes.code).toBeGreaterThan(0)
+    t.receive('relay', { from: 'a', body: { kind: 'name', name: 'Léa' } })
+    expect(t.state.name).toBe('Léa')
     t.receive('relay', {
       from: 'a',
       body: { kind: 'activity', activity: { idleSeconds: 1, category: 'code', music: false } },

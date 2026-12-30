@@ -39,7 +39,7 @@ interface MonitorPin {
 const MONITORS_KEY = 'creatures-monitors'
 
 export function useTravel(game: Game) {
-  const { state, world, floors, screen, friends, elsewhere, sync } = game
+  const { state, world, floors, screen, friends, sync } = game
 
   /** Moniteurs d'un même PC : un ordre local, qui marche sans serveur. */
   const monitorPins = reactive<Record<number, MonitorPin>>(
@@ -71,7 +71,6 @@ export function useTravel(game: Game) {
   /** Ce qui doit être sur cet écran, avec d'où ça vient et où ça va. */
   const wanted = computed(() => {
     const here = new Map<string, Pick<Resident, 'creature' | 'owner' | 'from'>>()
-    if (elsewhere.value) return here
     const w = world.value
     for (const creature of state.value.creatures) {
       if (creature.shown && !creature.outing && (!w || placeOf(w, creature.id) === screen)) {

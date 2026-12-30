@@ -61,24 +61,24 @@ const refused = (device: string, key: string) =>
   })
 
 test('le meneur écrit, le suiveur reçoit, et le bureau reprend la main', async () => {
-  const code = join_('vscode')
-  expect(await code.next()).toMatchObject({ revision: 0, data: null, leader: true })
-  expect(await code.push('a')).toEqual({ ok: true, revision: 1 })
+  const phone = join_('phone')
+  expect(await phone.next()).toMatchObject({ revision: 0, data: null, leader: true })
+  expect(await phone.push('a')).toEqual({ ok: true, revision: 1 })
 
   const desktop = join_('desktop')
   expect(await desktop.next()).toMatchObject({ revision: 1, data: 'a', leader: true })
-  expect((await code.next()).leader).toBe(false)
-  expect(await code.push('b')).toEqual({ ok: false, reason: 'not-leader' })
+  expect((await phone.next()).leader).toBe(false)
+  expect(await phone.push('b')).toEqual({ ok: false, reason: 'not-leader' })
 
   await desktop.push('c')
-  expect(await code.next()).toMatchObject({ revision: 2, data: 'c', leader: false })
+  expect(await phone.next()).toMatchObject({ revision: 2, data: 'c', leader: false })
 
   const relayed = new Promise((resolve) => desktop.socket.once('relay', resolve))
-  code.socket.emit('relay', { kind: 'success' })
-  expect(await relayed).toMatchObject({ body: { kind: 'success' } })
+  phone.socket.emit('relay', { kind: 'name', name: 'Léa' })
+  expect(await relayed).toMatchObject({ body: { kind: 'name', name: 'Léa' } })
 
   desktop.socket.disconnect()
-  expect(await code.next()).toMatchObject({ revision: 2, data: 'c', leader: true })
+  expect(await phone.next()).toMatchObject({ revision: 2, data: 'c', leader: true })
 })
 
 test("la sauvegarde survit et le code n'est pas écrit sur le disque", async () => {
@@ -106,6 +106,8 @@ test('un code de rencontre ne se devine pas avec des espaces jetables', async ()
 test('refuse un code trop court, un appareil inconnu et les espaces en trop', async () => {
   expect(await refused('desktop', 'court')).toBe('bad-key')
   expect(await refused('grille-pain', KEY)).toBe('bad-device')
+  // L'ancienne extension VS Code, restée installée, ne doit plus rien faire vivre.
+  expect(await refused('vscode', KEY)).toBe('bad-device')
   const late = join_('desktop', 'un-code-ouvert-avant-le-plein-0')
   await late.next()
   const second = join_('desktop', 'un-deuxieme-code-assez-long-000')
@@ -126,9 +128,9 @@ test('une sauvegarde trop grosse est refusée', async () => {
 })
 
 test('un meneur élu pendant une écriture le reste', async () => {
-  const code = join_('vscode')
-  await code.next()
-  const writing = code.push('d')
+  const phone = join_('phone')
+  await phone.next()
+  const writing = phone.push('d')
   const desktop = join_('desktop')
   const first = await desktop.next()
   await writing

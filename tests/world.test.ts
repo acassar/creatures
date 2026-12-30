@@ -4,7 +4,7 @@ import { floorAt, nextStep, screenName, sideOf, type World } from '../src/core/w
 const world = (extra: Partial<World> = {}): World => ({
   screens: [
     { id: 'pc', device: 'desktop' },
-    { id: 'code', device: 'vscode' },
+    { id: 'code', device: 'phone' },
     { id: 'tel', device: 'phone' },
   ],
   home: 'pc',

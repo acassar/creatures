@@ -14,7 +14,6 @@ import {
   setShown,
   shownCount,
   startGame,
-  success,
   tick,
   update,
 } from '../src/core/game'
@@ -171,7 +170,7 @@ describe('œufs et compagnons', () => {
   })
 })
 
-describe('aptitudes et réussites', () => {
+describe('aptitudes', () => {
   it('compte les minutes par aptitude, musique comprise', () => {
     const s = run(started(), { idleSeconds: 0, category: 'code', music: true }, 600)
     expect(first(s).aptitudes).toEqual({ code: 10, game: 0, creative: 0, music: 10 })
@@ -179,12 +178,6 @@ describe('aptitudes et réussites', () => {
   it('montre les aptitudes qui pèsent assez, mélangées', () => {
     const aptitudes = { code: 2000, game: 900, creative: 310, music: 100 }
     expect(visibleAptitudes(first(set(started(), { aptitudes })))).toEqual(['code', 'game'])
-  })
-  it('récompense une réussite, cinq fois par jour au plus', () => {
-    let s = baby()
-    for (let i = 0; i < 8; i++) s = success(s, today)
-    expect(first(s).xp).toBe(STAGE_XP.baby + 75)
-    expect(first(s).aptitudes.code).toBe(75)
   })
   it("retient l'appareil actif quand l'autre est inactif", () => {
     const code: Activity = { idleSeconds: 3, category: 'code', music: false }

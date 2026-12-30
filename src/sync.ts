@@ -19,7 +19,7 @@ import { parseParcel, type GiftContent, type Parcel } from './core/gifts'
 import type { Activity, GameState } from './core/types'
 import type { World } from './core/world'
 
-export type Device = 'desktop' | 'vscode' | 'phone'
+export type Device = 'desktop' | 'phone'
 export type SyncStatus =
   | 'off'
   | 'connecting'
