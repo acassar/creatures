@@ -24,7 +24,7 @@ describe('résumé pour les notifications', () => {
       count: 2,
     })
   })
-  it('sans PC, réclame à l’heure annoncée par la partie', () => {
+  it('tout fermé, réclame à l’heure annoncée par la partie', () => {
     const state = (computer: boolean) =>
       JSON.stringify({
         state: {
@@ -36,7 +36,7 @@ describe('résumé pour les notifications', () => {
       })
     expect(server.summarize(state(false), 999)).toMatchObject({ need: null })
     expect(server.summarize(state(false), 1000)).toMatchObject({ need: 'play' })
-    expect(server.summarize(state(true), 1000)).toMatchObject({ need: null })
+    expect(server.summarize(state(true), 1000)).toMatchObject({ need: 'play' })
   })
   it('un œuf ne réclame rien, et une sauvegarde illisible ne dit rien', () => {
     expect(server.summarize(save(cat(1, 0, 0)))).toMatchObject({ stage: 0, need: null })

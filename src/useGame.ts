@@ -3,7 +3,7 @@ import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
 import { canOpen, giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
-import { isActive, localDate, newGame, tick } from './core/game'
+import { drain, isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
@@ -122,7 +122,7 @@ export function useGame() {
     sinceSave = 0
     // Avant la fin du chargement, écrire effacerait la partie enregistrée.
     if (!ready.value || passive.value) return Promise.resolve()
-    if (solo.value && !following.value) {
+    if (!following.value) {
       // Les jauges datent du dernier moment vécu, pas de maintenant.
       const since = state.value.seenAt || Date.now()
       const next = nextRequest(state.value, settings.value.demand, since)
@@ -143,6 +143,10 @@ export function useGame() {
       // Sans PC, une page masquée ne vit pas : le temps se rattrape au retour.
       if (solo.value && document.visibilityState === 'hidden') return
       const snapshot = await bridge.activity(settings.value.games, settings.value.paused)
+      // Même en pause. Le serveur d'abord : la partie à jour y est peut-être.
+      if (!following.value && !stillConnecting(now)) {
+        state.value = drain(state.value, Date.now(), settings.value.demand)
+      }
       // Plusieurs moniteurs : on ne cache tout que s'ils sont tous couverts.
       fullscreen.value = floors.value.length
         ? floors.value.every((f) => f.covered)
@@ -162,12 +166,11 @@ export function useGame() {
             state.value = { ...state.value, computer: true }
           }
           if (solo.value && !stillConnecting(now) && isActive(activity)) {
-            state.value = live(state.value, Date.now(), today(), settings.value.demand)
+            state.value = live(state.value, Date.now(), today())
           }
           state.value = tick(state.value, activity, {
             seconds: elapsed,
             today: today(),
-            demand: settings.value.demand,
             hour: new Date().getHours(),
           })
         }

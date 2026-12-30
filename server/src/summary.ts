@@ -32,8 +32,8 @@ export function summarize(data: string | null, now = Date.now()): Summary | null
   if (!creature) return null
   const stage = STAGE_XP.findLastIndex((xp) => Number(creature.xp) >= xp)
   const low = (need: 'hunger' | 'play') => Number(creature.gauges?.[need]) < REQUEST_BELOW
-  // Sans PC, rien ne tourne page fermée : la partie dit quand elle réclamera.
-  const next = state.computer ? null : state.nextRequest
+  // Tout fermé, les jauges continuent : la partie dit quand elle réclamera.
+  const next = state.nextRequest
   const due =
     next && next.id === creature.id && next.at <= now && (next.need === 'hunger' || next.need === 'play')
       ? (next.need as 'hunger' | 'play')

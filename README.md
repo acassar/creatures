@@ -60,6 +60,9 @@ plus être mises à jour et il faut réinstaller à la main.
   curieuses, joueuses, câlines, rêveuses, concentrées quand tu codes, surexcitées
   quand tu joues, elles dansent sur ta musique, fatiguent la nuit ou grognent quand
   une jauge baisse.
+- Les jauges baissent en continu, application ouverte ou fermée, PC allumé ou non :
+  en 6 h la satiété passe de 100 à 30 % (rythme normal), et elles descendent jusqu'à
+  zéro. Après un jour sans réponse la créature boude, mais ne part jamais.
 - « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
   le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
   de l'horloge, ou en relançant l'application.
@@ -113,9 +116,7 @@ pour la retrouver sur un autre téléphone. L'œuf éclot après une minute, pui
 
 - une visite toutes les 2 heures donne 60 XP, et chaque minute passée avec elle
   (un geste de moins de 5 minutes) 1 XP : 240 par jour au plus, comme au PC ;
-- répondre à une demande donne 10 XP (3 fois par jour) ;
-- les jauges baissent aussi page fermée. Après un jour sans réponse elle boude,
-  mais ne part jamais.
+- répondre à une demande donne 10 XP (3 fois par jour).
 
 **Avec un PC** (application ou extension VS Code, même code), c'est l'activité au
 PC qui fait grandir, et le téléphone est un écran de plus. PC éteint, les créatures se

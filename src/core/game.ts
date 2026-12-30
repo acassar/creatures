@@ -154,17 +154,43 @@ export const dayFor = (state: GameState, today: string) =>
     ? { ...state.day }
     : { date: today, activityXp: 0, careBonuses: 0, successes: 0, met: [], snacks: 0 }
 
+/** Au-delà, une demande restée sans réponse la fait bouder. */
+const MISSED_MS = 24 * 60 * 60_000
+
+/**
+ * Les jauges suivent l'heure, sans limite : application ouverte ou fermée, avec ou
+ * sans PC. `seenAt` date les dernières jauges calculées.
+ */
+export function drain(state: GameState, now: number, demand: Demand): GameState {
+  const gap = state.seenAt ? Math.max(0, now - state.seenAt) : 0
+  const creatures = state.creatures.map((c) => {
+    if (!c.shown || stageFor(c.xp) === 'egg') return c
+    // En sortie, seul le temps écoulé depuis son retour compte.
+    const home = c.outing ? Math.max(0, Math.min(gap, now - c.outing.until)) : gap
+    if (!home) return c
+    const gauges = { ...c.gauges }
+    for (const need of NEEDS) {
+      gauges[need] = Math.max(0, gauges[need] - (home / 1000) * drainPerSecond(need, demand))
+    }
+    const after = { ...c, gauges }
+    if (home >= MISSED_MS && requests(after).length) {
+      after.ignoredSeconds = Math.max(after.ignoredSeconds, SULK_AFTER)
+    }
+    return after
+  })
+  return { ...state, creatures, seenAt: now }
+}
+
 export interface TickOptions {
   seconds: number
   today: string
-  demand: Demand
   random?: () => number
   /** Heure locale : la nuit, elle fatigue. */
   hour?: number
 }
 
 export function tick(state: GameState, activity: Activity, opts: TickOptions): GameState {
-  const { seconds, today, demand } = opts
+  const { seconds, today } = opts
   const day = dayFor(state, today)
 
   if (!isActive(activity)) {
@@ -193,9 +219,6 @@ export function tick(state: GameState, activity: Activity, opts: TickOptions): G
     if (activity.music) next.aptitudes.music += minutes
     if (hatched && !c.outing) {
       if (state.away) next.celebrateSeconds = CELEBRATE_SECONDS
-      for (const need of NEEDS) {
-        next.gauges[need] = Math.max(0, next.gauges[need] - seconds * drainPerSecond(need, demand))
-      }
     }
     if (c.outing) return next
     next.ignoredSeconds = requests(next).length ? next.ignoredSeconds + seconds : 0

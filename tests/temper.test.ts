@@ -18,7 +18,7 @@ function seen(activity: Activity, hour = 14) {
   const moods: Mood[] = []
   for (let t = 0; t < 120; t++) {
     s = update(s, 1, (c) => ({ ...c, gauges: { hunger: 100, play: 100 } }))
-    s = tick(s, activity, { seconds: 60, today, demand: 'calm', hour, random })
+    s = tick(s, activity, { seconds: 60, today, hour, random })
     moods.push(mood(s.creatures[0]!, s.away))
   }
   return moods
@@ -49,7 +49,7 @@ describe('humeurs du moment', () => {
   })
   it('cesse de danser dès que la musique s’arrête', () => {
     const s = update(baby(), 1, (c) => ({ ...c, temper: 'dance', temperSeconds: 200 }))
-    const next = tick(s, active, { seconds: 1, today, demand: 'calm', random: () => 0 })
+    const next = tick(s, active, { seconds: 1, today, random: () => 0 })
     expect(mood(next.creatures[0]!, false)).not.toBe('dance')
   })
   it('redevient joyeuse après un soin et survit à la sauvegarde', () => {
