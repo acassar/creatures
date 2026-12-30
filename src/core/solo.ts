@@ -13,12 +13,21 @@ import {
   drainPerSecond,
   stageFor,
 } from './rules'
+import type { SyncStatus } from '../sync'
 import type { Demand, GameState } from './types'
 
 /** En deçà, la page était encore là : le battement du jeu a fait le travail. */
 const AWAY_MS = 60_000
 /** Au-delà, une demande restée sans réponse la fait bouder. */
 const MISSED_MS = 24 * 60 * 60_000
+
+/**
+ * La page du téléphone n'est pas regardée, ou un PC fait vivre la partie (ou on ne
+ * le sait pas encore) : son dernier toucher ne compte pas. Sans PC, elle mène.
+ */
+export function phoneStandsBy(solo: boolean, hidden: boolean, status: SyncStatus): boolean {
+  return !solo && (hidden || (status !== 'off' && status !== 'leader'))
+}
 
 /**
  * À appeler à chaque battement où le joueur est là. Page fermée, les jauges ont

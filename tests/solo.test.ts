@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newCreature, newGame, requests, startGame } from '../src/core/game'
 import { DAILY_ACTIVITY_XP, FIRST_VISIT_MS, STAGE_XP, VISIT_EVERY_MS, VISIT_XP, stageFor } from '../src/core/rules'
 import { parseSave } from '../src/core/save'
-import { live, nextRequest } from '../src/core/solo'
+import { live, nextRequest, phoneStandsBy } from '../src/core/solo'
 
 const day = '2026-12-29'
 const T = 1_000_000_000
@@ -42,5 +42,21 @@ describe('sans PC', () => {
     expect(next.at - T).toBeCloseTo(288 * 60_000, -2)
     const save = JSON.stringify({ state: { ...hatched(), nextRequest: next, computer: true } })
     expect(parseSave(save, day)!.state).toMatchObject({ nextRequest: next, computer: true, seenAt: T })
+  })
+})
+
+describe('téléphone et PC', () => {
+  it('PC éteint, la page regardée réveille les créatures', () => {
+    expect(phoneStandsBy(false, false, 'leader')).toBe(false)
+    expect(phoneStandsBy(false, false, 'off')).toBe(false)
+  })
+  it('il reste en retrait tant que le PC mène, ou sans réponse du serveur', () => {
+    for (const status of ['follower', 'connecting', 'refused'] as const) {
+      expect(phoneStandsBy(false, false, status)).toBe(true)
+    }
+  })
+  it('page masquée, le dernier toucher ne compte pas', () => {
+    expect(phoneStandsBy(false, true, 'leader')).toBe(true)
+    expect(phoneStandsBy(true, true, 'leader')).toBe(false)
   })
 })
