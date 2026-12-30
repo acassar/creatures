@@ -12,7 +12,7 @@ from rig import H
 DARK = H('#1d1830')
 
 
-def draw(aptitude, N, species, anchors):
+def draw(aptitude, N, anchors):
     img = Image.new('RGBA', (N, N))
 
     def put(x, y, c):
@@ -30,7 +30,28 @@ def draw(aptitude, N, species, anchors):
 
     hx, hy, r = anchors['h']
     ex, ey, ew, eh = anchors['eye']
-    if aptitude == 'code':
+    # Les couvre-chefs ont leur repère quand le sommet du crâne n'est pas au-dessus de la tête.
+    tx, ty, tr = anchors.get('hat', anchors['h'])
+    # Les deux yeux de ceux qu'on voit de face.
+    eyes = [anchors['eye'], anchors['eye2']] if 'eye2' in anchors else []
+    if eyes and aptitude in ('code', 'glasses'):
+        eyes.sort()
+        for x0, y0, w, h in eyes:
+            for y in range(y0 - 2, y0 + h + 2):
+                for x in range(x0 - 2, x0 + w + 2):
+                    side = x in (x0 - 2, x0 + w + 1)
+                    end = y in (y0 - 2, y0 + h + 1)
+                    if side and end:
+                        continue
+                    if aptitude == 'glasses' or side or end:
+                        put(x, y, DARK)
+            put(x0, y0, H('#c8f4ff'))
+            if aptitude == 'glasses':
+                put(x0 + 1, y0, H('#7aa7e8'))
+        (x0, y0, w, _), (x1, _, _, _) = eyes
+        for x in range(x0 + w + 2, x1 - 1):
+            put(x, y0, DARK)
+    elif aptitude == 'code':
         # Lunettes rondes et leur branche.
         left, right, top, bottom = ex - 2, ex + ew + 1, ey - 2, ey + eh
         for x in range(left + 1, right):
@@ -44,20 +65,20 @@ def draw(aptitude, N, species, anchors):
         put(right + 1, ey, DARK)
         put(left + 1, top + 1, H('#c8f4ff'))
     elif aptitude == 'game':
-        # Casque : un arceau et une oreillette.
+        # Casque : un arceau et une oreillette, là où sont les oreilles.
+        hx, hy, r = anchors.get('ear', anchors['h'])
         for a in range(195, 336, 3):
             t = math.radians(a)
             for d, c in ((1.5, DARK), (.5, H('#e8344e')), (-.5, DARK)):
                 put(hx + (r + d) * math.cos(t) - r * .1, hy + (r + d) * math.sin(t), c)
         disc(hx - r * .68, hy - r * .05, r * .22, r * .34, H('#e8344e'))
     elif aptitude == 'creative':
-        x = hx - r * (.45 if species == 'frog' else .1)
-        y = hy - r * (1.1 if species == 'frog' else .86)
-        y = max(y, r * .3 + 3)
-        disc(x, y, r * .72, r * .27, H('#c9303c'))
-        disc(x - r * .1, y - r * .2, r * .45, r * .2, H('#e8545a'), edge=H('#c9303c'))
-        put(x - r * .1, y - r * .5, DARK)
-        put(x - r * .1, y - r * .5 - 1, DARK)
+        x = tx - tr * .1
+        y = max(ty - tr * .86, tr * .3 + 3)
+        disc(x, y, tr * .72, tr * .27, H('#c9303c'))
+        disc(x - tr * .1, y - tr * .2, tr * .45, tr * .2, H('#e8545a'), edge=H('#c9303c'))
+        put(x - tr * .1, y - tr * .5, DARK)
+        put(x - tr * .1, y - tr * .5 - 1, DARK)
     elif aptitude == 'music':
         # Deux croches au-dessus de l'arrière de la tête.
         x = int(max(2, hx - r * 1.6))
@@ -72,17 +93,17 @@ def draw(aptitude, N, species, anchors):
             put(cx, cy, H('#5b3fd0'))
     elif aptitude == 'bow':
         # Nœud rose sur le dessus de la tête, vers l'arrière.
-        x, y = hx - r * .5, max(5, hy - r * .9)
+        x, y = tx - tr * .5, max(5, ty - tr * .9)
         for side in (-1, 1):
-            disc(x + side * r * .3, y, r * .24, r * .22, H('#ff6fa5'))
-        disc(x, y, r * .11, r * .13, H('#ffc0d8'))
+            disc(x + side * tr * .3, y, tr * .24, tr * .22, H('#ff6fa5'))
+        disc(x, y, tr * .11, tr * .13, H('#ffc0d8'))
     elif aptitude == 'cap':
-        x, y = hx, max(6, hy - r * .82)
-        disc(x, y, r * .6, r * .38, H('#2f7de1'))
-        for i in range(int(x), int(x + r * 1.15)):
-            put(i, y + r * .3, H('#7ab4ff'))
-            put(i, y + r * .3 + 1, DARK)
-        put(x, y - r * .42, H('#ffffff'))
+        x, y = tx, max(6, ty - tr * .82)
+        disc(x, y, tr * .6, tr * .38, H('#2f7de1'))
+        for i in range(int(x), int(x + tr * 1.15)):
+            put(i, y + tr * .3, H('#7ab4ff'))
+            put(i, y + tr * .3 + 1, DARK)
+        put(x, y - tr * .42, H('#ffffff'))
     elif aptitude == 'scarf':
         # Sous la tête, avec un pan qui pend.
         y0 = min(N - 10, hy + r * .72)
@@ -102,7 +123,7 @@ def draw(aptitude, N, species, anchors):
         for i in range(3):
             put(x + i, y0 + 9, DARK)
     elif aptitude == 'flower':
-        x, y = hx - r * .55, max(5, hy - r * .72)
+        x, y = tx - tr * .55, max(5, ty - tr * .72)
         for k in range(5):
             t = math.radians(k * 72 - 90)
             disc(x + 2.6 * math.cos(t), y + 2.6 * math.sin(t), 1.7, 1.7, H('#ffffff'))
@@ -118,9 +139,9 @@ def draw(aptitude, N, species, anchors):
         put(left + 1, ey, H('#c8f4ff'))
         put(left + 2, ey, H('#7aa7e8'))
     elif aptitude == 'crown':
-        w = max(8, int(r * .95)) | 1
-        x0 = int(hx - w / 2)
-        base = int(max(8, hy - r * .82))
+        w = max(8, int(tr * .95)) | 1
+        x0 = int(tx - w / 2)
+        base = int(max(8, ty - tr * .82))
         cells = set()
         for i in range(w):
             peak = min(abs(i), abs(i - w // 2), abs(i - (w - 1)))

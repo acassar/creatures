@@ -5,6 +5,7 @@ Coordonnées sur une grille de 32 : le sol est à 30,4, la créature regarde à 
 """
 import math
 
+import animals
 from rig import H, STAGES, face, outline_of, rasterize, stroke
 
 G = 30.4
@@ -145,6 +146,10 @@ def dog_face(put, ex, ey, k, mood, blink, mouth):
 def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, blink=False,
            mood=None, legs=(0, 0, 0, 0), trunk='down', head_dy=0, ear_flap=1.0, lie=0):
     """Mêmes poses que l'éléphant : `trunk` relevée devient queue dressée."""
+    if name in animals.SPECIES:
+        return animals.render(name, N, stage, ramp, accent or SPECIES[name]['accent'], marks=marks,
+                              anchors=anchors, bob=bob, blink=blink, mood=mood, legs=legs, trunk=trunk,
+                              head_dy=head_dy, ear_flap=ear_flap, lie=lie)
     k = N / 32
     S = STAGES[stage]
     R = [H(c) for c in ramp]
@@ -196,7 +201,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
                 E('ei', x + lean * u + .25, y - h * u - .2, max(.3, w * (.6 - u * .7)), max(.3, w * (.6 - u * .7)), A)
 
     back, rear = bx - brx, bx + brx
-    four = name in ('cat', 'fox', 'redpanda', 'axolotl', 'dragon', 'frog', 'llama', 'dog')
+    four = name in ('cat', 'dragon', 'llama', 'dog')
     tail_end = -3 if up else 0
 
     # --- Derrière le corps ---
@@ -215,18 +220,6 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
                      (hx + hr * .95, hy + hr * (.6 - .5 * ear_flap))), hr * .22, hr * .3, DARK_COAT, -.6)
     if name == 'cat':
         chain('tail', ((back + 1, by), (back - 5, by + 1), (back - 2.5, by - 7 + tail_end)), 1.25, 1.05, sh=-.3)
-    if name == 'fox':
-        tip = (max(2.8, back - 3.2), by - 4.5 + tail_end)
-        chain('tail', ((back + 1, by + 1), (back - 5.5, by + 3), tip), 1.6, 2.6, sh=-.2)
-        E('tail', tip[0], tip[1] - .6, 2.1, 2.1, [H('#8a7a70'), H('#cbbcb0'), H('#f0e6da'), H('#fffaf0')])
-    if name == 'redpanda':
-        x0, y0, x1, y1 = back + 1, by + .5, max(2.5, back - 3.6), by - 5 + tail_end
-        for i in range(19):
-            u = i / 18
-            E('tail', max(2.5, x0 + (x1 - x0) * u), y0 + (y1 - y0) * u + math.sin(u * 3.1) * 2.4, 1.9, 1.9,
-              R, -1.6 if (i // 3) % 2 else .2)
-    if name == 'axolotl':
-        chain('tail', ((back + 1, by), (back - 3, by - 1 + tail_end), (back - 5.5, by + 1.5 + tail_end)), 2.6, .9, sh=-.2)
     if name == 'dragon':
         chain('tail', ((back + 1, by + 1), (back - 6, by + 4), (back - 4.5, by - 3 + tail_end)), 2.1, .7, sh=-.2)
         flap = -2.5 if up else 0
@@ -237,15 +230,7 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         chain('tail', ((back + 1.5, by), (back - .5, by - .5), (back - 1.6, by - 3 + tail_end * .6)), 1.8, .5)
 
     # --- Corps et pattes ---
-    if name == 'octopus':
-        hy = G - hr * .94 - 3.6 + bob * .7 + head_dy * .6 + lie * .5
-        hx = 16
-        for i, (dx, lift) in enumerate(((-1, legs[0]), (-.55, legs[2]), (.5, legs[1]), (1, legs[3]))):
-            x = hx + dx * hr
-            end = (x + dx * 3, G - .8 - lift * .8 - (3 if up and i in (0, 3) else 0))
-            chain('fl' if i in (1, 2) else 'b', ((x, hy + hr * .5), (x + dx * .5, G + .5), end), 1.7, .8, sh=-.5 if i in (1, 2) else 0)
-    else:
-        E('b', bx, by, brx * (1.05 if name == 'duck' else 1), bry, SKULL)
+    E('b', bx, by, brx * (1.05 if name == 'duck' else 1), bry, SKULL)
     if dog:
         # Ventre et poitrail blancs, au bord irrégulier.
         belly = [(bx + brx * .2, by + bry * .5, brx * .76, bry * .5)]
@@ -255,8 +240,8 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         # Quelques mèches grises sur le dos.
         for x, y, rx, ry in ((-.62, -.2, .2, .2), (-.02, -.55, .26, .13), (.55, -.62, .2, .26)):
             E('b', bx + brx * x, by + bry * y, brx * rx, bry * ry, R, -.9)
-    if name in ('duck', 'owl', 'frog'):
-        E('ei', bx + brx * .3, by + bry * .3, brx * .6, bry * .6, A if name != 'duck' else [R[2], R[3], R[4], R[5]])
+    if name == 'duck':
+        E('ei', bx + brx * .3, by + bry * .3, brx * .6, bry * .6, [R[2], R[3], R[4], R[5]])
     if name == 'llama':
         # Toison : des boucles tout autour du dos.
         for i in range(8):
@@ -264,8 +249,8 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
             E('b', bx + math.cos(a) * brx * .86, by + math.sin(a) * bry * .84, brx * .24, brx * .24)
     if four:
         for x, lift in zip((bx - brx * .66, bx + brx * .36), legs[2:]):
-            leg('b', x, by + 1, lw, lift, -1.4 if name == 'redpanda' else 0)
-    if name in ('duck', 'owl'):
+            leg('b', x, by + 1, lw, lift, 0)
+    if name == 'duck':
         feet = [H('#8a4a10'), H('#c9731a'), H('#f29a2e'), H('#ffbe55')]
         for x, lift in zip((bx - brx * .25, bx + brx * .4), (legs[2], legs[3])):
             parts.append(('fl', 'l', x, by + bry - 1, .7, G - lift, feet, 0))
@@ -274,13 +259,8 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         E('e', bx - brx * .25, by - (2.5 if up else 0), brx * .5, bry * .6 * ear_flap, R, -.7)
 
     # --- Derrière la tête ---
-    if name in ('cat', 'fox', 'redpanda'):
-        size = {'cat': (2.3, 4.2), 'fox': (2.7, 5.6), 'redpanda': (2.6, 3.8)}[name]
-        ear('fe', hx + hr * .45, hy - hr * .65, size[0] * hr / 6, size[1] * hr / 6, .9)
-    if name == 'axolotl':
-        for i, (dx, dy) in enumerate(((-3.6, -3.4), (-4.4, -.4), (-3.6, 2.6))):
-            chain('fe', ((hx - hr * .55, hy + dy * .3), (hx - hr * .9 + dx * .4, hy + dy * .7),
-                         (hx - hr * .6 + dx * ear_flap, hy + dy * ear_flap)), 1.15, .6, A, .3)
+    if name == 'cat':
+        ear('fe', hx + hr * .45, hy - hr * .65, 2.3 * hr / 6, 4.2 * hr / 6, .9)
     if name == 'dragon':
         horn = [H('#8a6a4a'), H('#c9a878'), H('#ecd6a8'), H('#fff0d0')]
         for x in (hx - hr * .35, hx + hr * .3):
@@ -288,17 +268,13 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
     if name == 'llama':
         horn_h = 5.2 * hr / 5
         ear('fe', hx + hr * .25, hy - hr * .65, 1.5 * hr / 5, horn_h, .9)
-    if name == 'frog':
-        for x in (hx - hr * .45, hx + hr * .42):
-            E('h', x, hy - hr * .72, hr * .42, hr * .42)
-
     # --- Cou ---
     if name == 'llama':
         chain('h', ((bx + brx * .55, by - bry * .1), (hx - hr * .45, (by + hy) / 2),
                     (hx - hr * .15, hy + hr * .2)), hr * .68, hr * .6, R, .55)
 
     # --- Tête ---
-    E('h', hx, hy, hr * (1.08 if name in ('frog', 'axolotl') else 1), hr * (.86 if name in ('frog', 'axolotl') else .94), SKULL)
+    E('h', hx, hy, hr, hr * .94, SKULL)
     eye = (hx + hr * .3, hy - hr * .18)
     if name == 'cat':
         E('h', hx + hr * .5, hy + hr * .35, hr * .46, hr * .34, R, .7)
@@ -316,20 +292,6 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         # Houppette entre les oreilles.
         for dx, dy, w in ((-.15, -.9, .36), (.2, -.95, .3), (.02, -1.15, .26)):
             E('h', hx + hr * dx, hy + hr * dy, hr * w, hr * w, R, .5)
-    if name == 'fox':
-        cream = [A[1], A[2], A[3], A[3]]
-        E('h', hx + hr * .42, hy + hr * .42, hr * .6, hr * .42, cream)
-        chain('h', ((hx + hr * .5, hy + hr * .2), (hx + hr * 1, hy + hr * .25), (hx + hr * 1.3, hy + hr * .34)), hr * .24, hr * .14)
-        ear('e', hx - hr * .48, hy - hr * .55, 2.9 * hr / 6, 5.8 * hr / 6, -1.2, inner=True)
-    if name == 'redpanda':
-        cream = [A[1], A[2], A[3], WHITE]
-        E('h', hx + hr * .55, hy + hr * .38, hr * .46, hr * .36, cream)
-        E('h', hx + hr * .3, hy - hr * .58, hr * .24, hr * .16, cream)
-        ear('e', hx - hr * .55, hy - hr * .5, 2.8 * hr / 6, 4 * hr / 6, -1.4, inner=True)
-    if name == 'owl':
-        E('h', hx + hr * .28, hy - hr * .08, hr * .68, hr * .72, [A[1], A[2], A[3], A[3]])
-        for x, lean in ((hx - hr * .55, -1.2), (hx + hr * .5, 1.2)):
-            ear('e', x, hy - hr * .6, 1.7 * hr / 6, 3.4 * hr / 6, lean)
     if name == 'dragon':
         E('h', hx + hr * .62, hy + hr * .28, hr * .55, hr * .42, R, .2)
 
@@ -343,12 +305,6 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         marks(put, gid, R, dict(b=(bx * k, by * k, brx * k, bry * k), h=(hx * k, hy * k, hr * k)))
 
     ex2, ey2 = at(*eye)
-    if name == 'redpanda':
-        # Larmes rousses sombres sous l'œil.
-        for q in range(5):
-            put(ex2 + q // 2, ey2 + 4 + q, R[1])
-    if name == 'frog':
-        ex2, ey2 = at(hx + hr * .32, hy - hr * .95)
     if dog:
         # Liste blanche sur le front, et de quoi voir l'œil sur le poil noir.
         for i in range(14):
@@ -381,30 +337,18 @@ def render(name, N, stage, ramp, accent=None, marks=None, anchors=None, bob=0, b
         for a, b in ((0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)):
             put(nx + a, ny + b, INK)
         put(nx + 1, ny, H('#6a6572'))
-    if name in ('fox', 'redpanda'):
-        nx, ny = at(hx + hr * (1.34 if name == 'fox' else .9), hy + hr * (.27 if name == 'fox' else .28))
-        for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
-            put(nx + a, ny + b, INK)
-    if name in ('duck', 'owl'):
+    if name == 'duck':
         orange = [H('#8a4a10'), H('#e0781a'), H('#ffa42e'), H('#ffc766')]
-        x0, y0 = at(hx + hr * (.78 if name == 'duck' else .5), hy + hr * (.12 if name == 'duck' else .1))
-        long, tall = (int(hr * k * .72), int(hr * k * .3)) if name == 'duck' else (int(hr * k * .28), int(hr * k * .36))
+        x0, y0 = at(hx + hr * .78, hy + hr * .12)
+        long, tall = int(hr * k * .72), int(hr * k * .3)
         open_ = 2 if mood in ('joie', 'baille', 'surpris') else 0
         for x in range(long + 1):
-            half = max(0, round(tall * (1 - x / (long + 1) * (.5 if name == 'duck' else 1))))
+            half = max(0, round(tall * (1 - x / (long + 1) * .5)))
             for y in range(-half // 2, half + 1):
                 c = orange[2] if y <= 0 else orange[1]
                 put(x0 + x, y0 + y + (open_ if y > 0 else 0), c)
             put(x0 + x, y0 - half // 2 - 1, orange[0])
             put(x0 + x, y0 + half + 1 + open_, orange[0])
-    if name in ('frog', 'axolotl'):
-        for q in range(int(hr * k * .9)):
-            u = q / (hr * k * .9)
-            put(int((hx + hr * .1) * k) + q, int((hy + hr * (.42 - .14 * u * u)) * k), R[1])
-    if name == 'octopus':
-        for dx, dy in ((-.3, .35), (-.55, .1), (-.2, -.55)):
-            for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
-                spot(hx + hr * dx + a / k, hy + hr * dy + b / k, R[4])
     if name == 'dragon':
         spot(hx + hr * 1.02, hy + hr * .14, INK)
         for i in range(3):
