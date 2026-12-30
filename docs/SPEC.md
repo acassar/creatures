@@ -156,7 +156,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   réglage est propre à chaque appareil ; celui du meneur s'applique. Les réglages
   annoncent environ 3, 9 ou 18 demandes par jour (soignée dès qu'elle réclame).
 - **SOIN-03** Sous 30, la créature réclame. Un œuf ne réclame rien.
-- **SOIN-04** Une créature au repos ou en sortie a ses jauges figées.
+- **SOIN-04** Seule une créature au repos a ses jauges figées. En sortie, elles
+  baissent comme à la maison ; elle ne réclame et ne boude qu'une fois rentrée.
 - **SOIN-05** Nourrir ou jouer remplit la jauge, efface la bouderie et la rend
   joyeuse un moment. Possible seulement si elle est affichée, éclose et à la maison.
 - **SOIN-06** Seul un soin **réclamé** rapporte 20 XP (plafond 60 par jour).
@@ -204,8 +205,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   application fermée comprise.
 - **SORT-02** Une seule créature dehors à la fois pour toute la partie. Il faut
   qu'elle soit affichée et éclose. Partie ailleurs, elle est d'abord rappelée.
-- **SORT-03** Dehors : absente de l'écran et de chez les amis, jauges figées, pas de
-  soin ni de friandise.
+- **SORT-03** Dehors : absente de l'écran et de chez les amis, pas de soin ni de
+  friandise. Ses jauges baissent (SOIN-04).
 - **SORT-04** Rappelée avant l'heure, elle rentre les mains vides et sans XP.
 - **SORT-05** Au retour : un objet, l'XP, une fête, une annonce, et la trouvaille
   posée au carton. Peut-être un œuf (OEUF-05).

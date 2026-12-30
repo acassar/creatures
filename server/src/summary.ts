@@ -36,7 +36,7 @@ export function summarize(data: string | null, now = Date.now()): Summary | null
   // Une partie « PC » d'avant `drainedAt` porte une annonce périmée.
   const next = state.computer && state.drainedAt === undefined ? null : state.nextRequest
   const due =
-    next && next.id === creature.id && next.at <= now && (next.need === 'hunger' || next.need === 'play')
+    next && home.some((c) => c.id === next.id) && next.at <= now && (next.need === 'hunger' || next.need === 'play')
       ? (next.need as 'hunger' | 'play')
       : null
   return {

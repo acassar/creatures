@@ -81,7 +81,7 @@ export interface Creature {
   shown: boolean
   /** L'accessoire qu'elle porte. */
   wearing: AccessoryId | null
-  /** Partie en sortie : absente de l'écran, ses jauges ne bougent pas. */
+  /** Partie en sortie : absente de l'écran. Ses jauges baissent ; seul le repos les fige. */
   outing: Outing | null
 }
 
