@@ -139,7 +139,6 @@ function chooseEgg(code: string) {
 }
 async function sendEgg() {
   if (!eggs.value.some((c) => c.id === chosenEgg.value)) return
-  if (!confirming.value) return void (confirming.value = true)
   confirming.value = false
   given.value = ''
   const code = egging.value
@@ -156,6 +155,8 @@ const pick = computed(() => ownCreatures.value.find((c) => c.id === picked.value
 const minutes = ref<number | ''>('')
 const nameShown = (code: string) =>
   nameOf(code)?.name || t('mon ami', 'my friend', 'meinem Freund')
+/** Après « für », l'allemand veut un autre cas. */
+const nameFor = (code: string) => nameOf(code)?.name || t('mon ami', 'my friend', 'meinen Freund')
 function sendCreature() {
   if (!pick.value || nameOf(visiting.value)?.online === false) return
   const duration = typeof minutes.value === 'number' && minutes.value > 0 ? minutes.value : null
@@ -200,7 +201,7 @@ function label({ gift }: Parcel) {
     }}
   </p>
   <template v-else-if="gifting">
-    <h3>{{ t(`Objet pour ${nameShown(gifting)}`, `Item for ${nameShown(gifting)}`, `Gegenstand für ${nameShown(gifting)}`) }}</h3>
+    <h3>{{ t(`Objet pour ${nameFor(gifting)}`, `Item for ${nameFor(gifting)}`, `Gegenstand für ${nameFor(gifting)}`) }}</h3>
     <fieldset v-if="items.length" class="destinations">
       <legend>{{ t('Quel objet', 'Which item', 'Welcher Gegenstand') }}</legend>
       <div>
@@ -224,12 +225,12 @@ function label({ gift }: Parcel) {
       <button :disabled="!chosenItem || !state.items[chosenItem] || giving" @click="sendItem">
         {{ t('Envoyer', 'Send', 'Losschicken') }}
       </button>
-      <button @click="gifting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
+      <button :disabled="giving" @click="gifting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
     </div>
     <p v-if="given" class="note" role="status">{{ given }}</p>
   </template>
   <template v-else-if="egging">
-    <h3>{{ t(`Œuf pour ${nameShown(egging)}`, `Egg for ${nameShown(egging)}`, `Ei für ${nameShown(egging)}`) }}</h3>
+    <h3>{{ t(`Œuf pour ${nameFor(egging)}`, `Egg for ${nameFor(egging)}`, `Ei für ${nameFor(egging)}`) }}</h3>
     <fieldset v-if="eggs.length" class="destinations">
       <legend>{{ t('Quel œuf', 'Which egg', 'Welches Ei') }}</legend>
       <div>
@@ -250,15 +251,14 @@ function label({ gift }: Parcel) {
       }}
     </p>
     <div class="row">
-      <button :disabled="!eggs.some((c) => c.id === chosenEgg) || giving" @click="sendEgg">
-        {{
-          confirming
-            ? t('Confirmer : l’œuf part pour de bon', 'Confirm: the egg leaves for good', 'Bestätigen: Das Ei geht für immer')
-            : t('Offrir', 'Give', 'Schenken')
-        }}
+      <button :disabled="!eggs.some((c) => c.id === chosenEgg) || giving || confirming" @click="confirming = true">
+        {{ t('Offrir', 'Give', 'Schenken') }}
       </button>
-      <button @click="egging = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
+      <button :disabled="giving" @click="egging = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
     </div>
+    <button v-if="confirming && eggs.some((c) => c.id === chosenEgg)" :disabled="giving" @click="sendEgg">
+      {{ t('Confirmer : l’œuf part pour de bon', 'Confirm: the egg leaves for good', 'Bestätigen: Das Ei geht für immer') }}
+    </button>
     <p v-if="given" class="note" role="status">{{ given }}</p>
   </template>
   <template v-else-if="visiting">
