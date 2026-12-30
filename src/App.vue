@@ -130,8 +130,10 @@ function openNews() {
   const { creature, at } = news.value!
   seenFound.value = at
   localStorage.setItem(FOUND_KEY, String(at))
-  if (creature.shown) selected.value = creature.id
   guest.value = null
+  // Mise au repos depuis : pas de menu à elle, la liste.
+  if (!creature.shown) return void (panel.value = 'collection')
+  selected.value = creature.id
   panel.value = 'status'
 }
 /** Depuis la liste du menu général, y compris pour celle qui n'est pas là. */
@@ -182,13 +184,15 @@ const panelLeft = computed(() => {
 
 /** Le menu général ne suit aucune créature : en bas à droite de l'écran principal. */
 const general = computed(() => {
-  const main = floors.value.find((f) => f.primary)
+  // Sous un plein écran, un autre : le menu ne se pose pas sur un jeu.
+  const free = floors.value.filter((f) => !f.covered)
+  const main = free.find((f) => f.primary) ?? free[0]
   const right = main ? main.left + main.width : width.value
   return { left: `${Math.max(main?.left ?? 0, right - 348)}px`, ...above(main?.lift) }
 })
-/** Le menu ouvert : celui de la créature suit la sienne. */
+/** Celui d'une créature la suit ; absente, il se pose comme le menu général. */
 const place = computed(() =>
-  isGeneral(panel.value)
+  isGeneral(panel.value) || (panel.value === 'status' && !here.value.some((r) => r.creature.id === current.value?.id))
     ? general.value
     : { left: `${panelLeft.value}px`, ...above(monitor.value?.lift) },
 )
@@ -505,7 +509,7 @@ onUnmounted(() => {
       )
     }}
   </div>
-  <button v-if="game.late.value && !fullscreen" class="toast" :style="atRight" @click="game.late.value = null">
+  <button v-if="game.late.value && !fullscreen" class="toast late" :style="atRight" @click="game.late.value = null">
     {{ giftMessage(game.late.value.reply, game.late.value.egg) }}
   </button>
   <div v-if="farewell && !fullscreen" class="toast" :style="atRight" role="status">

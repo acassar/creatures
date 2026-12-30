@@ -101,9 +101,9 @@ async function send(code: string, id: ItemId) {
       <p v-else class="note">
         {{
           t(
-            'Ajoute un ami (touche une créature, onglet Amis) pour lui envoyer cet objet.',
-            'Add a friend (tap a creature, Friends tab) to send them this item.',
-            'Füge einen Freund hinzu (Kreatur antippen, Tab „Freunde“), um ihm das zu schicken.',
+            'Ajoute un ami (menu général, onglet Amis) pour lui envoyer cet objet.',
+            'Add a friend (main menu, Friends tab) to send them this item.',
+            'Füge einen Freund hinzu (Hauptmenü, Tab „Freunde“), um ihm das zu schicken.',
           )
         }}
       </p>

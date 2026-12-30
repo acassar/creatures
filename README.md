@@ -109,7 +109,7 @@ un bord et entre en même temps par le bord du voisin.
 - Avec la synchro, le téléphone entre dans la rangée. Leur ordre se
   règle dans **Réglages**. Elles partent parfois d'elles-mêmes, et on peut les
   pousser contre un bord.
-- Onglet **Compagnon**, rubrique **Voyage** : l'envoyer sur un écran, un moniteur ou
+- Menu de la créature (au clic), rubrique **Voyage** : l'envoyer sur un écran, un moniteur ou
   chez un ami, pour quelques minutes ou jusqu'à nouvel ordre, et la rappeler.
 
 ## Synchro

@@ -1525,3 +1525,7 @@ details.day[open] + .track.day {
   padding: 2px 8px;
   font-size: 12px;
 }
+/* La réponse tardive à un envoi passe devant le menu, qui occupe le même coin. */
+.toast.late {
+  z-index: 3;
+}
