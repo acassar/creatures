@@ -82,6 +82,11 @@ La page et l'application existent en français, anglais et allemand : la langue 
 celle de l'appareil (anglais pour les autres) et se change dans **Réglages**, menu de
 l'icône près de l'horloge compris. L'installeur suit la langue de Windows.
 
+## Guide
+
+Dans l'onglet Collection, le bouton « Guide » résume l'XP, les œufs, les raretés et l'âge des créatures, sur PC
+comme sur téléphone.
+
 ## Sorties
 
 Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)

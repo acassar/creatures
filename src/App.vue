@@ -17,6 +17,7 @@ import Creature from './ui/Creature.vue'
 import FriendsPanel from './ui/FriendsPanel.vue'
 import OutingSection from './ui/OutingSection.vue'
 import GuestPanel from './ui/GuestPanel.vue'
+import Guide from './ui/Guide.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
 import ScreensPanel from './ui/ScreensPanel.vue'
@@ -29,7 +30,7 @@ import { useGame } from './useGame'
 import { useScenes } from './useScenes'
 import { useTravel, type Resident } from './useTravel'
 
-type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'box'
+type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'box' | 'guide'
 
 const game = useGame()
 const { state, settings, fullscreen, ready, loadFailed, syncStatus, friendCode, friends } =
@@ -618,7 +619,7 @@ onUnmounted(() => {
           <button :aria-pressed="panel === 'status'" @click="panel = 'status'">
             {{ t('Compagnon', 'Companion', 'Gefährte') }}
           </button>
-          <button :aria-pressed="panel === 'collection'" @click="panel = 'collection'">
+          <button :aria-pressed="panel === 'collection' || panel === 'guide'" @click="panel = 'collection'">
             {{ t('Collection', 'Collection', 'Sammlung') }}
           </button>
           <button :aria-pressed="panel === 'friends'" @click="panel = 'friends'">
@@ -633,6 +634,7 @@ onUnmounted(() => {
         </button>
       </header>
       <BoxPanel v-if="panel === 'box'" :state="state" @wear="onTake" />
+      <Guide v-else-if="panel === 'guide'" />
       <template v-else-if="panel === 'status' && current">
         <StatusPanel
           :key="current.id"
@@ -665,11 +667,12 @@ onUnmounted(() => {
         />
         <TravelPanel v-if="!current.outing" :key="current.id" :travel="travel" :id="current.id" />
       </template>
-      <CollectionPanel
-        v-else-if="panel === 'collection'"
-        :state="state"
-        @show="game.show"
-      />
+      <template v-else-if="panel === 'collection'">
+        <button @click="panel = 'guide'">
+          {{ t('Guide : XP, œufs et raretés', 'Guide: XP, eggs and rarities', 'Anleitung: XP, Eier, Seltenheit') }}
+        </button>
+        <CollectionPanel :state="state" @show="game.show" />
+      </template>
       <FriendsPanel
         v-else-if="panel === 'friends'"
         :state="state"

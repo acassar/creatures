@@ -1318,3 +1318,131 @@ button.toast {
 details.day[open] + .track.day {
   display: none;
 }
+
+/* Le guide. */
+.guide,
+.guide section,
+.guide section > div:not(.guide-tier, .guide-mystery) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.guide {
+  gap: 16px;
+}
+.guide-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+}
+.guide-list dt {
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: bold;
+  text-align: right;
+}
+.guide-list dd {
+  margin: 0;
+}
+.guide-tier,
+.guide-mystery {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide-tier > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.guide-tier strong {
+  color: var(--tint);
+}
+.guide .portrait {
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+.guide-odds {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.guide-odds i,
+.guide-key span::before {
+  background: var(--tint);
+}
+.guide-nums {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  color: var(--tint);
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
+}
+.panel .guide-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.guide-key span::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+  content: '';
+}
+.guide .rarity-common {
+  --tint: #8d96bd;
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0;
+  border-radius: 8px;
+  background: var(--raised);
+  text-align: center;
+}
+.guide-unknown {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px dashed var(--tint);
+  border-radius: 8px;
+  color: var(--tint);
+  font-size: 26px;
+  font-weight: bold;
+}
+.guide-times {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.guide-times th,
+.guide-times td {
+  padding: 3px 4px;
+  border-top: 1px solid var(--raised);
+  text-align: right;
+}
+.guide-times th:first-child {
+  text-align: left;
+}
+.panel .guide h3 {
+  margin: 0;
+}
