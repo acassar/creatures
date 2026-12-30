@@ -3,8 +3,8 @@ import { applyAction, packState, parseAction } from '../src/core/actions'
 import { visitorOf } from '../src/core/friends'
 import { parseSave } from '../src/core/save'
 import { addEgg, newGame, startGame } from '../src/core/game'
-import { canOpen, giftableEggs, parseGift, type Parcel } from '../src/core/gifts'
-import { DAILY_CAPS, MAX_CREATURES, STAGE_XP, TREAT_XP } from '../src/core/rules'
+import { giftableEggs, parseGift, type Parcel } from '../src/core/gifts'
+import { DAILY_CAPS, STAGE_XP, TREAT_XP } from '../src/core/rules'
 import type { GameState } from '../src/core/types'
 
 const today = '2026-12-29'
@@ -68,13 +68,10 @@ describe('cadeaux', () => {
     expect(parseGift({ kind: 'treat', courier: { species: 'licorne' } })).toEqual({ kind: 'treat' })
   })
 
-  it('un œuf reçu garde son espèce et attend une place', () => {
+  it('un œuf reçu garde son espèce', () => {
     const gift = { kind: 'egg', species: 'dragon', variant: 'epic' } as const
     const after = applyAction(hatched(), { kind: 'open', parcel: parcel(gift) }, today)
     expect(after.creatures[1]).toMatchObject({ species: 'dragon', variant: 'epic', xp: 0 })
-    let full = hatched()
-    while (full.creatures.length < MAX_CREATURES) full = addEgg(full, () => 0)
-    expect(canOpen(full, gift)).toBe(false)
   })
 
   it('un objet change de maison', () => {

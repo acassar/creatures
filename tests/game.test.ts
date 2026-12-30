@@ -27,6 +27,7 @@ import {
   stageFor,
   visibleAptitudes,
 } from '../src/core/rules'
+import { parseSave } from '../src/core/save'
 import { SPECIES } from '../src/core/species'
 import type { Activity, Creature, Demand, GameState } from '../src/core/types'
 
@@ -173,14 +174,15 @@ describe('œufs et compagnons', () => {
     expect(first(startGame(newGame(today), zero)).species).toBe('elephant')
     expect(startGame(rare, zero)).toBe(rare)
   })
-  it('donne un œuf à chaque palier, dix créatures au plus', () => {
+  it('donne un œuf à chaque palier, sans limite de créatures', () => {
     let s = set({ ...started(), playerXp: EGG_EVERY_XP - 1 }, { xp: 100 })
     s = reward(s, 'care', 20, today)
     expect(s.creatures).toHaveLength(2)
     for (let i = 0; i < 20; i++) s = addEgg(s)
-    expect(s.creatures).toHaveLength(10)
+    expect(s.creatures).toHaveLength(22)
     expect(shownCount(s)).toBe(3)
-    expect(new Set(s.creatures.map((c) => c.id)).size).toBe(10)
+    expect(new Set(s.creatures.map((c) => c.id)).size).toBe(22)
+    expect(parseSave(JSON.stringify({ state: s }), today)!.state.creatures).toHaveLength(22)
   })
   it('fige celles qui se reposent et en garde au moins une', () => {
     let s = addEgg(started(), zero)

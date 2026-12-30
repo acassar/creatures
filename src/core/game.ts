@@ -11,7 +11,6 @@ import {
   HATCH_MS,
   LONG_DAY_SECONDS,
   IDLE_AFTER_SECONDS,
-  MAX_CREATURES,
   MAX_FRIENDS,
   MAX_NAME,
   MAX_SHOWN,
@@ -104,7 +103,6 @@ export function addEgg(
   random: () => number = Math.random,
   rarity?: Variant,
 ): GameState {
-  if (state.creatures.length >= MAX_CREATURES) return state
   const id = nextId(state)
   const obtained = [...state.uniques, ...state.creatures.map((c) => c.species)]
   const shellRarity = rarity ?? drawRarity(random(), EGG_ODDS)

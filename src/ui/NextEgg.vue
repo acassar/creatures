@@ -6,7 +6,6 @@ import {
   DAILY_BONUS_XP,
   EGG_EVERY_XP,
   EGG_ODDS,
-  MAX_CREATURES,
   OUTING_EGG_ODDS,
   xpToNextEgg,
 } from '../core/rules'
@@ -18,7 +17,6 @@ import { eggUrl } from './sprites'
 
 const props = defineProps<{ state: GameState }>()
 
-const full = computed(() => props.state.creatures.length >= MAX_CREATURES)
 const left = computed(() => xpToNextEgg(props.state.playerXp))
 const done = computed(() => Math.max(0, EGG_EVERY_XP - left.value))
 const percent = computed(() => Math.floor((done.value / EGG_EVERY_XP) * 100))
@@ -33,40 +31,29 @@ const outing = (odds: number) => (Math.round(odds * 1000) / 10).toLocaleString(l
 
 <template>
   <h2>{{ t('Prochain œuf', 'Next egg', 'Nächstes Ei') }}</h2>
-  <p v-if="full" class="note">
+  <span class="next-egg" aria-hidden="true" :style="{ backgroundImage: `url('${eggUrl(0)}')` }" />
+  <div class="gauge xp">
+    <span>{{ done }} / {{ EGG_EVERY_XP }} XP</span>
+    <span>{{ percent }} %</span>
+    <div
+      class="track"
+      role="meter"
+      :aria-label="t('Prochain œuf', 'Next egg', 'Nächstes Ei')"
+      :aria-valuenow="done"
+      :aria-valuemax="EGG_EVERY_XP"
+    >
+      <i :style="{ width: `${percent}%` }" />
+    </div>
+  </div>
+  <p>
     {{
       t(
-        `Tes ${MAX_CREATURES} places sont prises : aucun œuf ne peut arriver.`,
-        `All ${MAX_CREATURES} places are taken: no egg can arrive.`,
-        `Alle ${MAX_CREATURES} Plätze sind belegt: Es kann kein Ei kommen.`,
+        `Encore ${left} XP : environ ${fast} j en prenant tout, ${slow} j sans rien faire.`,
+        `${left} XP to go: about ${fast} d if you get everything, ${slow} d doing nothing.`,
+        `Noch ${left} XP: etwa ${fast} T, wenn du alles holst, ${slow} T ohne Zutun.`,
       )
     }}
   </p>
-  <template v-else>
-    <span class="next-egg" aria-hidden="true" :style="{ backgroundImage: `url('${eggUrl(0)}')` }" />
-    <div class="gauge xp">
-      <span>{{ done }} / {{ EGG_EVERY_XP }} XP</span>
-      <span>{{ percent }} %</span>
-      <div
-        class="track"
-        role="meter"
-        :aria-label="t('Prochain œuf', 'Next egg', 'Nächstes Ei')"
-        :aria-valuenow="done"
-        :aria-valuemax="EGG_EVERY_XP"
-      >
-        <i :style="{ width: `${percent}%` }" />
-      </div>
-    </div>
-    <p>
-      {{
-        t(
-          `Encore ${left} XP : environ ${fast} j en prenant tout, ${slow} j sans rien faire.`,
-          `${left} XP to go: about ${fast} d if you get everything, ${slow} d doing nothing.`,
-          `Noch ${left} XP: etwa ${fast} T, wenn du alles holst, ${slow} T ohne Zutun.`,
-        )
-      }}
-    </p>
-  </template>
 
   <h3>{{ t("Aujourd'hui", 'Today', 'Heute') }}</h3>
   <DayXp :state="state" />

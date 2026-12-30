@@ -9,9 +9,10 @@ export type Device = 'desktop' | 'phone'
 export const RANK: Record<Device, number> = { desktop: 1, phone: 0 }
 
 export const MIN_KEY_LENGTH = 24
-export const MAX_DATA_BYTES = 64 * 1024
-/** Un suiveur peut proposer sa partie entière au meneur. */
-export const MAX_RELAY_BYTES = 16 * 1024
+/** Les créatures ne sont pas limitées : de quoi en garder quelques milliers. */
+export const MAX_DATA_BYTES = 1024 * 1024
+/** Un suiveur peut proposer sa partie entière au meneur, échappée dans le message. */
+export const MAX_RELAY_BYTES = MAX_DATA_BYTES * 2
 
 /** Serveur → appareil, à la connexion et à chaque changement. */
 export interface SpaceMessage {

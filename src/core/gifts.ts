@@ -6,7 +6,7 @@
 import { visitorCreature, type Visitor } from './friends'
 import { newCreature, nextId, reward, shownCount, update, withUnique } from './game'
 import { addItem, isItem, type ItemId } from './items'
-import { MAX_CREATURES, MAX_SHOWN, stageFor, TREAT_XP } from './rules'
+import { MAX_SHOWN, stageFor, TREAT_XP } from './rules'
 import { SPECIES } from './species'
 import type { Creature, GameState, Shell, Species, Variant } from './types'
 
@@ -82,13 +82,8 @@ export function give(state: GameState, offer: Offer): GameState {
   return { ...state, creatures, given: [...state.given, offer.id], trades }
 }
 
-/** Faux tant qu'il n'y a pas de quoi l'accueillir : le cadeau attend. */
-export function canOpen(state: GameState, gift: GiftContent): boolean {
-  return gift.kind !== 'egg' || state.creatures.length < MAX_CREATURES
-}
-
 export function openGift(state: GameState, parcel: Parcel): GameState {
-  if (state.opened.includes(parcel.id) || !canOpen(state, parcel.gift)) return state
+  if (state.opened.includes(parcel.id)) return state
   const opened = [...state.opened, parcel.id].slice(-MAX_OPENED)
   const next = { ...state, opened, trades: state.trades + 1 }
   const gift = parcel.gift

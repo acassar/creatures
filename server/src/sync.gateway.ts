@@ -62,7 +62,7 @@ interface Space {
   // Les clients (application, extension, téléphone) n'utilisent aucun cookie :
   // le code de synchro est la seule autorisation.
   cors: { origin: true },
-  maxHttpBufferSize: MAX_DATA_BYTES * 2,
+  maxHttpBufferSize: MAX_RELAY_BYTES + 1024,
 })
 export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly store = new Store(config().dataDir, config().maxSpaces)
