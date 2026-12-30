@@ -153,8 +153,7 @@ export function useGame() {
           })
         }
       }
-      // Les sorties durent en temps réel, même en pause. Après le battement : sans PC,
-      // le temps passé dehors ne doit pas vider ses jauges. Le serveur d'abord : la
+      // Les sorties durent en temps réel, même en pause. Le serveur d'abord : la
       // partie à jour y est peut-être déjà rentrée avec autre chose.
       if (!following.value && !stillConnecting(now)) state.value = comeBack(state.value, Date.now())
       // Les œufs de l'accueil, enregistrés aussitôt : relancer ne les rejoue pas.

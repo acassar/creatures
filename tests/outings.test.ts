@@ -49,7 +49,7 @@ describe('sorties', () => {
     expect(leave(back, 2, 'beach', HOUR).creatures[1]!.outing).toBeTruthy()
   })
 
-  it('[SORT-03] [SOIN-04] dehors, ses jauges ne bougent pas et on ne la soigne pas', () => {
+  it('[SORT-03] [SOIN-04] dehors, ses jauges baissent et on ne la soigne pas', () => {
     const out = leave(hatched(), 1, 'beach', 0)
     const worked = tick(out, { idleSeconds: 0, category: 'code', music: false }, {
       seconds: 3600,
@@ -57,7 +57,10 @@ describe('sorties', () => {
     })
     // Dehors elle grandit quand même, de l'XP automatique.
     const later = drain({ ...worked, drainedAt: 1 }, 1 + HOUR, 'normal')
+    // Le temps actif seul ne les touche pas : elles baissent avec le temps réel.
     expect(only(worked).gauges).toEqual(only(out).gauges)
+    expect(only(later).gauges.hunger).toBeLessThan(only(out).gauges.hunger)
+    expect(only(later).gauges.play).toBeLessThan(only(out).gauges.play)
     expect(only(later).xp).toBeGreaterThan(only(out).xp)
     expect(care(out, 1, 'hunger', TODAY)).toBe(out)
     expect(profileOf(out).creatures).toEqual([])
@@ -68,16 +71,20 @@ describe('sorties sans PC', () => {
   const start = 1_000_000_000_000
   const solo = () => ({ ...leave(hatched(), 1, 'garden', start), drainedAt: start })
 
-  it('les jauges baissent à partir du retour', () => {
-    const during = drain(solo(), start + HOUR, 'normal')
-    expect(only(during).gauges).toEqual({ hunger: 100, play: 100 })
-    const after = drain(solo(), start + 25 * HOUR, 'normal')
-    expect(only(after).gauges.hunger).toBeLessThan(30)
+  it('[SOIN-04] les jauges baissent dehors, pas au repos', () => {
+    let state = addEgg(solo(), () => 0, 'common')
+    state = update(state, 2, (c) => ({ ...c, xp: STAGE_XP.baby, shown: false }))
+    const during = drain(state, start + HOUR, 'normal')
+    expect(only(during).gauges.hunger).toBeLessThan(100)
+    expect(during.creatures[1]!.gauges).toEqual({ hunger: 100, play: 100 })
   })
 
   it('la prochaine demande se compte après le retour', () => {
     const next = nextRequest(solo(), 'normal', start)!
-    expect(next.at).toBeGreaterThan(start + 5 * HOUR)
+    expect(next.at).toBeGreaterThan(start + 4 * HOUR)
+    // Passée sous le seuil dehors, elle réclame dès son retour.
+    const hungry = update(solo(), 1, (c) => ({ ...c, gauges: { hunger: 5, play: 100 } }))
+    expect(nextRequest(hungry, 'normal', start)!.at).toBe(start + HOUR)
   })
 
   it('toutes dehors, la rencontre du jour reste à faire', () => {

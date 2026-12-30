@@ -227,15 +227,14 @@ export function drain(
   const creatures = state.creatures.map((c) => {
     if (!c.shown) return c
     if (stageFor(c.xp) === 'egg') return hatch(c, gap, first)
-    // En sortie, seul le temps écoulé depuis son retour compte.
-    const home = c.outing ? Math.max(0, Math.min(gap, now - c.outing.until)) : gap
-    if (!home) return c
+    // En sortie aussi, les jauges baissent : seul le repos les fige.
+    if (!gap) return c
     const gauges = { ...c.gauges }
     for (const need of NEEDS) {
-      gauges[need] = Math.max(0, gauges[need] - (home / 1000) * drainPerSecond(need, demand))
+      gauges[need] = Math.max(0, gauges[need] - (gap / 1000) * drainPerSecond(need, demand))
     }
     const after = { ...c, gauges }
-    if (home >= MISSED_MS && requests(after).length) {
+    if (gap >= MISSED_MS && requests(after).length) {
       after.ignoredSeconds = Math.max(after.ignoredSeconds, SULK_AFTER)
     }
     return after
