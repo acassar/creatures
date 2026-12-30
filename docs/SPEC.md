@@ -241,15 +241,21 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **OBJ-02** Une créature porte au plus un accessoire ; l'ancien retourne au carton.
   Les souvenirs ne se portent pas. 999 exemplaires au plus par objet.
 - **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
-  l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir.
+  l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir. Sur
+  PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
+  propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
 ## 9. Affichage, écrans et animations
 
 - **AFF-01** 3 créatures affichées au plus, au moins une. Les autres se reposent,
   figées (ni XP, ni jauges, ni éclosion, ni aptitudes).
-- **AFF-02** Un panneau par créature : Compagnon, Collection (mes compagnons,
-  prochain œuf, carnet), Amis, Réglages. Toucher à côté, Échap ou « retour » le
-  ferme. Une créature se fait glisser.
+- **AFF-02** Deux menus distincts. Toucher une créature ouvre **son** menu (soins,
+  nom, sortie, voyage). Le **menu général** a Collection (mes compagnons, prochain
+  œuf, carnet), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
+  près de l'horloge sur PC, par le bouton « Menu » sur la page. « Mes compagnons »
+  ouvre aussi le menu de chaque créature affichée, même absente de l'écran, et dit
+  où elle est. Toucher à côté, Échap ou « retour » ferme. Une créature se fait
+  glisser.
 - **AFF-03** Nom d'une créature : 20 caractères au plus, vide = nom de l'espèce. Il
   suit la synchro et n'est pas montré aux amis.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
@@ -258,11 +264,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.
-- **BUR-03** « Cacher les créatures » : elles continuent de vivre ; retour par
+- **BUR-03** « Cacher les créatures » (menu général) : elles continuent de vivre ; retour par
   l'icône près de l'horloge. Menu de l'icône : afficher ou cacher, réglages, pause,
   quitter.
-- **BUR-04** Une seule instance ; relancer l'appli fait réapparaître les créatures et
-  rappelle celles parties ailleurs.
+- **BUR-04** Une seule instance ; relancer l'appli fait réapparaître les créatures
+  cachées et ouvre le menu général. Celles parties ailleurs y restent.
 - **DEP-01** Plusieurs moniteurs : elles passent de l'un à l'autre. Plusieurs
   appareils synchronisés : les écrans forment une rangée, de gauche à droite,
   réordonnable ; une créature est sur un seul écran à la fois.

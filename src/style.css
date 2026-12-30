@@ -1503,3 +1503,29 @@ details.day[open] + .track.day {
   font-size: 24px;
   font-weight: bold;
 }
+
+/* Page : le menu général, en haut pour ne rien cacher des créatures. */
+.elsewhere.menu {
+  top: max(8px, env(safe-area-inset-top));
+  bottom: auto;
+}
+/* Une ligne par compagnon : l'afficher ou non, et son menu. */
+.panel .companion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel .companion label {
+  flex: 1;
+  min-width: 0;
+}
+.panel .companion button {
+  flex-shrink: 0;
+  max-width: 40%;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+/* La réponse tardive à un envoi passe devant le menu, qui occupe le même coin. */
+.toast.late {
+  z-index: 3;
+}
