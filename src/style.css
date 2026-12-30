@@ -1287,3 +1287,34 @@ button.toast {
 .home .popup {
   margin-bottom: 8dvh;
 }
+
+/* Les gains du jour : vert quand la source est pleine. */
+.gauge.xp.full {
+  --fill: #6fd68a;
+}
+.note.how {
+  margin-top: 0;
+  font-size: 11px;
+}
+.track.day {
+  --fill: var(--accent);
+  height: 6px;
+}
+.track.day i {
+  display: block;
+  height: 100%;
+}
+.eggs .rarity-common {
+  --tint: #8d96bd;
+}
+.panel .eggs button.rarity-rare,
+.panel .eggs button.rarity-epic,
+.panel .eggs button.rarity-legendary {
+  border-color: var(--tint);
+}
+.panel .eggs button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+details.day[open] + .track.day {
+  display: none;
+}

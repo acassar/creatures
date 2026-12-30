@@ -5,7 +5,7 @@ import { parseOuting } from './outings'
 import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
 import { TEMPERS } from './temper'
-import type { Creature, GameState, Settings, Species } from './types'
+import type { Creature, GameState, Settings, Species, Variant } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   demand: 'normal',
@@ -36,6 +36,7 @@ function parseCreature(raw: any, id: number): Creature {
     species: Object.hasOwn(SPECIES, raw?.species) ? raw.species : 'elephant',
     variant: VARIANTS.includes(raw?.variant) ? raw.variant : 'common',
     shell: [1, 2, 3].includes(raw?.shell) ? raw.shell : 0,
+    egg: VARIANTS.includes(raw?.egg) ? raw.egg : 'common',
     nickname: typeof raw?.nickname === 'string' ? cleanName(raw.nickname) : '',
     xp: num(raw?.xp, 0),
     gauges: { hunger: num(raw?.gauges?.hunger, 100), play: num(raw?.gauges?.play, 100) },
@@ -76,6 +77,11 @@ function parseState(s: any, today: string): GameState | null {
     while (shownCount(state) > MAX_SHOWN) state.creatures.findLast((c) => c.shown)!.shown = false
     if (state.creatures.length && !shownCount(state)) state.creatures[0]!.shown = true
   }
+  state.outingEggAt = num(s.outingEggAt, 0)
+  state.autoXp = num(s.autoXp, 0)
+  state.starters = strings(s.starters)
+    .filter((x): x is Variant => VARIANTS.includes(x))
+    .slice(0, 3)
   state.items = parseItems(s.items)
   state.treats = (Array.isArray(s.treats) ? s.treats : [])
     .filter((x: any) => typeof x?.id === 'string' && typeof x.from === 'string')
@@ -83,14 +89,17 @@ function parseState(s: any, today: string): GameState | null {
     .slice(-MAX_TREATS)
   state.found =
     isItem(s.found?.item) && typeof s.found.id === 'number' && typeof s.found.at === 'number'
-      ? { id: s.found.id, item: s.found.item, at: s.found.at }
+      ? { id: s.found.id, item: s.found.item, at: s.found.at, ...(s.found.egg === true && { egg: true }) }
       : null
   state.day = {
     date: typeof s.day?.date === 'string' ? s.day.date : today,
-    activityXp: num(s.day?.activityXp, 0),
-    careBonuses: num(s.day?.careBonuses, 0),
+    xp: {
+      care: num(s.day?.xp?.care, 0),
+      outings: num(s.day?.xp?.outings, 0),
+      friends: num(s.day?.xp?.friends, 0),
+    },
+    activeSeconds: num(s.day?.activeSeconds, 0),
     met: strings(s.day?.met),
-    snacks: num(s.day?.snacks, 0),
   }
   // Sauvegarde d'avant ce champ : seul un PC détecte des aptitudes.
   state.computer =
@@ -100,7 +109,6 @@ function parseState(s: any, today: string): GameState | null {
   // cette date est périmée et viderait les jauges d'un coup.
   const stale = s.drainedAt === undefined && state.computer
   state.drainedAt = stale ? 0 : num(s.drainedAt ?? s.seenAt, 0)
-  state.visitAt = num(s.visitAt, 0)
   const next = stale ? null : s.nextRequest
   if (next && (next.need === 'hunger' || next.need === 'play')) {
     state.nextRequest = { id: num(next.id, 0), need: next.need, at: num(next.at, 0) }

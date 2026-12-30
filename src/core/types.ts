@@ -1,5 +1,6 @@
 import type { AccessoryId, ItemId, Items } from './items'
 import type { Outing } from './outings'
+import type { XpSource } from './rules'
 
 export type Stage = 'egg' | 'baby' | 'child' | 'teen' | 'adult' | 'senior'
 export type Variant = 'common' | 'rare' | 'epic' | 'legendary'
@@ -61,6 +62,8 @@ export interface Creature {
   variant: Variant
   /** Allure de l'œuf choisi à l'accueil ; 0 : l'œuf ordinaire. */
   shell: Shell
+  /** Rareté de l'œuf dont elle sort : elle a réglé ses chances et fait son allure. */
+  egg: Variant
   /** XP propre, jamais diminuée par le jeu. */
   xp: number
   /** Jauges de 0 (vide) à 100 (satisfaite). */
@@ -85,30 +88,35 @@ export interface Creature {
 export interface GameState {
   version: 2
   creatures: Creature[]
-  /** XP d'activité du joueur, qui fait arriver les œufs. */
+  /** XP du joueur, qui fait arriver les œufs. */
   playerXp: number
+  /** La part de `playerXp` arrivée toute seule : elle ne dit pas qui a joué. */
+  autoXp: number
+  /** Raretés des trois œufs proposés à l'accueil, tirées une fois ; vide ensuite. */
+  starters: Variant[]
   /** Objets possédés et non portés. */
   items: Items
   /** Friandises reçues, qui attendent dans le carton. */
   treats: { id: string; from: string }[]
   /** La dernière trouvaille rapportée d'une sortie, pour l'annoncer. */
-  found: { id: number; item: ItemId; at: number } | null
+  found: { id: number; item: ItemId; at: number; egg?: true } | null
+  /** Quand une sortie a rapporté un œuf pour la dernière fois ; 0 : jamais. */
+  outingEggAt: number
   /** Compteurs remis à zéro chaque jour. */
   day: {
     date: string
-    activityXp: number
-    careBonuses: number
+    /** XP gagnée aujourd'hui, par source (hors XP automatique). */
+    xp: Record<XpSource, number>
+    /** Secondes d'activité au PC. */
+    activeSeconds: number
     /** Amis déjà rencontrés aujourd'hui. */
     met: string[]
-    /** Friandises d'amis mangées qui ont rapporté de l'XP. */
-    snacks: number
   }
   away: boolean
   /** Un PC (application Windows) a fait vivre cette partie. */
   computer: boolean
-  /** Sans PC : dernier moment vécu sur le téléphone, et dernière visite récompensée. */
+  /** Dernier moment vécu : les jauges et l'XP automatique sont comptées jusque-là. */
   drainedAt: number
-  visitAt: number
   /** Sans PC : la prochaine demande, pour prévenir page fermée. */
   nextRequest: { id: number; need: Need; at: number } | null
   /** Pseudo montré aux amis. */

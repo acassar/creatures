@@ -42,11 +42,13 @@ describe('sorties', () => {
 
   it('dehors, ses jauges ne bougent pas et on ne la soigne pas', () => {
     const out = leave(hatched(), 1, 'beach', 0)
-    const later = tick(out, { idleSeconds: 0, category: 'code', music: false }, {
+    const worked = tick(out, { idleSeconds: 0, category: 'code', music: false }, {
       seconds: 3600,
       today: TODAY,
     })
-    expect(only(later).gauges).toEqual(only(out).gauges)
+    // Dehors elle grandit quand même, de l'XP automatique.
+    const later = drain({ ...worked, drainedAt: 1 }, 1 + HOUR, 'normal')
+    expect(only(worked).gauges).toEqual(only(out).gauges)
     expect(only(later).xp).toBeGreaterThan(only(out).xp)
     expect(care(out, 1, 'hunger', TODAY)).toBe(out)
     expect(profileOf(out).creatures).toEqual([])
@@ -55,7 +57,7 @@ describe('sorties', () => {
 
 describe('sorties sans PC', () => {
   const start = 1_000_000_000_000
-  const solo = () => ({ ...leave(hatched(), 1, 'garden', start), drainedAt: start, visitAt: start })
+  const solo = () => ({ ...leave(hatched(), 1, 'garden', start), drainedAt: start })
 
   it('les jauges baissent à partir du retour', () => {
     const during = drain(solo(), start + HOUR, 'normal')
@@ -99,5 +101,29 @@ describe('accessoires', () => {
     const action = parseAction({ kind: 'wear', id: 1, accessory: null })!
     expect(only(applyAction(state, action, TODAY)).wearing).toBeNull()
     expect(parseAction({ kind: 'outing', id: 1, place: 'lune' })).toBeNull()
+  })
+})
+
+describe('XP et œufs des sorties', () => {
+  const now = 1_000_000_000_000
+  const out = (place: 'garden' | 'forest' | 'beach') => leave(hatched(), 1, place, 0)
+
+  it('rapporte de l’XP au retour, selon la longueur, jusqu’à 40 par jour', () => {
+    let state = comeBack(out('forest'), now, () => 0.9)
+    expect(state.playerXp).toBe(20)
+    state = comeBack(leave(state, 1, 'beach', 0), now, () => 0.9)
+    expect(state.playerXp).toBe(40)
+  })
+
+  it('rapporte rarement un œuf, un par semaine au plus', () => {
+    expect(comeBack(out('garden'), now, () => 0.006).creatures).toHaveLength(1)
+    const lucky = comeBack(out('beach'), now, () => 0.006)
+    expect(lucky.creatures).toHaveLength(2)
+    expect(lucky.found).toMatchObject({ egg: true })
+    const again = comeBack(leave(lucky, 1, 'beach', 0), now + 6 * 86_400_000, () => 0.006)
+    expect(again.creatures).toHaveLength(2)
+    const nextWeek = comeBack(leave(again, 1, 'beach', 0), now + 7 * 86_400_000, () => 0.006)
+    expect(nextWeek.creatures).toHaveLength(3)
+    expect(parseSave(JSON.stringify({ state: nextWeek }), TODAY)!.state.outingEggAt).toBe(now + 7 * 86_400_000)
   })
 })

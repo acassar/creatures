@@ -3,11 +3,13 @@
 import { computed, ref, watch } from 'vue'
 import { cleanName } from '../core/game'
 import { MAX_NAME } from '../core/rules'
-import type { Shell } from '../core/types'
+import type { Shell, Variant } from '../core/types'
 import { t, words } from '../i18n'
+import { EGG_TIERS } from './labels'
 import { eggUrl } from './sprites'
 
-const props = defineProps<{ solo: boolean; name: string }>()
+/** `starters` : la rareté de chacun des trois œufs, une fois tirée. */
+const props = defineProps<{ starters: Variant[]; name: string }>()
 const emit = defineEmits<{
   start: [name: string, shell: Shell]
   join: []
@@ -21,6 +23,7 @@ const LABELS = words({
   3: ['Œuf pointu', 'Pointed egg', 'Spitzes Ei'],
 })
 const EGGS = [1, 2, 3] as const
+const rarity = (shell: 1 | 2 | 3): Variant => props.starters[shell - 1] ?? 'common'
 
 const pseudo = ref(props.name)
 // Le pseudo d'une partie déjà commencée peut arriver après l'affichage.
@@ -30,7 +33,10 @@ watch(
 )
 const chosen = ref<Shell | null>(null)
 watch([pseudo, chosen], () => emit('busy', pseudo.value !== props.name || chosen.value !== null))
-const ready = computed(() => !!cleanName(pseudo.value) && chosen.value !== null)
+// Pas avant que les raretés soient là : on adopte l'œuf qu'on a vu.
+const ready = computed(
+  () => !!cleanName(pseudo.value) && chosen.value !== null && props.starters.length === 3,
+)
 
 function start() {
   if (ready.value) emit('start', cleanName(pseudo.value), chosen.value!)
@@ -46,9 +52,9 @@ function start() {
   <p>
     {{
       t(
-        "Choisis ton œuf. Ce qu'il y a dedans reste une surprise.",
-        'Choose your egg. What is inside stays a surprise.',
-        'Wähle dein Ei. Was drin ist, bleibt eine Überraschung.',
+        "Choisis ton œuf. Ce qu'il y a dedans reste une surprise, mais un œuf rare a plus de chances de donner une créature rare.",
+        'Choose your egg. What is inside stays a surprise, but a rarer egg is more likely to hold a rare creature.',
+        'Wähle dein Ei. Was drin ist, bleibt eine Überraschung, aber ein seltenes Ei enthält eher eine seltene Kreatur.',
       )
     }}
   </p>
@@ -57,32 +63,23 @@ function start() {
       v-for="shell in EGGS"
       :key="shell"
       type="button"
+      :class="`rarity-${rarity(shell)}`"
       :aria-pressed="chosen === shell"
       @click="chosen = shell"
     >
-      <span class="portrait" :style="{ backgroundImage: `url('${eggUrl(shell)}')` }" />
+      <span class="portrait" :style="{ backgroundImage: `url('${eggUrl(shell, rarity(shell))}')` }" />
       {{ LABELS[shell] }}
+      <span v-if="starters.length" class="chip tint">{{ EGG_TIERS[rarity(shell)] }}</span>
     </button>
   </div>
   <p class="note">
-    <template v-if="solo">
-      {{
-        t(
-          'Il éclot après une minute avec toi, puis elle grandit à chacune de tes visites.',
-          'It hatches after a minute with you, then your creature grows with every visit.',
-          'Es schlüpft nach einer Minute mit dir, dann wächst deine Kreatur bei jedem Besuch.',
-        )
-      }}
-    </template>
-    <template v-else>
-      {{
-        t(
-          'Les autres arriveront avec ton activité, environ un toutes les deux semaines.',
-          'More will arrive as you stay active, about one every two weeks.',
-          'Weitere kommen durch deine Aktivität, etwa eines alle zwei Wochen.',
-        )
-      }}
-    </template>
+    {{
+      t(
+        'Il éclot après une minute. Les suivants arriveront avec ton XP, un tous les 5 à 12 jours.',
+        'It hatches after a minute. More arrive as you gain XP, one every 5 to 12 days.',
+        'Es schlüpft nach einer Minute. Weitere kommen mit deiner XP, alle 5 bis 12 Tage eines.',
+      )
+    }}
   </p>
   <button :disabled="!ready" @click="start">{{ t('Adopter cet œuf', 'Adopt this egg', 'Dieses Ei adoptieren') }}</button>
   <button @click="emit('join')">

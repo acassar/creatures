@@ -7,7 +7,7 @@ import { parseVisitor, type Visitor } from './friends.js'
 
 export type GiftContent =
   | { kind: 'treat'; courier?: Visitor }
-  | { kind: 'egg'; species: string; variant: string; shell?: number }
+  | { kind: 'egg'; species: string; variant: string; shell?: number; egg?: string }
   | { kind: 'item'; item: string }
 
 export interface Parcel {
@@ -32,7 +32,8 @@ export function parseGift(raw: any): GiftContent | null {
   }
   if (raw?.kind === 'egg' && word(raw.species) && word(raw.variant)) {
     const shell = [1, 2, 3].includes(raw.shell) && { shell: raw.shell as number }
-    return { kind: 'egg', species: raw.species, variant: raw.variant, ...shell }
+    const egg = word(raw.egg) && { egg: raw.egg as string }
+    return { kind: 'egg', species: raw.species, variant: raw.variant, ...shell, ...egg }
   }
   if (raw?.kind === 'item' && word(raw.item)) return { kind: 'item', item: raw.item }
   return null

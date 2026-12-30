@@ -3,11 +3,11 @@ import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
 import { canOpen, giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
-import { drain, isActive, localDate, newGame, tick } from './core/game'
+import { drain, localDate, newGame, offerStarters, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
-import { live, nextRequest, phoneStandsBy } from './core/solo'
+import { nextRequest, phoneStandsBy } from './core/solo'
 import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
@@ -143,9 +143,6 @@ export function useGame() {
           if (bridge.device !== 'phone' && !state.value.computer && state.value.creatures.length) {
             state.value = { ...state.value, computer: true }
           }
-          if (solo.value && !stillConnecting(now) && isActive(activity)) {
-            state.value = live(state.value, Date.now(), today())
-          }
           state.value = tick(state.value, activity, {
             seconds: elapsed,
             today: today(),
@@ -157,8 +154,13 @@ export function useGame() {
       // le temps passé dehors ne doit pas vider ses jauges. Le serveur d'abord : la
       // partie à jour y est peut-être déjà rentrée avec autre chose.
       if (!following.value && !stillConnecting(now)) state.value = comeBack(state.value, Date.now())
+      // Les œufs de l'accueil, enregistrés aussitôt : relancer ne les rejoue pas.
+      const offered =
+        !following.value && !stillConnecting(now) ? offerStarters(state.value) : state.value
+      const drawn = offered !== state.value
+      state.value = offered
       sinceSave += elapsed
-      if (sinceSave >= 5) await persist()
+      if (drawn || sinceSave >= 5) await persist()
     } finally {
       busy = false
     }
@@ -195,7 +197,7 @@ export function useGame() {
       const egg = giftableEggs(state.value).find((c) => c.id === choice.id)
       if (!egg) return refused
       const { species, variant, shell } = egg
-      gift = { kind: 'egg', species, variant, ...(shell && { shell }) }
+      gift = { kind: 'egg', species, variant, egg: egg.egg, ...(shell && { shell }) }
     } else if (choice.kind === 'item') {
       if (!state.value.items[choice.item]) return refused
       gift = choice

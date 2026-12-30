@@ -46,16 +46,16 @@ L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le pa
 
 ## Utiliser
 
-- Au premier lancement, tu choisis ton pseudo et l'un de trois œufs. Seule son
-  allure change : ce qu'il contient est tiré au sort, rare ou pas. Les suivants
-  arrivent avec ton activité, environ un toutes les deux semaines.
+- Au premier lancement, tu choisis ton pseudo et l'un de trois œufs, chacun avec sa
+  rareté. Ce qu'il contient reste tiré au sort.
 - Un clic sur une créature ouvre son panneau (soins, collection, réglages) ; on
   peut la faire glisser. Trois au plus sont affichées, les autres se reposent.
 - Le **chien** est unique : il ne sort qu'une fois. Il pue souvent, attire les
   mouches et fait des crottes, qu'on ramasse d'un clic.
 - L'onglet **Collection** a un **Carnet** : les espèces et les variantes de couleurs
   obtenues, les autres en silhouette. Il se remplit à l'éclosion.
-- **Prochain œuf**, au même endroit, montre où on en est et l'XP gagnée aujourd'hui.
+- **Prochain œuf**, au même endroit, montre où on en est, les gains du jour et les
+  raretés des œufs.
 - Tu peux donner un nom à chacune dans son panneau. Il reste entre tes appareils :
   tes amis ne le voient pas.
 - Les créatures passent par cinq âges et portent les accessoires de ce qu'elles
@@ -108,6 +108,31 @@ Pour partager les créatures entre appareils, installe le [serveur](server/READM
 puis dans **Réglages** donne son adresse, crée un code et reprends le même code sur
 chaque appareil.
 
+## XP et œufs
+
+C'est pareil sur PC et sur téléphone, et compté une seule fois pour la partie :
+
+- **100 XP par jour** arrivent tout seuls, application fermée comprise ;
+- **jusqu'à 140 XP de plus** par jour : soins réclamés 60 (20 par soin), sorties 40
+  (jardin 10, forêt 20, plage 30), amis 40 (rencontre 20, friandise mangée 10) ;
+- un **œuf tous les 1 200 XP**, soit 5 jours en prenant tout et 12 sans rien faire.
+
+Chaque créature affichée gagne la même XP. Un œuf éclot tout seul en une heure (le
+tout premier en une minute).
+
+Chaque œuf a sa rareté, qui règle les chances de l'espèce comme de la variante de
+couleurs (en %) :
+
+| Œuf | Commune | Rare | Épique | Légendaire |
+|---|---|---|---|---|
+| Commun (65 %) | 70 | 22 | 7 | 1 |
+| Rare (24 %) | 50 | 35 | 12 | 3 |
+| Épique (9 %) | 30 | 40 | 24 | 6 |
+| Légendaire (2 %) | 10 | 35 | 40 | 15 |
+
+Une sortie peut aussi rapporter un œuf (jardin 0,5 %, forêt 1,5 %, plage 3 %), un par
+semaine au plus.
+
 ## Sur téléphone, avec ou sans PC
 
 Le téléphone utilise la page servie par le [serveur](server/README.md) : ouvre son
@@ -116,16 +141,10 @@ l'écran d'accueil*). Rien d'autre à installer, et elle se met à jour avec le 
 
 **Sans PC**, choisir un pseudo et un œuf suffit. La page se crée seule son code de synchro
 (amis, rencontres, notifications) ; garde le **lien de ta partie** (**Réglages**)
-pour la retrouver sur un autre téléphone. L'œuf éclot après une minute, puis :
+pour la retrouver sur un autre téléphone.
 
-- une visite toutes les 2 heures donne 60 XP, et chaque minute passée avec elle
-  (un geste de moins de 5 minutes) 1 XP : 240 par jour au plus, comme au PC ;
-- répondre à une demande donne 10 XP (3 fois par jour).
-
-**Avec un PC** (application Windows, même code), c'est l'activité au
-PC qui fait grandir, et le téléphone est un écran de plus. PC éteint, les créatures se
-réveillent sur la page : chaque minute passée avec elles donne 1 XP, sous le même
-plafond. Une partie qui a connu un PC reste dans ce mode (pas de visites à 60 XP).
+**Avec un PC** (application Windows, même code), le téléphone est un écran de plus.
+L'activité au PC ne donne pas d'XP : elle fait les accessoires et les humeurs.
 
 Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
 Safari : colle le lien de ta partie dans ses réglages.
@@ -137,8 +156,8 @@ La page a aussi les rencontres côte à côte (onglet **Amis**) et les notificat
 
 Onglet **Amis** (la synchro doit être active) : échangez vos codes d'ami. Quand vous
 vous êtes ajoutés tous les deux, envoyez-vous des créatures (rubrique **Voyage**) :
-une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus), qui
-comptent aussi pour le prochain œuf. Ton ami
+une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus, dans
+les 40 XP quotidiens des amis). Ton ami
 voit ton pseudo, l'apparence de tes créatures affichées et si ton appli est
 ouverte, rien d'autre. Il faut être sur le même serveur. L'onglet montre qui est
 **en ligne** (appli ouverte, page visible) ou **absent** : on n'envoie pas de
@@ -161,7 +180,7 @@ des sorties ; touche-le pour qu'une créature vienne mettre un accessoire.
 
 Quand un ami envoie une friandise, sa créature vient la déposer et le carton brille.
 Touche-le, lis le mot, réponds **Merci** : la friandise tombe et l'une des tiennes la mange.
-Elle gagne 10 XP (3 friandises par jour comptent, aussi pour le prochain œuf).
+Elle gagne 10 XP, dans les 40 XP quotidiens des amis.
 
 Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : salut,
 balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses

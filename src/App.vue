@@ -123,7 +123,7 @@ const news = computed(() => {
   const found = state.value.found
   if (!found || found.at === seenFound.value) return null
   const creature = state.value.creatures.find((c) => c.id === found.id)
-  return creature ? { creature, item: found.item, at: found.at } : null
+  return creature ? { creature, item: found.item, at: found.at, egg: found.egg } : null
 })
 function openNews() {
   const { creature, at } = news.value!
@@ -588,13 +588,14 @@ onUnmounted(() => {
           `${title(news.creature)} ist zurück mit: ${itemName(news.item)}`,
         )
       }}
+      <strong v-if="news.egg">{{ t('… et un œuf !', '… and an egg!', '… und ein Ei!') }}</strong>
     </button>
     <button v-else-if="(allOut || allAway) && !panel" class="hit elsewhere" @click="panel = 'status'">
       {{ allOut ? t('En sortie', 'Out on a trip', 'Unterwegs') : t('Elles sont ailleurs', 'They are elsewhere', 'Sie sind woanders') }}
     </button>
     <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
       <StarterPanel
-        :solo="game.solo.value"
+        :starters="state.starters"
         :name="state.name"
         @start="game.start"
         @busy="choosing = $event"
@@ -637,7 +638,7 @@ onUnmounted(() => {
           :key="current.id"
           :creature="current"
           :away="state.away"
-          :solo="game.solo.value"
+          :state="state"
           :paused="settings.paused"
           @care="onCare"
           @rename="(id, nickname) => game.act({ kind: 'rename', id, nickname })"
@@ -667,7 +668,6 @@ onUnmounted(() => {
       <CollectionPanel
         v-else-if="panel === 'collection'"
         :state="state"
-        :solo="game.solo.value"
         @show="game.show"
       />
       <FriendsPanel

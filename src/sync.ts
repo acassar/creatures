@@ -70,14 +70,19 @@ export interface Game {
   world?(world: World | null): void
 }
 
-/** Une partie avec des créatures vaut mieux qu'une vide ; puis on compare l'XP. */
+/**
+ * Une partie avec des créatures vaut mieux qu'une vide ; puis on compare l'XP gagnée
+ * en jouant. L'XP automatique ne compte pas : une vieille copie restée hors ligne en
+ * reçoit autant sans que personne ait joué.
+ */
 function ahead(a: GameState, b: GameState): number {
   const score = (s: GameState) => [
     Math.min(1, s.creatures.length),
-    s.playerXp,
-    // Un don retire de l'XP : la copie d'avant ne doit pas passer devant.
+    Math.round(s.playerXp - s.autoXp),
+    // Dons et cadeaux ouverts : la copie d'avant ne doit pas passer devant.
     s.trades,
-    s.creatures.reduce((sum, c) => sum + c.xp, 0),
+    // Un œuf arrivé hors ligne ne doit pas disparaître pour être tiré à nouveau.
+    s.creatures.length,
     // À égalité, ne pas perdre une trouvaille rapportée hors ligne.
     s.found?.at ?? 0,
   ]
@@ -94,7 +99,8 @@ function withoutGiven(kept: GameState, other: GameState): GameState {
   const creatures = kept.creatures.filter((c) => !given.includes(c.id))
   if (creatures.length && !creatures.some((c) => c.shown)) creatures[0] = { ...creatures[0]!, shown: true }
   const uniques = [...new Set([...kept.uniques, ...other.uniques])]
-  return { ...kept, given, creatures, uniques }
+  const outingEggAt = Math.max(kept.outingEggAt, other.outingEggAt)
+  return { ...kept, given, creatures, uniques, outingEggAt }
 }
 
 export function createSync(game: Game, open: typeof io = io) {

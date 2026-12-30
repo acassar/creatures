@@ -55,14 +55,16 @@ const files = import.meta.glob<string>('../assets/sprites/*.png', {
 const sheet = (name: string): string => files[`../assets/sprites/${name}.png`]!
 
 /** L'allure d'un œuf ne dit rien de l'espèce : elle reste une surprise. */
-export const eggUrl = (shell: Shell): string => sheet(shell ? `egg-${shell}` : 'egg')
+export const eggUrl = (shell: Shell, egg: Variant = 'common'): string =>
+  sheet(`${shell ? `egg-${shell}` : 'egg'}${egg === 'common' ? '' : `-${egg}`}`)
 
 export const sheetUrl = (
   species: Species,
   stage: Stage,
   variant: Variant,
   shell: Shell = 0,
-): string => (stage === 'egg' ? eggUrl(shell) : sheet(`${species}-${stage}-${variant}`))
+  egg: Variant = 'common',
+): string => (stage === 'egg' ? eggUrl(shell, egg) : sheet(`${species}-${stage}-${variant}`))
 
 export const boxUrl = (layer: 'back' | 'front'): string => sheet(`box-${layer}`)
 

@@ -1,24 +1,33 @@
 import { ALL_SPECIES, SPECIES, isUnique } from './species'
 import type { Aptitude, Creature, Demand, Species, Stage, Variant } from './types'
 
-export const XP_PER_ACTIVE_SECOND = 1 / 60
-export const DAILY_ACTIVITY_XP = 240
-export const CARE_BONUS_XP = 10
-export const DAILY_CARE_BONUSES = 3
 /**
- * Sans PC, le téléphone fait grandir : une visite récompensée toutes les deux
- * heures, sous le même plafond quotidien que l'activité au PC.
+ * L'XP est la même sur PC et sur téléphone, comptée une fois pour la partie : une
+ * part arrive toute seule, application fermée comprise, le reste se gagne.
  */
-export const VISIT_XP = 60
-export const VISIT_EVERY_MS = 2 * 60 * 60_000
-/** La toute première visite arrive vite, pour voir l'œuf éclore. */
-export const FIRST_VISIT_MS = 60_000
+export const AUTO_XP_PER_DAY = 100
+/** Ce qu'on peut gagner en plus par jour, source par source. */
+export const DAILY_CAPS = { care: 60, outings: 40, friends: 40 }
+export const DAILY_BONUS_XP = DAILY_CAPS.care + DAILY_CAPS.outings + DAILY_CAPS.friends
+export type XpSource = keyof typeof DAILY_CAPS
+/** Répondre à une demande. */
+export const CARE_XP = 20
+/** Au retour d'une sortie, selon sa longueur. */
+export const OUTING_XP = { garden: 10, forest: 20, beach: 30 }
+/** Chance qu'une sortie rapporte aussi un œuf, en plus de ceux de l'XP. */
+export const OUTING_EGG_ODDS = { garden: 0.005, forest: 0.015, beach: 0.03 }
+/** Un œuf de sortie au plus sur cette durée. */
+export const OUTING_EGG_EVERY_MS = 7 * 24 * 3_600_000
 /** Rencontre avec les créatures d'un ami : une fois par jour et par ami. */
 export const MEETING_XP = 20
 export const DAILY_MEETINGS = 3
-/** Manger la friandise d'un ami ; au-delà, elle nourrit seulement. */
+/** Manger la friandise d'un ami ; le plafond des amis atteint, elle nourrit seulement. */
 export const TREAT_XP = 10
-export const DAILY_TREATS = 3
+/** Un œuf éclot tout seul ; le tout premier sans attendre. */
+export const HATCH_MS = 60 * 60_000
+export const FIRST_HATCH_MS = 60_000
+/** Secondes d'activité au PC à partir desquelles la journée a été longue. */
+export const LONG_DAY_SECONDS = 4 * 3600
 export const MAX_NAME = 20
 export const MAX_FRIENDS = 20
 export const IDLE_AFTER_SECONDS = 300
@@ -35,18 +44,27 @@ export const STAGE_XP: Record<Stage, number> = {
   senior: 18000,
 }
 
-/** Un œuf environ toutes les deux semaines d'activité. */
-export const EGG_EVERY_XP = 2400
+/** Un œuf tous les 5 jours en gagnant tout, tous les 12 sans rien faire. */
+export const EGG_EVERY_XP = 1200
 export const MAX_CREATURES = 10
 export const MAX_SHOWN = 3
 
-/** Chances d'une rareté, en pourcentage : pour l'espèce comme pour la variante. */
-export const RARITY_ODDS: [Variant, number][] = [
-  ['common', 60],
-  ['rare', 25],
-  ['epic', 12],
-  ['legendary', 3],
+type Odds = [Variant, number][]
+const odds = (common: number, rare: number, epic: number, legendary: number): Odds => [
+  ['common', common],
+  ['rare', rare],
+  ['epic', epic],
+  ['legendary', legendary],
 ]
+/** Chances de la rareté d'un œuf, en pourcentage. */
+export const EGG_ODDS = odds(65, 24, 9, 2)
+/** Selon la rareté de l'œuf : chances pour l'espèce comme pour la variante de couleurs. */
+export const RARITY_ODDS: Record<Variant, Odds> = {
+  common: odds(70, 22, 7, 1),
+  rare: odds(50, 35, 12, 3),
+  epic: odds(30, 40, 24, 6),
+  legendary: odds(10, 35, 40, 15),
+}
 
 /**
  * Chances d'une espèce unique pas encore obtenue, en pourcentage. Elles sont prises
@@ -86,34 +104,36 @@ export const xpToNextEgg = (playerXp: number) =>
   Math.ceil((eggTier(playerXp) + 1) * EGG_EVERY_XP - playerXp - 1e-6)
 
 /** `roll` est un nombre dans [0, 1[. */
-export function drawRarity(roll: number): Variant {
+export function drawRarity(roll: number, table: Odds = EGG_ODDS): Variant {
   let left = roll * 100
-  for (const [rarity, odds] of RARITY_ODDS) {
-    if (left < odds) return rarity
-    left -= odds
+  for (const [rarity, chance] of table) {
+    if (left < chance) return rarity
+    left -= chance
   }
   return 'common'
 }
 
-export const drawVariant: (roll: number) => Variant = drawRarity
+export const drawVariant = (roll: number, egg: Variant = 'common'): Variant =>
+  drawRarity(roll, RARITY_ODDS[egg])
 
 /**
- * Tire la rareté puis une espèce de cette rareté ; les doublons sont possibles,
- * sauf pour les uniques : celles de `obtained` ne sortent plus.
+ * Tire la rareté selon l'œuf, puis une espèce de cette rareté ; les doublons sont
+ * possibles, sauf pour les uniques : celles de `obtained` ne sortent plus.
  */
 export function drawSpecies(
   rarityRoll: number,
   speciesRoll: number,
   obtained: Species[] = [],
+  egg: Variant = 'common',
 ): Species {
   const uniques = ALL_SPECIES.filter((s) => isUnique(s) && !obtained.includes(s))
-  // La fin de la tranche commune (les premiers 60 %).
-  const end = RARITY_ODDS[0]![1]
+  // La fin de la tranche commune.
+  const end = RARITY_ODDS[egg][0]![1]
   const percent = rarityRoll * 100
   if (uniques.length && percent >= end - UNIQUE_ODDS && percent < end) {
     return uniques[Math.floor(speciesRoll * uniques.length)]!
   }
-  const rarity = drawRarity(rarityRoll)
+  const rarity = drawRarity(rarityRoll, RARITY_ODDS[egg])
   const pool = ALL_SPECIES.filter((s) => SPECIES[s].rarity === rarity)
   return pool[Math.floor(speciesRoll * pool.length)]!
 }

@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, parseAction } from '../src/core/actions'
 import { profileOf, visitorCreature } from '../src/core/friends'
-import { newGame, startGame } from '../src/core/game'
+import { newGame, offerStarters, startGame } from '../src/core/game'
 import { parseSave } from '../src/core/save'
 
 const today = '2026-12-29'
 
 describe('accueil de première connexion', () => {
+  it('tire les trois œufs une seule fois, et le choix donne le sien', () => {
+    const rolls = [0.1, 0.7, 0.999]
+    const offered = offerStarters(newGame(today), () => rolls.shift()!)
+    expect(offered.starters).toEqual(['common', 'rare', 'legendary'])
+    expect(offerStarters(offered, () => 0.9)).toBe(offered)
+    const reread = parseSave(JSON.stringify({ state: offered }), today)!.state
+    expect(reread.starters).toEqual(offered.starters)
+    const state = startGame(reread, () => 0, { name: 'Alix', shell: 3 })
+    expect(state.creatures[0]!.egg).toBe('legendary')
+    expect(state.starters).toEqual([])
+    expect(visitorCreature(1, profileOf(state).creatures[0]!)!.egg).toBe('legendary')
+    expect(offerStarters(state)).toBe(state)
+  })
+
   it('garde le pseudo et l’œuf choisi', () => {
     const state = startGame(newGame(today), () => 0, { name: '  Alix  ', shell: 2 })
     expect(state.name).toBe('Alix')
