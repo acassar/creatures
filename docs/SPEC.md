@@ -347,6 +347,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   dans sa fenêtre sur PC, en plein écran ailleurs. Ses chiffres viennent de
   `rules.ts`, sauf les durées du catalogue (issues de simulations, écrites en dur, à
   refaire si les règles changent). Il suit MYS-03.
+- **GUIDE-02** Le guide ne dit pas quelles sont les créatures : silhouettes seulement,
+  sans nom d'espèce (les œufs, eux, sont montrés).
 - **LANG-01** Français, anglais, allemand ; langue de l'appareil (anglais sinon),
   modifiable dans les réglages, propre à l'appareil. Tout texte affiché passe par
   `t()` ou `words()`, notifications et menu de l'icône compris.

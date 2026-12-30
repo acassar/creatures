@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * L'aide-mémoire : XP, œufs, raretés. Les chiffres viennent des règles, sauf les
- * durées du catalogue, issues de simulations. L'espèce unique n'y est ni nommée
- * ni montrée : elle reste un mystère.
+ * durées du catalogue, issues de simulations. Les créatures n'y sont que des
+ * silhouettes sans nom, à découvrir en jouant ; la mystère n'est qu'un « ? ».
  */
 import { commonBeforeUnique, oneIn, overall } from '../core/guide'
 import { PLACES, type Place } from '../core/outings'
@@ -172,8 +172,7 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
         </p>
         <ul class="guide-grid">
           <li v-for="s in g.species" :key="s">
-            <Portrait :species="s" stage="adult" variant="common" />
-            <small>{{ SPECIES[s].name }}</small>
+            <Portrait class="guide-shadow" :species="s" stage="adult" variant="common" />
           </li>
         </ul>
       </div>
@@ -194,18 +193,18 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
 
     <section>
       <h3>{{ t('Couleurs', 'Colours', 'Farben') }}</h3>
-      <ul class="guide-grid">
+      <ul class="guide-grid guide-colors">
         <li v-for="r in tiers" :key="r" :class="`rarity-${r}`">
-          <Portrait species="fox" stage="adult" :variant="r" />
+          <Portrait class="guide-shadow" species="fox" stage="adult" :variant="r" />
           <small>{{ VARIANTS[r] }}<br /><strong>{{ pct(overall(r)) }}</strong></small>
         </li>
       </ul>
       <p class="note">
         {{
           t(
-            `Tirées à part de l'espèce. Un dragon légendaire : environ 1 chance sur ${num(oneIn('legendary', 'legendary'))}.`,
-            `Drawn separately from the species. A legendary dragon: about 1 in ${num(oneIn('legendary', 'legendary'))}.`,
-            `Unabhängig von der Art gezogen. Ein legendärer Drache: etwa 1 zu ${num(oneIn('legendary', 'legendary'))}.`,
+            `Tirées à part de l'espèce. Une espèce légendaire en couleurs légendaires : environ 1 chance sur ${num(oneIn('legendary', 'legendary'))}.`,
+            `Drawn separately from the species. A legendary species in legendary colours: about 1 in ${num(oneIn('legendary', 'legendary'))}.`,
+            `Unabhängig von der Art gezogen. Eine legendäre Art in legendären Farben: etwa 1 zu ${num(oneIn('legendary', 'legendary'))}.`,
           )
         }}
       </p>
@@ -215,7 +214,7 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
       <h3>{{ t('Grandir', 'Growing up', 'Wachsen') }}</h3>
       <ul class="guide-grid">
         <li v-for="a in AGES" :key="a">
-          <Portrait species="cat" :stage="a" variant="common" />
+          <Portrait :class="{ 'guide-shadow': a !== 'egg' }" species="cat" :stage="a" variant="common" />
           <small>{{ STAGES[a] }}<br />{{ num(STAGE_XP[a]) }} XP</small>
         </li>
       </ul>
