@@ -8,6 +8,7 @@ import {
   newGame,
   requests,
   cleanCode,
+  drain,
   friendRefusal,
   setFriend,
   setShown,
@@ -40,11 +41,12 @@ function run(
   step = 60,
 ) {
   for (let t = 0; t < seconds; t += step) {
-    state = tick(state, activity, { seconds: step, today, demand, random: zero })
+    state = drain(state, state.drainedAt + step * 1000, demand)
+    state = tick(state, activity, { seconds: step, today, random: zero })
   }
   return state
 }
-const started = () => startGame(newGame(today), zero)
+const started = () => ({ ...startGame(newGame(today), zero), drainedAt: 1 })
 const set = (s: GameState, patch: Partial<Creature>) => update(s, 1, (c) => ({ ...c, ...patch }))
 const baby = () => set(started(), { xp: STAGE_XP.baby })
 const first = (s: GameState) => s.creatures[0]!
@@ -58,7 +60,7 @@ describe('XP', () => {
   it('plafonne à 240 XP par jour puis repart le lendemain', () => {
     const s = run(started(), active, 8 * 3600)
     expect(first(s).xp).toBeCloseTo(240)
-    const t = tick(s, active, { seconds: 60, today: '2026-12-29', demand: 'normal' })
+    const t = tick(s, active, { seconds: 60, today: '2026-12-29' })
     expect(first(t).xp).toBeCloseTo(241)
   })
   it('ne donne rien quand on est absent, sauf avec un jeu au premier plan', () => {
@@ -95,8 +97,8 @@ describe('entretien', () => {
     }
     expect(Math.abs(count / 30 - expected)).toBeLessThan(0.2)
   })
-  it('ne fait pas baisser les jauges en mon absence', () => {
-    expect(first(run(baby(), idle, 24 * 3600)).gauges).toEqual({ hunger: 100, play: 100 })
+  it('fait baisser les jauges jusqu’à zéro, même en mon absence', () => {
+    expect(first(run(baby(), idle, 24 * 3600)).gauges).toEqual({ hunger: 0, play: 0 })
   })
   it('récompense une demande satisfaite, trois fois par jour au plus', () => {
     let s = baby()
@@ -125,7 +127,7 @@ describe('humeurs', () => {
   it('dort quand on s’absente et fait la fête au retour', () => {
     const asleep = run(baby(), idle, 60)
     expect(mood(first(asleep), asleep.away)).toBe('sleep')
-    const back = tick(asleep, active, { seconds: 1, today, demand: 'normal' })
+    const back = tick(asleep, active, { seconds: 1, today })
     expect(mood(first(back), back.away)).toBe('celebrate')
   })
 })

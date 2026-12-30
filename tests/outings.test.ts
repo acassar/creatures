@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, parseAction } from '../src/core/actions'
 import { profileOf, visitorCreature } from '../src/core/friends'
-import { care, meet, newGame, setFriend, startGame, tick, update } from '../src/core/game'
+import { care, drain, meet, newGame, setFriend, startGame, tick, update } from '../src/core/game'
 import { addItem, wear } from '../src/core/items'
 import { PLACES, comeBack, leave, recall } from '../src/core/outings'
-import { live, nextRequest } from '../src/core/solo'
+import { nextRequest } from '../src/core/solo'
 import { STAGE_XP } from '../src/core/rules'
 import { DEFAULT_SETTINGS, parseSave } from '../src/core/save'
 
@@ -45,7 +45,6 @@ describe('sorties', () => {
     const later = tick(out, { idleSeconds: 0, category: 'code', music: false }, {
       seconds: 3600,
       today: TODAY,
-      demand: 'demanding',
     })
     expect(only(later).gauges).toEqual(only(out).gauges)
     expect(only(later).xp).toBeGreaterThan(only(out).xp)
@@ -56,12 +55,12 @@ describe('sorties', () => {
 
 describe('sorties sans PC', () => {
   const start = 1_000_000_000_000
-  const solo = () => ({ ...leave(hatched(), 1, 'garden', start), seenAt: start, visitAt: start })
+  const solo = () => ({ ...leave(hatched(), 1, 'garden', start), drainedAt: start, visitAt: start })
 
   it('les jauges baissent à partir du retour', () => {
-    const during = live(solo(), start + HOUR, TODAY, 'normal')
+    const during = drain(solo(), start + HOUR, 'normal')
     expect(only(during).gauges).toEqual({ hunger: 100, play: 100 })
-    const after = live(solo(), start + 25 * HOUR, TODAY, 'normal')
+    const after = drain(solo(), start + 25 * HOUR, 'normal')
     expect(only(after).gauges.hunger).toBeLessThan(30)
   })
 

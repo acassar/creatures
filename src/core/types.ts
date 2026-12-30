@@ -107,7 +107,7 @@ export interface GameState {
   /** Un PC (application Windows) a fait vivre cette partie. */
   computer: boolean
   /** Sans PC : dernier moment vécu sur le téléphone, et dernière visite récompensée. */
-  seenAt: number
+  drainedAt: number
   visitAt: number
   /** Sans PC : la prochaine demande, pour prévenir page fermée. */
   nextRequest: { id: number; need: Need; at: number } | null
