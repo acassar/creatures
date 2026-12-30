@@ -10,7 +10,8 @@ use std::{
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, Wry,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, Wry,
 };
 
 use crate::{
@@ -32,6 +33,26 @@ pub fn set_hit_regions(state: State<'_, HitRegions>, regions: Vec<Region>) {
 #[tauri::command]
 pub fn quit(app: AppHandle) {
     app.exit(0);
+}
+
+/// Le guide dans une fenêtre ordinaire. `async` : créer une fenêtre depuis une
+/// commande synchrone bloque Windows.
+#[tauri::command]
+pub async fn open_guide(app: AppHandle, title: String) -> Result<(), String> {
+    let shown = match app.get_webview_window("guide") {
+        Some(window) => window
+            .set_title(&title)
+            .and_then(|()| window.unminimize())
+            .and_then(|()| window.set_focus()),
+        None => WebviewWindowBuilder::new(&app, "guide", WebviewUrl::App("guide.html".into()))
+            .title(title)
+            .inner_size(420.0, 720.0)
+            .min_inner_size(340.0, 400.0)
+            .center()
+            .build()
+            .map(|_| ()),
+    };
+    shown.map_err(|e| e.to_string())
 }
 
 /// Les entrées du menu, gardées pour les traduire.

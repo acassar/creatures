@@ -41,7 +41,9 @@ const colors = computed(
           "
           :title="v.stage ? `${VARIANTS[v.variant]} · ${STAGES[v.stage]}` : `${VARIANTS[v.variant]} · ${t('à trouver', 'still to find', 'noch zu finden')}`"
         >
-          <Portrait :species="p.species" :stage="v.stage ?? 'adult'" :variant="v.variant" />
+          <!-- L'espèce unique pas encore vue ne montre pas même sa silhouette. -->
+          <span v-if="p.rarity === 'unique' && !p.found" class="carnet-unknown" aria-hidden="true">?</span>
+          <Portrait v-else :species="p.species" :stage="v.stage ?? 'adult'" :variant="v.variant" />
           <small>{{ VARIANTS[v.variant] }}</small>
         </span>
       </span>

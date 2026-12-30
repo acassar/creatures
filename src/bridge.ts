@@ -35,6 +35,8 @@ export interface Bridge {
   /** Page : demander l'autorisation pendant le geste qui active les notifications. */
   askAlerts?(): void
   version(): Promise<string>
+  /** Bureau : le guide dans sa propre fenêtre ; absent, il s'affiche en plein écran. */
+  openGuide?(title: string): Promise<void>
   /** Bureau : la version publiée plus récente, déjà téléchargée et vérifiée. */
   findUpdate?(): Promise<PendingUpdate | null>
   activity(games: string[], paused: boolean): Promise<Snapshot>
@@ -58,6 +60,7 @@ export interface Bridge {
 const tauri: Bridge = {
   device: 'desktop',
   version: getVersion,
+  openGuide: (title) => invoke('open_guide', { title }),
   findUpdate: async () => {
     const update = await check({ timeout: 30_000 })
     if (!update) return null
