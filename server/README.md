@@ -52,6 +52,10 @@ chemin) :
 
 La page du téléphone prend la nouvelle version quand on la recharge.
 
+Le serveur n'accepte plus les envois d'une version plus ancienne que la dernière qui
+a écrit la partie, ni un envoi où l'XP baisse : il note ce second cas dans son
+journal (`docker compose logs`).
+
 ## Notifications
 
 La page du téléphone peut prévenir, même fermée : **Réglages → Notifications**. Le

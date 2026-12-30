@@ -63,6 +63,8 @@ function setHidden(next: boolean) {
     farewellTimer = window.setTimeout(() => (farewell.value = false), 6000)
   }
 }
+/** « Mets l'appli à jour » : fermé d'un toucher, il revient au prochain lancement. */
+const updateSeen = ref(false)
 /** Un pseudo ou un œuf en cours de choix à l'accueil. */
 const choosing = ref(false)
 watchEffect(
@@ -519,6 +521,27 @@ onUnmounted(() => {
   </div>
   <button v-if="game.late.value && !fullscreen" class="toast late" :style="atRight" @click="game.late.value = null">
     {{ giftMessage(game.late.value.reply, game.late.value.egg) }}
+  </button>
+  <button
+    v-if="game.outdated.value && !updateSeen && !fullscreen && !hidden"
+    class="hit toast late"
+    :style="atRight"
+    role="alert"
+    @click="updateSeen = true"
+  >
+    {{
+      isHome
+        ? t(
+            'Mets l’appli à jour : recharge la page. En attendant, ta partie ne se synchronise plus.',
+            'Update the app: reload the page. Until then, your game no longer syncs.',
+            'Aktualisiere die App: Lade die Seite neu. Bis dahin wird dein Spiel nicht synchronisiert.',
+          )
+        : t(
+            'Mets l’appli à jour. En attendant, ta partie ne se synchronise plus.',
+            'Update the app. Until then, your game no longer syncs.',
+            'Aktualisiere die App. Bis dahin wird dein Spiel nicht synchronisiert.',
+          )
+    }}
   </button>
   <div v-if="farewell && !fullscreen" class="toast" :style="atRight" role="status">
     {{

@@ -39,8 +39,8 @@ afterAll(async () => {
 })
 
 /** Se connecte et empile les messages reçus. */
-function join_(device: string, key = KEY) {
-  const socket = io(URL, { auth: { key, device }, transports: ['websocket'], reconnection: false })
+function join_(device: string, key = KEY, level?: number) {
+  const socket = io(URL, { auth: { key, device, level }, transports: ['websocket'], reconnection: false })
   sockets.push(socket)
   const inbox: SpaceMessage[] = []
   socket.on('space', (m: SpaceMessage) => inbox.push(m))
@@ -387,4 +387,45 @@ test('[SYNC-01] le plus à jour mène : un PC en retard ne reprend pas la main',
   expect((await connect('desktop')).leader).toBe(true)
   expect((await connect('phone', 1)).leader).toBe(true)
   expect((await connect('desktop')).leader).toBe(false)
+})
+
+/** Une partie à une créature, telle qu'un appareil l'envoie. */
+const party = (playerXp: number, ...xps: number[]) =>
+  JSON.stringify({
+    state: {
+      playerXp,
+      creatures: xps.map((xp, i) => ({ id: i + 1, species: 'cat', variant: 'common', egg: 'common', shell: 1, xp })),
+    },
+  })
+
+test('[SYNC-06] une version plus ancienne que la dernière écriture est refusée', async () => {
+  // L'espace des premiers tests : le serveur d'essai n'en ouvre que trois.
+  const key = KEY
+  const recent = join_('desktop', key, 8)
+  expect((await recent.next()).leader).toBe(true)
+  expect(await recent.push(party(500, 500))).toMatchObject({ ok: true })
+  recent.socket.disconnect()
+  await new Promise((r) => setTimeout(r, 100))
+
+  const old = join_('desktop', key, 7)
+  expect(await old.next()).toMatchObject({ leader: true, outdated: true })
+  expect(await old.push(party(900, 900))).toEqual({ ok: false, reason: 'outdated' })
+  old.socket.disconnect()
+  await new Promise((r) => setTimeout(r, 100))
+
+  const updated = join_('desktop', key, 8)
+  const message = await updated.next()
+  expect(message).toMatchObject({ data: party(500, 500) })
+  expect(message.outdated).toBeUndefined()
+})
+
+test('[SYNC-07] un envoi où l’XP baisse est refusé, pas une créature partie', async () => {
+  const device = join_('desktop', KEY, 8)
+  await device.next()
+  expect(await device.push(party(600, 500, 10))).toMatchObject({ ok: true })
+  const behind = { ok: false, reason: 'behind', data: party(600, 500, 10) }
+  expect(await device.push(party(599, 500, 10))).toEqual(behind)
+  expect(await device.push(party(600, 499, 10))).toEqual(behind)
+  // L'œuf offert n'est plus là : rien à redire.
+  expect(await device.push(party(600, 500))).toMatchObject({ ok: true })
 })

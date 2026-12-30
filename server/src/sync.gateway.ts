@@ -7,6 +7,7 @@ import { MAX_WATCHERS, decide, parseWatcher, type Watcher } from './alerts.js'
 import { config } from './config.js'
 import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
 import { hasRoomFor, MAX_RECEIVED, parseGift, type Parcel } from './gifts.js'
+import { lowered } from './guard.js'
 import { chooseLeader, type Member } from './leader.js'
 import { Meetings, isGift, type Gift } from './meetings.js'
 import {
@@ -241,7 +242,16 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const id = socket.data.id as string
     // Les envois d'un espace passent un par un ; rien n'est publié avant le disque.
     const written = space.writing.then(async (): Promise<PushReply> => {
-      const next = { ...space.stored, revision: space.stored.revision + 1, data }
+      // Une vieille version effacerait ce qu'elle ne connaît pas.
+      if (this.outdated(space, socket)) return { ok: false, reason: 'outdated' }
+      const loss = lowered(space.stored.data, data)
+      if (loss) {
+        // Sans le code ni le pseudo : le début de l'empreinte suffit à s'y retrouver.
+        console.warn(`Envoi refusé, XP en baisse (espace ${id.slice(0, 8)}, niveau ${socket.data.level}) : ${loss}`)
+        return { ok: false, reason: 'behind', data: space.stored.data! }
+      }
+      const level = Math.max(space.stored.level ?? 0, socket.data.level as number)
+      const next = { ...space.stored, revision: space.stored.revision + 1, data, level }
       try {
         if (!(await this.store.write(id, next))) return { ok: false, reason: 'full' }
       } catch (error) {
@@ -271,7 +281,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     // Rien avant la première sauvegarde : un profil seul ne crée pas d'espace.
     if (!profile || space.leader !== socket.id) return
     const written = space.writing.then(async (): Promise<Profile | null | undefined> => {
-      if (!space.stored.revision) return
+      if (!space.stored.revision || this.outdated(space, socket)) return
       const before = space.stored.profile ?? null
       if (JSON.stringify(before) === JSON.stringify(profile)) return
       const next = { ...space.stored, profile }
@@ -474,6 +484,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (sent && target.stored.received?.includes(sent)) return { ok: true }
     // Simple question : jamais reçu, et rien ne part.
     if (check === true) return { ok: false, reason: 'invalid' }
+    // Sa sauvegarde ne serait pas prise : l'objet resterait aussi chez l'expéditeur.
+    if (this.outdated(space, socket)) return { ok: false, reason: 'invalid' }
     if (!(await this.visitors(space)).some((f) => f.code === to)) return { ok: false, reason: 'not-friend' }
     const parcel: Parcel = { id: randomUUID(), from, name: space.stored.profile?.name ?? '', gift: content }
     return this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null), sent)
@@ -644,7 +656,20 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   private message(space: Space, to: string): SpaceMessage {
     const { revision, data } = space.stored
-    return { revision, data, leader: space.leader === to, friendCode: friendCode(space.id), once: true }
+    const level = space.members.get(to)?.level ?? 0
+    const outdated = level < (space.stored.level ?? 0)
+    return {
+      revision,
+      data,
+      leader: space.leader === to,
+      friendCode: friendCode(space.id),
+      once: true,
+      ...(outdated && { outdated }),
+    }
+  }
+
+  private outdated(space: Space, socket: Socket): boolean {
+    return (socket.data.level as number) < (space.stored.level ?? 0)
   }
 
   /** Les amis réciproques de cet espace. */

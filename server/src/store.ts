@@ -10,6 +10,8 @@ export interface Stored {
   revision: number
   /** Sauvegarde du client, jamais interprétée par le serveur. */
   data: string | null
+  /** Niveau de version le plus haut ayant écrit la sauvegarde. */
+  level?: number
   profile?: Profile
   /** Rangée des écrans et ordres donnés aux créatures. */
   order?: string[]
