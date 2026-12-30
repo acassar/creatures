@@ -48,7 +48,7 @@ function setup(initial: GameState) {
 }
 
 describe('un œuf offert', () => {
-  it('ne revient pas avec une copie plus avancée qui l’avait encore', () => {
+  it('[CAD-04] ne revient pas avec une copie plus avancée qui l’avait encore', () => {
     const egg = (id: number) => ({ ...withXp(0).creatures[0]!, id })
     const stale = { ...withXp(500), creatures: [egg(1), egg(2)] }
     const fake = setup(stale)
@@ -56,7 +56,7 @@ describe('un œuf offert', () => {
     fake.receive('space', { data: packState(remote), leader: true })
     expect(fake.state.creatures.map((c) => c.id)).toEqual([1])
   })
-  it('garde le souvenir d’une espèce unique obtenue sur l’autre copie', () => {
+  it('[MYS-02] garde le souvenir d’une espèce unique obtenue sur l’autre copie', () => {
     const fake = setup(withXp(500))
     fake.receive('space', { data: packState({ ...withXp(100), uniques: ['dog'] }), leader: true })
     expect(fake.state.uniques).toEqual(['dog'])
@@ -64,25 +64,25 @@ describe('un œuf offert', () => {
 })
 
 describe('synchro', () => {
-  it('adopte la partie du serveur si elle est au moins aussi avancée', () => {
+  it('[SYNC-03] adopte la partie du serveur si elle est au moins aussi avancée', () => {
     const t = setup(withXp(10))
     t.receive('space', { data: packState(withXp(500)), leader: true })
     expect(t.state.playerXp).toBe(500)
     expect(t.status).toBe('leader')
   })
-  it('garde et envoie la sienne si elle est plus avancée', () => {
+  it('[SYNC-03] garde et envoie la sienne si elle est plus avancée', () => {
     const t = setup(withXp(900))
     t.receive('space', { data: packState(withXp(500)), leader: true })
     expect(t.state.playerXp).toBe(900)
     expect(t.sent[0]).toEqual(['push', { data: packState(withXp(900)) }])
   })
-  it('rejoint par un lien : la partie désignée l’emporte, même moins avancée', () => {
+  it('[SYNC-03] rejoint par un lien : la partie désignée l’emporte, même moins avancée', () => {
     const t = setup(withXp(900))
     t.sync.connect('https://exemple.test', 'autre-code', 'phone', undefined, true)
     t.receive('space', { data: packState(withXp(500)), leader: true })
     expect(t.state.playerXp).toBe(500)
   })
-  it('suiveur plus avancé : il propose sa partie au meneur', () => {
+  it('[SYNC-03] suiveur plus avancé : il propose sa partie au meneur', () => {
     const t = setup(withXp(900))
     t.receive('space', { data: packState(withXp(500)), leader: false })
     expect(t.sent[0]).toEqual(['relay', { kind: 'offer', data: packState(withXp(900)) }])
@@ -90,7 +90,7 @@ describe('synchro', () => {
     t.receive('space', { data: packState(newGame(today)), leader: false })
     expect(t.state.creatures).toEqual([])
   })
-  it('meneur, il applique les gestes et l’activité des autres', () => {
+  it('[SYNC-01] meneur, il applique les gestes et l’activité des autres', () => {
     const t = setup(withXp(10))
     t.receive('space', { data: null, leader: true })
     t.receive('relay', { from: 'a', body: { kind: 'name', name: 'Léa' } })
@@ -118,7 +118,7 @@ describe('synchro', () => {
 })
 
 describe('XP automatique', () => {
-  it('ne fait pas passer devant une copie restée hors ligne', () => {
+  it('[SYNC-03] ne fait pas passer devant une copie restée hors ligne', () => {
     // Elle n'a fait que vieillir : 300 XP arrivées seules, rien de joué.
     const stale = { ...withXp(400), autoXp: 300 }
     const t = setup(stale)
@@ -128,7 +128,7 @@ describe('XP automatique', () => {
 })
 
 describe('œuf arrivé hors ligne', () => {
-  it('n’est pas perdu au retour du serveur', () => {
+  it('[SYNC-03] n’est pas perdu au retour du serveur', () => {
     const base = { ...withXp(1200), autoXp: 1200 }
     const egg = { ...base.creatures[0]!, id: 2 }
     const t = setup({ ...base, creatures: [...base.creatures, egg] })

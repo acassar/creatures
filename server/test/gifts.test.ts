@@ -55,7 +55,7 @@ function join_(device: string, key = KEY) {
   return { socket, inbox, next, push }
 }
 
-test('un cadeau attend l’ami absent, entre amis seulement', async () => {
+test('[CAD-03] un cadeau attend l’ami absent, entre amis seulement', async () => {
   const [keyA, keyB] = ['cadeau-a-code-de-synchro-12345', 'cadeau-b-code-de-synchro-12345']
   const open = async (key: string) => {
     const device = join_('desktop', key)
@@ -87,7 +87,7 @@ test('un cadeau attend l’ami absent, entre amis seulement', async () => {
   expect(back.parcels.at(-1)).toEqual([])
 })
 
-test('en ligne ou absent : rien ne part chez un ami absent', async () => {
+test('[AMI-03] en ligne ou absent : rien ne part chez un ami absent', async () => {
   const [keyA, keyB] = ['presence-a-code-de-synchro-1234', 'presence-b-code-de-synchro-1234']
   const open = async (key: string, device = 'desktop') => {
     const client = join_(device, key)

@@ -46,7 +46,7 @@ describe('scènes à deux', () => {
     expect(cuesAt('saute', 1000, stage)[0].x).toBe(stage.right + GAP)
   })
 
-  it('commence par saluer, puis varie', () => {
+  it('[SCN-01] commence par saluer, puis varie', () => {
     expect(nextScene(null, () => 0)).toBe('salut')
     for (const kind of SCENES) {
       for (const r of [0, 0.5, 0.999]) {

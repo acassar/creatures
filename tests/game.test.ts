@@ -57,17 +57,17 @@ const first = (s: GameState) => s.creatures[0]!
 describe('XP', () => {
   const DAY = 24 * 3_600_000
   const later = (s: GameState, ms: number) => drain(s, s.drainedAt + ms, 'normal', zero)
-  it('arrive toute seule, application fermée : 100 par jour', () => {
+  it('[XP-01] arrive toute seule, application fermée : 100 par jour', () => {
     const s = later(baby(), 3 * DAY)
     expect(first(s).xp).toBeCloseTo(STAGE_XP.baby + 300)
     expect(s.playerXp).toBeCloseTo(300)
     expect(s.autoXp).toBeCloseTo(300)
   })
-  it("ne dépend pas de l'activité au PC", () => {
+  it("[XP-03] ne dépend pas de l'activité au PC", () => {
     expect(first(run(baby(), active, 3600)).xp).toBeCloseTo(first(run(baby(), idle, 3600)).xp)
     expect(first(tick(baby(), active, { seconds: 3600, today })).xp).toBe(STAGE_XP.baby)
   })
-  it('donne le premier œuf en une minute, les suivants en une heure', () => {
+  it('[OEUF-03] donne le premier œuf en une minute, les suivants en une heure', () => {
     expect(stageFor(first(later(started(), 59_000)).xp)).toBe('egg')
     expect(stageFor(first(later(started(), 60_000)).xp)).toBe('baby')
     const two = addEgg(baby(), zero)
@@ -77,16 +77,16 @@ describe('XP', () => {
     // L'éclosion ne compte pas pour l'œuf suivant : seule l'XP automatique avance.
     expect(hatched.playerXp).toBeCloseTo(100 / 24)
   })
-  it('un œuf tous les 12 jours sans rien faire', () => {
+  it('[OEUF-02] un œuf tous les 12 jours sans rien faire', () => {
     expect(later(baby(), 11 * DAY).creatures).toHaveLength(1)
     expect(later(baby(), 12 * DAY).creatures).toHaveLength(2)
   })
-  it('rien ne grandit avant le premier œuf', () => {
+  it('[XP-01] rien ne grandit avant le premier œuf', () => {
     const s = later({ ...newGame(today), drainedAt: 1 }, 30 * DAY)
     expect(s.playerXp).toBe(0)
     expect(s.drainedAt).toBe(1 + 30 * DAY)
   })
-  it('plafonne chaque source, 140 en tout par jour', () => {
+  it('[XP-02] plafonne chaque source, 140 en tout par jour', () => {
     let s = baby()
     for (const source of ['care', 'outings', 'friends'] as const) {
       for (let i = 0; i < 10; i++) s = reward(s, source, 25, today, zero)
@@ -99,7 +99,7 @@ describe('XP', () => {
 })
 
 describe('âges', () => {
-  it('passe par les cinq âges', () => {
+  it('[XP-05] passe par les cinq âges', () => {
     expect([0, 60, 1500, 4000, 9000, 18000].map(stageFor)).toEqual([
       'egg',
       'baby',
@@ -129,10 +129,10 @@ describe('entretien', () => {
     }
     expect(Math.abs(count / 30 - expected)).toBeLessThan(0.2)
   })
-  it('fait baisser les jauges jusqu’à zéro, même en mon absence', () => {
+  it('[SOIN-01] fait baisser les jauges jusqu’à zéro, même en mon absence', () => {
     expect(first(run(baby(), idle, 24 * 3600)).gauges).toEqual({ hunger: 0, play: 0 })
   })
-  it('récompense une demande satisfaite, 60 XP par jour au plus, aussi pour l’œuf', () => {
+  it('[SOIN-06] récompense une demande satisfaite, 60 XP par jour au plus, aussi pour l’œuf', () => {
     let s = baby()
     for (let i = 0; i < 5; i++) {
       s = care(set(s, { gauges: { hunger: 0, play: 100 } }), 1, 'hunger', today)
@@ -140,13 +140,13 @@ describe('entretien', () => {
     expect(first(s).xp).toBe(STAGE_XP.baby + 60)
     expect(s.playerXp).toBe(60)
   })
-  it('ne récompense pas un soin non réclamé', () => {
+  it('[SOIN-06] ne récompense pas un soin non réclamé', () => {
     expect(first(care(baby(), 1, 'play', today)).xp).toBe(STAGE_XP.baby)
   })
 })
 
 describe('humeurs', () => {
-  it('passe de la demande à la colère si on l’ignore, et se réconcilie', () => {
+  it('[HUM-01] [SOIN-05] passe de la demande à la colère si on l’ignore, et se réconcilie', () => {
     let s = set(baby(), { gauges: { hunger: 10, play: 100 } })
     const seen = []
     for (const minutes of [1, 15, 15, 30]) {
@@ -157,7 +157,7 @@ describe('humeurs', () => {
     s = care(s, 1, 'hunger', today)
     expect(mood(first(s), s.away)).toBe('happy')
   })
-  it('dort quand on s’absente et fait la fête au retour', () => {
+  it('[HUM-03] dort quand on s’absente et fait la fête au retour', () => {
     const asleep = run(baby(), idle, 60)
     expect(mood(first(asleep), asleep.away)).toBe('sleep')
     const back = tick(asleep, active, { seconds: 1, today })
@@ -166,7 +166,7 @@ describe('humeurs', () => {
 })
 
 describe('œufs et compagnons', () => {
-  it('commence par un seul œuf tiré au sort, toutes raretés comprises', () => {
+  it('[OEUF-01] commence par un seul œuf tiré au sort, toutes raretés comprises', () => {
     const rare = startGame(newGame(today), () => 0.999)
     expect(rare.creatures).toMatchObject([
       { egg: 'legendary', species: 'dragon', variant: 'legendary', xp: 0, shown: true },
@@ -174,7 +174,7 @@ describe('œufs et compagnons', () => {
     expect(first(startGame(newGame(today), zero)).species).toBe('elephant')
     expect(startGame(rare, zero)).toBe(rare)
   })
-  it('donne un œuf à chaque palier, sans limite de créatures', () => {
+  it('[OEUF-02] [OEUF-06] donne un œuf à chaque palier, sans limite de créatures', () => {
     let s = set({ ...started(), playerXp: EGG_EVERY_XP - 1 }, { xp: 100 })
     s = reward(s, 'care', 20, today)
     expect(s.creatures).toHaveLength(2)
@@ -184,7 +184,7 @@ describe('œufs et compagnons', () => {
     expect(new Set(s.creatures.map((c) => c.id)).size).toBe(22)
     expect(parseSave(JSON.stringify({ state: s }), today)!.state.creatures).toHaveLength(22)
   })
-  it('fige celles qui se reposent et en garde au moins une', () => {
+  it('[AFF-01] fige celles qui se reposent et en garde au moins une', () => {
     let s = addEgg(started(), zero)
     s = setShown(s, 2, false)
     expect(run(s, active, 600).creatures[1]!.xp).toBe(0)
@@ -209,7 +209,7 @@ describe('œufs et compagnons', () => {
     expect(variants).toEqual({ common, rare, epic, legendary })
     expect(species).toEqual({ common, rare, epic, legendary })
   })
-  it('tire la rareté des œufs : 65, 24, 9 et 2 %', () => {
+  it('[OEUF-04] tire la rareté des œufs : 65, 24, 9 et 2 %', () => {
     const eggs: Record<string, number> = {}
     for (let i = 0; i < 1000; i++) {
       const r = drawRarity(i / 1000)
@@ -220,15 +220,15 @@ describe('œufs et compagnons', () => {
 })
 
 describe('aptitudes', () => {
-  it('compte les minutes par aptitude, musique comprise', () => {
+  it('[APT-01] compte les minutes par aptitude, musique comprise', () => {
     const s = run(started(), { idleSeconds: 0, category: 'code', music: true }, 600)
     expect(first(s).aptitudes).toEqual({ code: 10, game: 0, creative: 0, music: 10 })
   })
-  it('montre les aptitudes qui pèsent assez, mélangées', () => {
+  it('[APT-02] montre les aptitudes qui pèsent assez, mélangées', () => {
     const aptitudes = { code: 2000, game: 900, creative: 310, music: 100 }
     expect(visibleAptitudes(first(set(started(), { aptitudes })))).toEqual(['code', 'game'])
   })
-  it("retient l'appareil actif quand l'autre est inactif", () => {
+  it("[ACT-04] retient l'appareil actif quand l'autre est inactif", () => {
     const code: Activity = { idleSeconds: 3, category: 'code', music: false }
     expect(mergeActivity(idle, [code])).toEqual(code)
     expect(mergeActivity(active, [code])).toEqual(code)
@@ -238,21 +238,21 @@ describe('aptitudes', () => {
 
 describe('amis', () => {
   const code = '0123456789ab'
-  it('une rencontre par jour et par ami, seulement avec un ami ajouté', () => {
+  it('[AMI-05] une rencontre par jour et par ami, seulement avec un ami ajouté', () => {
     expect(meet(baby(), code, today)).toEqual(baby())
     const once = meet(setFriend(baby(), code, true), code, today)
     expect(first(once).xp).toBe(STAGE_XP.baby + 20)
     expect(meet(once, code, today)).toBe(once)
     expect(first(meet(once, code, '2026-12-29')).xp).toBe(STAGE_XP.baby + 40)
   })
-  it('une rencontre compte une fois pour le prochain œuf', () => {
+  it('[AMI-05] [XP-04] une rencontre compte une fois pour le prochain œuf', () => {
     const near = { ...setFriend(baby(), code, true), playerXp: EGG_EVERY_XP - 1 }
     const once = meet(near, code, today)
     expect(once.playerXp).toBe(EGG_EVERY_XP + 19)
     expect(once.creatures).toHaveLength(2)
     expect(meet(once, code, today).playerXp).toBe(once.playerXp)
   })
-  it('refuse un code mal formé', () => {
+  it('[AMI-01] refuse un code mal formé', () => {
     expect(setFriend(baby(), 'bonjour', true).friends).toEqual([])
   })
 })
@@ -262,14 +262,14 @@ describe('ajout d’un ami', () => {
   const code = 'abcdefabcdef'
   const refusal = (input: string, friends: string[] = []) => friendRefusal(friends, own, cleanCode(input))
 
-  it('nettoie les espaces et les majuscules', () => {
+  it('[AMI-01] nettoie les espaces et les majuscules', () => {
     for (const input of [` ${code}`, `${code} `, `  ${code}\n`, 'abcd efab cdef', code.toUpperCase()]) {
       expect(cleanCode(input)).toBe(code)
       expect(refusal(input)).toBeNull()
     }
   })
 
-  it('explique chaque refus', () => {
+  it('[AMI-01] explique chaque refus', () => {
     expect(refusal(code.slice(1))).toBe('invalid')
     expect(refusal(`${code}a`)).toBe('invalid')
     expect(refusal('abcdefabcdeg')).toBe('invalid')
@@ -277,7 +277,7 @@ describe('ajout d’un ami', () => {
     expect(refusal(code.toUpperCase(), [code])).toBe('duplicate')
   })
 
-  it('refuse le 21e ami', () => {
+  it('[AMI-01] refuse le 21e ami', () => {
     const friends = Array.from({ length: 20 }, (_, i) => i.toString(16).padStart(12, '0'))
     expect(refusal(code, friends.slice(1))).toBeNull()
     expect(refusal(code, friends)).toBe('full')

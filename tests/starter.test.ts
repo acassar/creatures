@@ -7,7 +7,7 @@ import { parseSave } from '../src/core/save'
 const today = '2026-12-29'
 
 describe('accueil de première connexion', () => {
-  it('tire les trois œufs une seule fois, et le choix donne le sien', () => {
+  it('[OEUF-01] tire les trois œufs une seule fois, et le choix donne le sien', () => {
     const rolls = [0.1, 0.7, 0.999]
     const offered = offerStarters(newGame(today), () => rolls.shift()!)
     expect(offered.starters).toEqual(['common', 'rare', 'legendary'])
@@ -21,7 +21,7 @@ describe('accueil de première connexion', () => {
     expect(offerStarters(state)).toBe(state)
   })
 
-  it('garde le pseudo et l’œuf choisi', () => {
+  it('[OEUF-01] garde le pseudo et l’œuf choisi', () => {
     const state = startGame(newGame(today), () => 0, { name: '  Alix  ', shell: 2 })
     expect(state.name).toBe('Alix')
     expect(state.creatures).toHaveLength(1)

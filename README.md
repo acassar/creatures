@@ -200,6 +200,9 @@ créatures et la catégorie d'activité, jamais un nom de programme.
 
 ## Développer
 
+La [spec](docs/SPEC.md) fait foi sur ce que le jeu doit faire ; voir aussi
+[CLAUDE.md](CLAUDE.md).
+
 ```sh
 npm ci
 npm run tauri dev   # sous Windows

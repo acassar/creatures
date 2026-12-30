@@ -60,7 +60,7 @@ const refused = (device: string, key: string) =>
     join_(device, key).socket.on('connect_error', (e) => resolve(e.message))
   })
 
-test('le meneur écrit, le suiveur reçoit, et le bureau reprend la main', async () => {
+test('[SYNC-01] le meneur écrit, le suiveur reçoit, et le bureau reprend la main', async () => {
   const phone = join_('phone')
   expect(await phone.next()).toMatchObject({ revision: 0, data: null, leader: true })
   expect(await phone.push('a')).toEqual({ ok: true, revision: 1 })
@@ -81,7 +81,7 @@ test('le meneur écrit, le suiveur reçoit, et le bureau reprend la main', async
   expect(await phone.next()).toMatchObject({ revision: 2, data: 'c', leader: true })
 })
 
-test("la sauvegarde survit et le code n'est pas écrit sur le disque", async () => {
+test("[SRV-01] la sauvegarde survit et le code n'est pas écrit sur le disque", async () => {
   const desktop = join_('desktop')
   expect((await desktop.next()).data).toBe('c')
   for (const file of await readdir(dataDir)) {
@@ -90,7 +90,7 @@ test("la sauvegarde survit et le code n'est pas écrit sur le disque", async () 
   }
 })
 
-test('un code de rencontre ne se devine pas avec des espaces jetables', async () => {
+test('[AMI-06] un code de rencontre ne se devine pas avec des espaces jetables', async () => {
   const ana = join_('phone')
   await ana.next()
   const { code } = await ana.socket.emitWithAck('meet-open', { gift: 'hello' })
@@ -103,7 +103,7 @@ test('un code de rencontre ne se devine pas avec des espaces jetables', async ()
   })
 })
 
-test('refuse un code trop court, un appareil inconnu et les espaces en trop', async () => {
+test('[SRV-01] refuse un code trop court, un appareil inconnu et les espaces en trop', async () => {
   expect(await refused('desktop', 'court')).toBe('bad-key')
   expect(await refused('grille-pain', KEY)).toBe('bad-device')
   // L'ancienne extension VS Code, restée installée, ne doit plus rien faire vivre.
@@ -121,7 +121,7 @@ test('refuse un code trop court, un appareil inconnu et les espaces en trop', as
   expect(await refused('desktop', 'un-quatrieme-code-assez-long-00')).toBe('full')
 })
 
-test('une sauvegarde trop grosse est refusée', async () => {
+test('[SRV-01] une sauvegarde trop grosse est refusée', async () => {
   const desktop = join_('desktop')
   await desktop.next()
   expect(await desktop.push('x'.repeat(1_100_000))).toEqual({ ok: false, reason: 'invalid' })
@@ -139,7 +139,7 @@ test('un meneur élu pendant une écriture le reste', async () => {
   expect(last.leader).toBe(true)
 })
 
-test("deux amis ne se voient qu'après s'être ajoutés l'un l'autre", async () => {
+test("[AMI-01] deux amis ne se voient qu'après s'être ajoutés l'un l'autre", async () => {
   const open = async (key: string) => {
     const device = join_('desktop', key)
     const seen: unknown[][] = []
@@ -193,7 +193,7 @@ function screen_(device: string, screen: string, key: string) {
   }
 }
 
-test('une créature passe de bord en bord, sous ordre ou non', async () => {
+test('[DEP-02] une créature passe de bord en bord, sous ordre ou non', async () => {
   const key = 'encore-un-code-assez-long-0000'
   const pc = screen_('desktop', 'ecran-pc-1', key)
   await pc.world((w) => w.home === 'ecran-pc-1')
@@ -222,7 +222,7 @@ test('une créature passe de bord en bord, sous ordre ou non', async () => {
   await pc.world((w) => w.screens.length === 1 && !w.places['2'])
 })
 
-test('on envoie une créature chez un ami, puis on la rappelle', async () => {
+test('[AMI-03] [DEP-03] on envoie une créature chez un ami, puis on la rappelle', async () => {
   const open = async (key: string, screen: string) => {
     const device = screen_('desktop', screen, key)
     await device.until(() => device.spaces.length > 0)
@@ -274,7 +274,7 @@ test('on envoie une créature chez un ami, puis on la rappelle', async () => {
   await back.world((w) => !w.places['7'] && !w.pins['7'])
 })
 
-test('deux appareils se rencontrent par un code, une seule fois', async () => {
+test('[AMI-06] deux appareils se rencontrent par un code, une seule fois', async () => {
   const open = async (key: string) => {
     const device = join_('phone', key)
     const { friendCode } = await device.next()
@@ -328,7 +328,7 @@ test('les notifications demandent un espace enregistré et un service de push co
   expect(await saved()).not.toContain(good)
 })
 
-test('à rang égal, la page visible mène plutôt que la page masquée', async () => {
+test('[SYNC-01] à rang égal, la page visible mène plutôt que la page masquée', async () => {
   const key = KEY
   const hidden = join_('phone', key)
   expect((await hidden.next()).leader).toBe(true)
@@ -338,7 +338,7 @@ test('à rang égal, la page visible mène plutôt que la page masquée', async 
   expect((await seen.next()).leader).toBe(true)
 })
 
-test('le plus à jour mène : un PC en retard ne reprend pas la main', async () => {
+test('[SYNC-01] le plus à jour mène : un PC en retard ne reprend pas la main', async () => {
   const connect = (device: string, level?: number) => {
     const socket = io(URL, { auth: { key: KEY, device, level }, transports: ['websocket'], reconnection: false })
     sockets.push(socket)

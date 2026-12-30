@@ -25,19 +25,19 @@ function seen(activity: Activity, hour = 14) {
 }
 
 describe('humeurs du moment', () => {
-  it('varie au lieu de rester joyeuse', () => {
+  it('[HUM-04] varie au lieu de rester joyeuse', () => {
     const moods = seen(active)
     expect(new Set(moods).size).toBeGreaterThanOrEqual(4)
     expect(moods.filter((m) => m === 'happy').length).toBeLessThan(moods.length / 2)
   })
-  it('suit ce qu’on fait', () => {
+  it('[HUM-04] suit ce qu’on fait', () => {
     expect(seen({ ...active, music: true })).toContain('dance')
     expect(seen({ ...active, category: 'code' })).toContain('focused')
     expect(seen({ ...active, category: 'game' })).toContain('excited')
     expect(seen(active, 23)).toContain('tired')
     expect(seen(active)).not.toContain('dance')
   })
-  it('dure quelques minutes puis change', () => {
+  it('[HUM-04] dure quelques minutes puis change', () => {
     const moods = seen({ ...active, category: 'code' })
     let longest = 0
     let run = 0
@@ -47,12 +47,12 @@ describe('humeurs du moment', () => {
     })
     expect(longest).toBeLessThanOrEqual(TEMPER_MAX / 60)
   })
-  it('cesse de danser dès que la musique s’arrête', () => {
+  it('[HUM-04] cesse de danser dès que la musique s’arrête', () => {
     const s = update(baby(), 1, (c) => ({ ...c, temper: 'dance', temperSeconds: 200 }))
     const next = tick(s, active, { seconds: 1, today, random: () => 0 })
     expect(mood(next.creatures[0]!, false)).not.toBe('dance')
   })
-  it('redevient joyeuse après un soin et survit à la sauvegarde', () => {
+  it('[SOIN-05] redevient joyeuse après un soin et survit à la sauvegarde', () => {
     const s = update(baby(), 1, (c) => ({ ...c, temper: 'curious', temperSeconds: 100 }))
     const save = parseSave(JSON.stringify({ state: s, settings: DEFAULT_SETTINGS }), today)!
     expect(mood(save.state.creatures[0]!, false)).toBe('curious')

@@ -18,12 +18,12 @@ const hatched = (): GameState => {
 const parcel = (gift: Parcel['gift'], id = 'p1'): Parcel => ({ id, from: code, name: 'Diane', gift })
 
 describe('cadeaux', () => {
-  it('les friandises sont sans fin : les offrir ne change rien à ma partie', () => {
+  it('[CAD-01] les friandises sont sans fin : les offrir ne change rien à ma partie', () => {
     const state = hatched()
     expect(applyAction(state, { kind: 'give', code, offer: { kind: 'treat' } }, today)).toBe(state)
   })
 
-  it('un œuf offert quitte la maison, jamais la dernière créature', () => {
+  it('[CAD-04] un œuf offert quitte la maison, jamais la dernière créature', () => {
     const alone = startGame(newGame(today), () => 0)
     expect(giftableEggs(alone)).toEqual([])
     expect(applyAction(alone, { kind: 'give', code, offer: { kind: 'egg', id: 1 } }, today)).toBe(alone)
@@ -34,7 +34,7 @@ describe('cadeaux', () => {
     expect(addEgg(after, () => 0).creatures[1]!.id).toBe(3)
   })
 
-  it('une friandise reçue va au carton, puis nourrit qui la mange', () => {
+  it('[CAD-01] une friandise reçue va au carton, puis nourrit qui la mange', () => {
     const open = { kind: 'open', parcel: parcel({ kind: 'treat' }) } as const
     const boxed = applyAction(hatched(), open, today)
     expect(boxed.treats).toEqual([{ id: 'p1', from: 'Diane' }])
@@ -50,7 +50,7 @@ describe('cadeaux', () => {
     expect(parseSave(packState(boxed), today)!.state.treats).toEqual(boxed.treats)
   })
 
-  it('l’XP des friandises a une limite par jour', () => {
+  it('[CAD-01] [XP-02] l’XP des friandises a une limite par jour', () => {
     let state = hatched()
     const start = state.creatures[0]!.xp
     const fed = DAILY_CAPS.friends / TREAT_XP
@@ -62,19 +62,19 @@ describe('cadeaux', () => {
     expect(state.creatures[0]!.xp).toBe(start + DAILY_CAPS.friends)
   })
 
-  it('le porteur de la friandise arrive jusque chez l’ami, et rien d’autre', () => {
+  it('[CAD-01] le porteur de la friandise arrive jusque chez l’ami, et rien d’autre', () => {
     const courier = visitorOf(hatched().creatures[0]!)
     expect(parseGift({ kind: 'treat', courier })).toEqual({ kind: 'treat', courier })
     expect(parseGift({ kind: 'treat', courier: { species: 'licorne' } })).toEqual({ kind: 'treat' })
   })
 
-  it('un œuf reçu garde son espèce', () => {
+  it('[CAD-04] un œuf reçu garde son espèce', () => {
     const gift = { kind: 'egg', species: 'dragon', variant: 'epic' } as const
     const after = applyAction(hatched(), { kind: 'open', parcel: parcel(gift) }, today)
     expect(after.creatures[1]).toMatchObject({ species: 'dragon', variant: 'epic', xp: 0 })
   })
 
-  it('un objet change de maison', () => {
+  it('[CAD-04] un objet change de maison', () => {
     const owner = { ...hatched(), items: { bow: 1 } }
     const item = { kind: 'item', item: 'bow' } as const
     const after = applyAction(owner, { kind: 'give', code, offer: item }, today)

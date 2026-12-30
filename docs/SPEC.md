@@ -1,0 +1,378 @@
+# Spec de Créature
+
+Document de référence du jeu. Il dit ce que le jeu **doit** faire. Le code, les
+tests, le [README](../README.md) et le guide intégré s'y conforment.
+
+## Comment l'utiliser
+
+- Chaque règle a un identifiant stable (`XP-03`). On ne le réutilise jamais : une
+  règle supprimée laisse son numéro vide, une règle nouvelle prend le suivant.
+- Un changement de comportement **respecte la spec**, ou la **modifie à la demande
+  du propriétaire du projet**, dans la même PR. Une demande de nouveauté vaut pour
+  les règles qu'elle vise, pas pour les autres.
+- Une règle non écrite ici n'est pas libre pour autant : si le code la tient, on la
+  garde et on l'ajoute.
+- Les tests qui vérifient une règle portent son identifiant dans leur titre
+  (`[XP-03]`). Les valeurs du [tableau des constantes](#constantes) sont comparées
+  au code par `tests/spec.test.ts`.
+- Seules les sections 1 à 13 décrivent le comportement actuel.
+  [Intentions](#intentions-non-codées) et [Écarts](#écarts-connus) n'autorisent
+  aucun code : il faut la demande du propriétaire.
+
+## Constantes
+
+| Constante (`src/core/rules.ts`) | Valeur |
+|---|---|
+| `AUTO_XP_PER_DAY` | 100 |
+| `DAILY_CAPS.care` | 60 |
+| `DAILY_CAPS.outings` | 40 |
+| `DAILY_CAPS.friends` | 40 |
+| `CARE_XP` | 20 |
+| `OUTING_XP.garden` | 10 |
+| `OUTING_XP.forest` | 20 |
+| `OUTING_XP.beach` | 30 |
+| `OUTING_EGG_ODDS.garden` | 0.005 |
+| `OUTING_EGG_ODDS.forest` | 0.015 |
+| `OUTING_EGG_ODDS.beach` | 0.03 |
+| `OUTING_EGG_EVERY_MS` | 604800000 |
+| `MEETING_XP` | 20 |
+| `DAILY_MEETINGS` | 3 |
+| `TREAT_XP` | 10 |
+| `EGG_EVERY_XP` | 1200 |
+| `HATCH_MS` | 3600000 |
+| `FIRST_HATCH_MS` | 60000 |
+| `MAX_SHOWN` | 3 |
+| `MAX_NAME` | 20 |
+| `MAX_FRIENDS` | 20 |
+| `IDLE_AFTER_SECONDS` | 300 |
+| `REQUEST_BELOW` | 30 |
+| `CELEBRATE_SECONDS` | 8 |
+| `UNIQUE_ODDS` | 3 |
+| `STAGE_XP.baby` | 60 |
+| `STAGE_XP.child` | 1500 |
+| `STAGE_XP.teen` | 4000 |
+| `STAGE_XP.adult` | 9000 |
+| `STAGE_XP.senior` | 18000 |
+| `APTITUDE_MINUTES` | 300 |
+| `APTITUDE_SHARE` | 0.2 |
+| `BORED_AFTER` | 900 |
+| `SULK_AFTER` | 1800 |
+| `ANGRY_AFTER` | 3600 |
+| `LONG_DAY_SECONDS` | 14400 |
+
+## 1. Principes
+
+- **GEN-01** Une créature ne part jamais, ne meurt pas et ne régresse pas. Négligée,
+  elle réclame, s'ennuie, boude, se fâche. L'XP n'est jamais retirée.
+- **GEN-02** Le serveur et les autres joueurs reçoivent le minimum d'informations
+  personnelles (voir [Vie privée](#12-vie-privée-et-sauvegarde)).
+- **GEN-03** L'XP est la même sur PC et sur téléphone, comptée une fois par partie.
+- **GEN-04** Le hasard du tirage n'est pas contournable : aucune mécanique ne choisit
+  l'espèce ou la couleur d'un œuf, ni ne favorise ce qui manque à la collection.
+- **GEN-05** Le mobile est la page web servie par le serveur (PWA). Pas d'appli
+  Android ni d'extension VS Code ; le serveur refuse l'appareil `vscode`. Le jeu
+  marche entièrement sans PC.
+- **GEN-06** Pas de mode triche.
+
+## 2. XP et âges
+
+- **XP-01** 100 XP par jour arrivent seuls, application fermée ou en pause comprises,
+  au prorata du temps écoulé, dès qu'il y a au moins une créature (même en œuf).
+- **XP-02** Jusqu'à 140 XP de plus par jour (date locale de l'appareil qui mène) :
+  soins 60, sorties 40, amis 40. Chaque source a son propre plafond ; au-delà, le
+  geste agit mais ne rapporte rien.
+- **XP-03** L'activité au PC (temps actif, programme utilisé) ne donne aucune XP.
+- **XP-04** Chaque gain va en entier à **chaque** créature affichée et éclose, y
+  compris en sortie, et une fois au compteur du joueur (prochain œuf). Une créature
+  au repos ne gagne rien ; un œuf ne grandit qu'avec le temps.
+- **XP-05** Âges, selon l'XP propre : œuf 0, bébé 60, enfant 1 500, ado 4 000,
+  adulte 9 000, senior 18 000.
+- **XP-06** L'interface montre l'XP de la créature, les gains du jour source par
+  source, et la progression vers le prochain œuf avec les jours restants (en prenant
+  tout, et sans rien faire).
+
+## 3. Œufs
+
+- **OEUF-01** À la première connexion : un pseudo et un œuf parmi trois (rond,
+  élancé, pointu). Leurs raretés sont tirées une seule fois, enregistrées et
+  visibles ; le contenu reste une surprise. C'est le seul choix d'œuf du jeu.
+- **OEUF-02** Un œuf tous les 1 200 XP du joueur, sans limite de nombre de
+  créatures. Une longue absence peut en donner plusieurs d'un coup.
+- **OEUF-03** Un œuf **affiché** éclot seul en 1 h, application ouverte ou fermée ;
+  le tout premier en 1 min. Un œuf au repos n'avance pas. Il se fissure dans le
+  dernier tiers.
+- **OEUF-04** Un œuf a une rareté : commun 65 %, rare 24 %, épique 9 %, légendaire
+  2 %. Elle règle les chances de l'espèce et de la couleur, et son allure.
+- **OEUF-05** Une sortie peut rapporter un œuf en plus (jardin 0,5 %, forêt 1,5 %,
+  plage 3 %), au plus un tous les 7 jours pour toute la partie. Sa rareté est tirée
+  comme les autres.
+- **OEUF-06** Un nouvel œuf est affiché s'il reste une des 3 places, sinon au repos.
+- **OEUF-07** Un œuf ne révèle jamais son espèce (ni nom, ni image, ni nom imposé).
+  Il peut recevoir un nom du joueur.
+
+## 4. Espèces et raretés
+
+- **RARE-01** 4 communes (éléphant, chat, grenouille, canard), 4 rares (renard,
+  axolotl, hibou, lama), 2 épiques (panda roux, pieuvre), 1 légendaire (dragon) et
+  la créature mystère (unique).
+- **RARE-02** La rareté porte sur l'espèce **et** sur la couleur (commune, rare,
+  épique, légendaire), tirées séparément avec la table de l'œuf :
+
+  | Œuf | Commune | Rare | Épique | Légendaire |
+  |---|---|---|---|---|
+  | Commun | 70 | 22 | 7 | 1 |
+  | Rare | 50 | 35 | 12 | 3 |
+  | Épique | 30 | 40 | 24 | 6 |
+  | Légendaire | 10 | 35 | 40 | 15 |
+
+- **RARE-03** Dans une rareté, les espèces sont équiprobables. Doublons possibles ;
+  une espèce rare peut ne jamais venir.
+- **RARE-04** La couleur est visible à l'éclosion. Une épique scintille (2 éclats),
+  une légendaire davantage (4).
+
+## 5. La créature mystère
+
+- **MYS-01** C'est le chien (`dog` dans `species.ts`), d'espèce « unique » : 3 % de
+  chance par œuf, quelle que soit sa rareté, pris sur les communes.
+- **MYS-02** Obtenue une fois, elle ne sort plus, même offerte ensuite ou sur une
+  autre copie de la partie. Reçue en cadeau, elle compte comme obtenue.
+- **MYS-03** **Ne jamais la présenter à un joueur qui ne l'a pas obtenue** : ni nom,
+  ni image, ni silhouette reconnaissable dans l'appli, le guide, les aides ou les
+  textes destinés aux joueurs. Au plus « créature mystère ». Cette spec, le code et
+  les tests s'adressent aux développeurs.
+- **MYS-04** Une fois éclose, elle porte un nom imposé et ne se renomme pas.
+- **MYS-05** Elle pue souvent, attire les mouches par moments et fait des crottes
+  (première après 1 à 3 min, puis toutes les 4 à 8 min, 3 au plus à l'écran, 15 min
+  de vie) qu'on ramasse d'un clic. Pas de crotte endormie, tenue, en voyage ou en
+  scène. C'est un spectacle : rien n'est enregistré ni ne change le jeu.
+
+## 6. Soins et humeurs
+
+- **SOIN-01** Deux jauges de 0 à 100 : satiété et amusement. Elles baissent en
+  continu, application ouverte, fermée ou en pause, jusqu'à 0.
+- **SOIN-02** Rythme « normal » : de 100 à 30 en 6 h (satiété) et 4 h 48
+  (amusement). « Calme » : 3 fois plus lent ; « exigeant » : 2 fois plus rapide. Ce
+  réglage est propre à chaque appareil ; celui du meneur s'applique.
+- **SOIN-03** Sous 30, la créature réclame. Un œuf ne réclame rien.
+- **SOIN-04** Une créature au repos ou en sortie a ses jauges figées.
+- **SOIN-05** Nourrir ou jouer remplit la jauge, efface la bouderie et la rend
+  joyeuse un moment. Possible seulement si elle est affichée, éclose et à la maison.
+- **SOIN-06** Seul un soin **réclamé** rapporte 20 XP (plafond 60 par jour).
+- **SOIN-07** Caresser anime la créature sans rien changer à la partie.
+- **HUM-01** Demande ignorée, comptée en temps d'activité : réclame, puis s'ennuie
+  (15 min), boude (30 min), se fâche (1 h).
+- **HUM-02** Fermée 24 h ou plus avec une demande en cours, elle boude au retour.
+- **HUM-03** Après 5 min sans activité, toutes dorment ; au retour les créatures
+  écloses font la fête 8 s. Un jeu au premier plan compte comme actif, même sans
+  clavier ni souris.
+- **HUM-04** Quand rien ne manque, l'humeur change toutes les 2 à 5 min d'activité,
+  jamais deux fois la même : joyeuse, curieuse, joueuse, câline, rêveuse ;
+  concentrée (code), surexcitée (jeu), elle danse (musique), fatiguée (22 h à 6 h,
+  ou après 4 h d'activité), grognon (une jauge sous 55). Danse, concentration et
+  excitation cessent avec ce qui les a causées.
+- **HUM-05** Elle se promène quand elle est joyeuse, curieuse, joueuse, câline,
+  surexcitée, grognon ou réclame ; sinon elle reste sur place. Boudeuse, elle tourne
+  le dos. Une demande s'affiche en bulle (pomme ou balle).
+
+## 7. Aptitudes, activité et apparence
+
+- **ACT-01** Sur PC (Windows), le programme au premier plan donne une catégorie :
+  code, jeu, création ou autre. S'y ajoutent l'inactivité et la musique en lecture.
+  Les jeux sont reconnus par leur dossier de boutique, hors lanceurs, plus la liste
+  ajoutée à la main.
+- **ACT-02** Le téléphone ne détecte rien : seul un toucher sur la page dit qu'on est
+  là.
+- **ACT-03** La pause arrête la détection (le programme n'est plus lu), les humeurs
+  et les aptitudes, pas les jauges, l'XP automatique ni les sorties.
+- **ACT-04** Plusieurs appareils : c'est le plus récemment utilisé, de préférence
+  avec une catégorie connue, qui donne l'activité ; la musique de n'importe lequel
+  compte.
+- **APT-01** Chaque créature affichée cumule ses minutes actives par aptitude (code,
+  jeu, création, musique).
+- **APT-02** Une aptitude se voit à partir de 300 min et de 20 % du total ; elles se
+  mélangent. Accessoires à partir de l'enfance : lunettes (code), casque (jeu), béret
+  (création), notes (musique).
+- **APT-03** Un accessoire porté prend la place de celui d'aptitude au même endroit
+  (lunettes de soleil sur les lunettes ; casquette, fleur ou couronne sur le béret).
+
+## 8. Sorties, objets et carton
+
+- **SORT-01** Jardin 1 h (10 XP), forêt 3 h (20), plage 6 h (30), en temps réel,
+  application fermée comprise.
+- **SORT-02** Une seule créature dehors à la fois pour toute la partie. Il faut
+  qu'elle soit affichée et éclose. Partie ailleurs, elle est d'abord rappelée.
+- **SORT-03** Dehors : absente de l'écran et de chez les amis, jauges figées, pas de
+  soin ni de friandise.
+- **SORT-04** Rappelée avant l'heure, elle rentre les mains vides et sans XP.
+- **SORT-05** Au retour : un objet, l'XP, une fête, une annonce, et la trouvaille
+  posée au carton. Peut-être un œuf (OEUF-05).
+- **OBJ-01** Accessoire avec 15 % (jardin), 35 % (forêt) ou 60 % (plage) de chance,
+  sinon un souvenir du lieu. Un accessoire déjà possédé (rangé ou porté) n'est
+  jamais rapporté de nouveau.
+
+  | Lieu | Souvenirs | Accessoires |
+  |---|---|---|
+  | Jardin | trèfle, plume, bille | nœud, fleur |
+  | Forêt | gland, champignon, pomme de pin | fleur, écharpe, casquette |
+  | Plage | coquillage, étoile de mer, verre poli | casquette, lunettes, couronne |
+
+- **OBJ-02** Une créature porte au plus un accessoire ; l'ancien retourne au carton.
+  Les souvenirs ne se portent pas. 999 exemplaires au plus par objet.
+- **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
+  l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir.
+
+## 9. Affichage, écrans et animations
+
+- **AFF-01** 3 créatures affichées au plus, au moins une. Les autres se reposent,
+  figées (ni XP, ni jauges, ni éclosion, ni aptitudes).
+- **AFF-02** Un panneau par créature : Compagnon, Collection (mes compagnons,
+  prochain œuf, carnet), Amis, Réglages. Toucher à côté, Échap ou « retour » le
+  ferme. Une créature se fait glisser.
+- **AFF-03** Nom d'une créature : 20 caractères au plus, vide = nom de l'espèce. Il
+  suit la synchro et n'est pas montré aux amis.
+- **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
+  avancé ; le reste est en silhouette, et la créature mystère non obtenue n'est qu'un
+  « ? » (MYS-03).
+- **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
+  la barre des tâches ; les clics traversent hors des éléments du jeu.
+- **BUR-02** Un plein écran cache les créatures de son moniteur.
+- **BUR-03** « Cacher les créatures » : elles continuent de vivre ; retour par
+  l'icône près de l'horloge. Menu de l'icône : afficher ou cacher, réglages, pause,
+  quitter.
+- **BUR-04** Une seule instance ; relancer l'appli fait réapparaître les créatures et
+  rappelle celles parties ailleurs.
+- **DEP-01** Plusieurs moniteurs : elles passent de l'un à l'autre. Plusieurs
+  appareils synchronisés : les écrans forment une rangée, de gauche à droite,
+  réordonnable ; une créature est sur un seul écran à la fois.
+- **DEP-02** D'elle-même (au bout de 45 s sur place) ou poussée contre un bord, elle
+  passe à l'écran voisin, avec départ et arrivée synchronisés.
+- **DEP-03** Ordre « va là » : un moniteur, un écran ou un ami, pour N minutes ou
+  jusqu'à nouvel ordre ; elle marche jusqu'au bord. Elle peut être rappelée. Un
+  écran éteint ne reçoit rien.
+- **DEP-04** Sur le serveur, l'ordre des écrans et les ordres survivent au
+  redémarrage ; à la fin d'un ordre, elle rentre à l'accueil (écran du meneur).
+- **SCN-01** Deux créatures écloses, de bonne humeur et libres jouent ensemble :
+  salut (d'abord), balle, goûter, danse, saute-mouton, poursuite, sieste. Toutes les
+  8 à 18 s avec un ami, 90 à 240 s entre compagnons. Rien n'est enregistré.
+
+## 10. Amis, rencontres et cadeaux
+
+- **AMI-01** Les amis passent par le serveur, le même pour tous. Code d'ami de 12
+  caractères, qui ne permet pas de retrouver le code de synchro ; 20 amis au plus.
+  Rien ne se voit avant que les deux se soient ajoutés.
+- **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
+  (parmi les affichées, hors sortie) et si l'appli est ouverte (« en ligne » ou
+  « absent »). Rien d'autre.
+- **AMI-03** On n'envoie une créature qu'à un ami en ligne ; une créature déjà chez
+  lui y reste. L'hôte peut la renvoyer. Retirer un ami la fait rentrer.
+- **AMI-04** Visiteurs : 6 au plus, sur l'écran d'accueil. Caresser, nourrir ou jouer
+  avec eux n'agit que chez l'hôte.
+- **AMI-05** Rencontre : automatique quand une créature d'un ami est chez nous, ou la
+  nôtre chez lui, si l'on est actif et pas en pause. Une par ami et par jour, 3 par
+  jour, 20 XP (dans le plafond des amis). Toutes en sortie : elle reste à faire.
+- **AMI-06** Rencontre en vrai (code à 4 chiffres, 3 min, petit cadeau) : règles et
+  serveur conservés, **retirée de l'interface**. 5 essais manqués au plus par code.
+- **CAD-01** Friandise : à volonté, vers un ami même absent, portée par une créature
+  s'il y en a une de libre. Chez le destinataire, la créature de l'ami la dépose ; le
+  carton brille, on lit le mot, « Merci », une créature libre la mange : satiété
+  pleine et 10 XP (plafond des amis).
+- **CAD-02** Le carton garde 12 friandises ; la plus ancienne laisse sa place.
+- **CAD-03** Le serveur garde les cadeaux jusqu'à l'ouverture : 30 au plus par
+  joueur, dont 5 d'un même ami. Un cadeau ne s'ouvre qu'une fois et ne quitte
+  l'expéditeur que si le serveur l'a reçu.
+- **CAD-04** Objet offert : il change de maison. Œuf offert : seulement un œuf pas
+  éclos, jamais sa dernière créature ; il garde espèce, couleur, rareté et allure, et
+  ne revient pas avec une vieille copie de la partie. (Règles en place ; l'envoi est
+  retiré de l'interface depuis la PR 45.)
+- **CAD-05** Les cadeaux reçus se voient dans Amis, avec « Ouvrir » ; les friandises
+  arrivent seules.
+
+## 11. Synchro, serveur, téléphone et notifications
+
+- **SYNC-01** Un code de synchro (24 caractères au moins) réunit les appareils d'un
+  joueur. Un seul **mène** et fait vivre la partie : d'abord la version la plus à
+  jour (`STATE_LEVEL`), puis le PC devant le téléphone, puis l'écran visible. Les
+  autres affichent et transmettent gestes et activité.
+- **SYNC-02** Tout nouveau geste ou champ de la partie augmente `STATE_LEVEL`.
+- **SYNC-03** À la connexion, la partie la plus avancée l'emporte : avoir des
+  créatures, puis l'XP gagnée en jouant (hors XP automatique), puis les dons et
+  cadeaux, le nombre d'œufs, la dernière trouvaille. Rejoindre par un lien prend la
+  partie désignée.
+- **SYNC-04** Sans serveur, chaque appareil continue seul et se réconcilie au retour.
+  Au lancement, on attend le serveur jusqu'à 10 s avant de faire vivre la partie.
+- **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer ; il n'écrit jamais
+  le code de synchro, seulement son empreinte. 20 espaces par défaut, 1 Mo par
+  sauvegarde.
+- **TEL-01** La page fonctionne seule : dès le premier œuf elle se crée un code. Le
+  « lien de ta partie » la retrouve ailleurs.
+- **TEL-02** Partie jamais passée par un PC : le téléphone mène ; page masquée, rien
+  ne s'anime et le temps se rattrape au retour. Partie passée par un PC : le
+  téléphone est un écran de plus ; PC éteint, la page regardée réveille les
+  créatures.
+- **TEL-03** La page garde l'écran allumé et son décor suit l'heure (jour, soir,
+  nuit).
+- **NOTIF-01** Page fermée, aucune notification par défaut ; au choix 1 ou 3 par jour
+  au plus, entre 9 h et 21 h chez le joueur : nouvel œuf, éclosion, nouvel âge, faim,
+  envie de jouer. Rien si l'écran est visible.
+
+## 12. Vie privée et sauvegarde
+
+- **VIE-01** Le nom du programme au premier plan est classé puis oublié. Ni nom de
+  programme ni titre de fenêtre ne sort du PC ; la synchro envoie l'état des
+  créatures et une catégorie d'activité, que le serveur n'écrit pas.
+- **VIE-02** Ni compte, ni e-mail, ni position.
+- **SAUV-01** Sauvegarde locale écrite sans risque de fichier à moitié. Illisible :
+  mise de côté avant d'en repartir. Impossible à lire : rien n'est écrit.
+- **SAUV-02** Toute ancienne sauvegarde reste lisible : un champ manquant prend une
+  valeur par défaut, rien n'est perdu à une mise à jour.
+
+## 13. Versions, langues et guide
+
+- **MAJ-01** Chaque changement sur `main` publie une version signée. L'application PC
+  la cherche au lancement puis toutes les heures et l'installe seule, jamais
+  par-dessus un plein écran, un menu ouvert ou des créatures cachées. La page prend
+  la version du serveur au rechargement et affiche sa date de construction.
+- **GUIDE-01** Dans Collection, le bouton « Guide » résume XP, œufs, raretés et âges :
+  dans sa fenêtre sur PC, en plein écran ailleurs. Ses chiffres viennent de
+  `rules.ts`, sauf les durées du catalogue (issues de simulations, écrites en dur, à
+  refaire si les règles changent). Il suit MYS-03.
+- **LANG-01** Français, anglais, allemand ; langue de l'appareil (anglais sinon),
+  modifiable dans les réglages, propre à l'appareil. Tout texte affiché passe par
+  `t()` ou `words()`, notifications et menu de l'icône compris.
+
+## Intentions non codées
+
+Rien ici n'est un comportement actuel ni un accord pour le coder.
+
+- **INT-01** Série de visites à paliers donnant des œufs : en réflexion. Contrainte
+  posée : un palier ne redonne jamais un œuf.
+- **INT-02** Reproduction : mise de côté. Contrainte posée : elle ne contourne pas le
+  tirage de rareté (GEN-04).
+- **INT-03** Objets en double : les échanger contre de l'XP et les fusionner en
+  objets rares, avec des échanges entre amis. Règles à fixer.
+- **INT-04** Remettre dans l'interface l'envoi d'objets et d'œufs (CAD-04) : demandé,
+  en cours.
+- **INT-05** Refaire le système d'envoi de cadeaux : noté, pas lancé.
+- **INT-06** Remplacer les apparences d'aptitude par des cosmétiques rapportés au
+  hasard, pour égaliser mobile et PC : noté, pas lancé.
+- **INT-07** Rythme des œufs : « peut-être à revoir ».
+- **INT-08** Téléphone posé en « hub » pour plusieurs usages ; sources en ligne
+  (GitHub, Steam) ; IA locale (hors périmètre) : idées, rien de lancé.
+
+## Écarts connus
+
+Constatés en écrivant la spec. **À trancher par le propriétaire**, pas à corriger de
+soi-même. Un écart tranché disparaît d'ici et la règle est mise à jour.
+
+- **ECART-01** Les réglages annoncent « environ 1 / 3 / 6 demandes par jour ». Ces
+  chiffres datent d'une baisse comptée sur 8 h d'activité ; les jauges baissent
+  maintenant 24 h sur 24, soit environ 3 fois plus.
+- **ECART-02** Un œuf arrivé quand 3 créatures sont affichées n'éclot pas tant qu'on
+  ne l'affiche pas (OEUF-03), alors que le README dit qu'un œuf éclot seul.
+- **ECART-03** Le README annonce les rencontres côte à côte dans l'onglet Amis ;
+  elles n'y sont plus (AMI-06).
+- **ECART-04** Le README nomme la créature mystère et la décrit à un lecteur joueur,
+  contre MYS-03.
+- **ECART-05** « Presque aucune différence entre PC et mobile » a été demandé, mais
+  les aptitudes, leurs accessoires et les humeurs liées à l'activité n'existent
+  qu'avec un PC.

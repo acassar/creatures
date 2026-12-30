@@ -5,7 +5,7 @@ describe('mise à jour automatique', () => {
   beforeEach(() => void vi.useFakeTimers())
   afterEach(() => void vi.useRealTimers())
 
-  it('sauvegarde puis installe, une fois le plein écran fini', async () => {
+  it('[MAJ-01] sauvegarde puis installe, une fois le plein écran fini', async () => {
     const calls: string[] = []
     let busy = true
     const stop = autoUpdate({

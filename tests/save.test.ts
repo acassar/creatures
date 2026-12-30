@@ -22,11 +22,11 @@ describe('sauvegarde sans le champ computer', () => {
 })
 
 describe('sauvegarde', () => {
-  it('relit ce qui a été écrit', () => {
+  it('[SAUV-02] relit ce qui a été écrit', () => {
     const save = { state: adult(), settings: DEFAULT_SETTINGS }
     expect(parseSave(JSON.stringify(save), today)).toEqual(save)
   })
-  it("reprend l'éléphant de la V1", () => {
+  it("[SAUV-02] reprend l'éléphant de la V1", () => {
     const save = parseSave(
       '{"state":{"version":1,"xp":900,"variant":"epic","gauges":{"hunger":40,"play":50},"aptitudes":{"code":500}}}',
       today,
@@ -36,7 +36,7 @@ describe('sauvegarde', () => {
       { species: 'elephant', variant: 'epic', xp: 900, shown: true, aptitudes: { code: 500 } },
     ])
   })
-  it('remplace les compteurs abîmés au lieu de les propager', () => {
+  it('[SAUV-02] remplace les compteurs abîmés au lieu de les propager', () => {
     const save = parseSave(
       '{"state":{"version":2,"creatures":[{"species":"licorne","aptitudes":{"code":null}}],"day":{"activityXp":"abc"}}}',
       today,
@@ -49,7 +49,7 @@ describe('sauvegarde', () => {
     })
     expect(save?.state.creatures[0]).toMatchObject({ species: 'elephant', aptitudes: { code: 0 } })
   })
-  it('refuse un fichier abîmé', () => {
+  it('[SAUV-01] refuse un fichier abîmé', () => {
     expect(parseSave('{oups', today)).toBeNull()
     expect(parseSave('{}', today)).toBeNull()
   })

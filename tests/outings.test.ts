@@ -15,7 +15,7 @@ const hatched = () =>
 const only = (s: ReturnType<typeof hatched>) => s.creatures[0]!
 
 describe('sorties', () => {
-  it("revient à l'heure avec un objet, pas avant", () => {
+  it("[SORT-01] [SORT-05] revient à l'heure avec un objet, pas avant", () => {
     const out = leave(hatched(), 1, 'forest', 0)
     expect(only(out).outing).toEqual({ place: 'forest', until: 3 * HOUR })
     expect(comeBack(out, 3 * HOUR - 1)).toBe(out)
@@ -25,14 +25,14 @@ describe('sorties', () => {
     expect(back.found).toEqual({ id: 1, item: 'flower', at: 3 * HOUR })
   })
 
-  it('rapporte un souvenir quand les accessoires sont déjà là', () => {
+  it('[OBJ-01] rapporte un souvenir quand les accessoires sont déjà là', () => {
     let state = hatched()
     for (const a of PLACES.garden.accessories) state = addItem(state, a)
     const back = comeBack(leave(state, 1, 'garden', 0), HOUR, () => 0)
     expect(back.items.clover).toBe(1)
   })
 
-  it("un œuf ne part pas, et rappelée elle n'a rien", () => {
+  it("[SORT-02] [SORT-04] un œuf ne part pas, et rappelée elle n'a rien", () => {
     const egg = startGame(newGame(TODAY), () => 0)
     expect(leave(egg, 1, 'garden', 0)).toBe(egg)
     const back = recall(leave(hatched(), 1, 'garden', 0), 1)
@@ -40,7 +40,7 @@ describe('sorties', () => {
     expect(back.items).toEqual({})
   })
 
-  it('une seule créature dehors à la fois', () => {
+  it('[SORT-02] une seule créature dehors à la fois', () => {
     let state = addEgg(hatched(), () => 0, 'common')
     state = update(state, 2, (c) => ({ ...c, xp: STAGE_XP.baby }))
     const out = leave(state, 1, 'garden', 0)
@@ -49,7 +49,7 @@ describe('sorties', () => {
     expect(leave(back, 2, 'beach', HOUR).creatures[1]!.outing).toBeTruthy()
   })
 
-  it('dehors, ses jauges ne bougent pas et on ne la soigne pas', () => {
+  it('[SORT-03] [SOIN-04] dehors, ses jauges ne bougent pas et on ne la soigne pas', () => {
     const out = leave(hatched(), 1, 'beach', 0)
     const worked = tick(out, { idleSeconds: 0, category: 'code', music: false }, {
       seconds: 3600,
@@ -87,7 +87,7 @@ describe('sorties sans PC', () => {
 })
 
 describe('accessoires', () => {
-  it("passe de l'inventaire à la créature et retour", () => {
+  it("[OBJ-02] passe de l'inventaire à la créature et retour", () => {
     const state = addItem(addItem(hatched(), 'cap'), 'bow')
     const capped = wear(state, 1, 'cap')
     expect(capped.items).toEqual({ bow: 1 })
@@ -117,14 +117,14 @@ describe('XP et œufs des sorties', () => {
   const now = 1_000_000_000_000
   const out = (place: 'garden' | 'forest' | 'beach') => leave(hatched(), 1, place, 0)
 
-  it('rapporte de l’XP au retour, selon la longueur, jusqu’à 40 par jour', () => {
+  it('[SORT-01] [XP-02] rapporte de l’XP au retour, selon la longueur, jusqu’à 40 par jour', () => {
     let state = comeBack(out('forest'), now, () => 0.9)
     expect(state.playerXp).toBe(20)
     state = comeBack(leave(state, 1, 'beach', 0), now, () => 0.9)
     expect(state.playerXp).toBe(40)
   })
 
-  it('rapporte rarement un œuf, un par semaine au plus', () => {
+  it('[OEUF-05] rapporte rarement un œuf, un par semaine au plus', () => {
     expect(comeBack(out('garden'), now, () => 0.006).creatures).toHaveLength(1)
     const lucky = comeBack(out('beach'), now, () => 0.006)
     expect(lucky.creatures).toHaveLength(2)
