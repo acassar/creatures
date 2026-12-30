@@ -1426,6 +1426,14 @@ details.day[open] + .track.day {
   background: var(--raised);
   text-align: center;
 }
+/* Les créatures restent à découvrir : la forme seule. */
+.guide .guide-shadow {
+  filter: brightness(0) invert(1);
+  opacity: 0.4;
+}
+.guide-colors li {
+  border: 2px solid var(--tint);
+}
 .guide-unknown {
   display: grid;
   flex-shrink: 0;

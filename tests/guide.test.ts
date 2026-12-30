@@ -9,3 +9,15 @@ describe('guide', () => {
     expect(oneIn('legendary', 'legendary')).toBe(948)
   })
 })
+
+it('[GUIDE-02] le guide ne montre que des silhouettes sans nom', () => {
+  const source = Object.values(
+    import.meta.glob<string>('../src/ui/Guide.vue', { query: '?raw', import: 'default', eager: true }),
+  )[0]!
+  expect(source).not.toMatch(/\.name\b|dragon/i)
+  const portraits = [...source.matchAll(/<Portrait[^>]*>/g)].map((m) => m[0])
+  // Seul l'œuf des raretés se montre tel quel.
+  expect(portraits.filter((p) => !p.includes('guide-shadow'))).toEqual([
+    expect.stringContaining('stage="egg"'),
+  ])
+})
