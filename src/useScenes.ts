@@ -63,7 +63,7 @@ export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
 
   function able(r: Resident, now: number) {
     const own = !r.owner
-    const feeling = mood(r.creature, own && away.value, Date.now())
+    const feeling = mood(r.creature, own && away.value, own ? Date.now() : undefined)
     return (
       !r.exit &&
       stageFor(r.creature.xp) !== 'egg' &&

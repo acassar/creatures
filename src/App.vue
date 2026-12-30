@@ -227,7 +227,7 @@ async function sendTreat(code: string) {
 async function giveItem(code: string, item: ItemId) {
   const r = courier()
   const reply = await game.offer(code, { kind: 'item', item })
-  if (reply.ok && r) {
+  if (reply.ok && r && !busy(r.key)) {
     panel.value = null
     carryAway(r, itemUrl(item))
   }

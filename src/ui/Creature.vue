@@ -106,7 +106,11 @@ const dragging = ref(false)
 const moving = ref(false)
 
 const stage = computed(() => stageFor(props.creature.xp))
-const currentMood = computed(() => mood(props.creature, props.away, Date.now()))
+// Une visiteuse ne dort pas la nuit (son maître ne pourrait pas la réveiller), et une
+// course tient éveillée.
+const currentMood = computed(() =>
+  mood(props.creature, props.away, props.owner || props.errand ? undefined : Date.now()),
+)
 const walking = computed(
   () =>
     (travelling.value || moving.value || (target.value !== null && !props.action)) &&

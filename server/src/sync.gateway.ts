@@ -421,6 +421,13 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (!member || typeof body !== 'boolean' || !!member.idle === body) return
     member.idle = body
     this.elect(space)
+    // Délaissé au profit d'un autre : celles qui s'y trouvaient sans ordre le suivent.
+    const leader = space.members.get(space.leader ?? '')
+    if (body && member.screen && leader?.screen !== member.screen) {
+      for (const [creature, place] of space.world.places) {
+        if (place === member.screen && !space.world.pins[creature]) space.world.places.delete(creature)
+      }
+    }
     // L'accueil suit le meneur : créatures à la maison et visiteurs avec lui.
     this.tell(space)
   }

@@ -100,6 +100,19 @@ test('[SYNC-01] le téléphone prend la main quand le PC est inactif, et la rend
   expect((desktop.inbox.at(-1)?.leader ?? true)).toBe(true)
 })
 
+test('[SYNC-01] les créatures restées sur le PC délaissé rejoignent le téléphone', async () => {
+  const key = 'un-code-pour-suivre-le-telephone'
+  const pc = screen_('desktop', 'ecran-pc-001', key)
+  await pc.until(() => pc.spaces.length > 0)
+  const phone = screen_('phone', 'ecran-tel-01', key)
+  await phone.world((w) => w.screens.length === 2)
+  // Rappelée sur le PC : sa place y est retenue, sans ordre.
+  pc.socket.emit('recall', { id: 1 })
+  await new Promise((r) => setTimeout(r, 150))
+  pc.socket.emit('idle', true)
+  await phone.world((w) => w.home === 'ecran-tel-01' && w.places['1'] === undefined)
+})
+
 test("[SRV-01] la sauvegarde survit et le code n'est pas écrit sur le disque", async () => {
   const desktop = join_('desktop')
   expect((await desktop.next()).data).toBe('c')

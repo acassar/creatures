@@ -177,7 +177,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SOIN-09** La nuit, une créature à la maison dort : elle ne réclame pas, ne se
   promène pas, ne joue pas avec les autres et rien n'est compté comme ignoré. La
   nourrir, jouer avec elle ou lui faire manger une friandise la réveille 5 min : les
-  jauges baissent alors au rythme du jour, puis elle se rendort.
+  jauges baissent alors au rythme du jour, puis elle se rendort. Une créature en
+  visite chez un ami ne dort pas la nuit chez lui.
 - **HUM-01** Demande ignorée, comptée en temps d'activité : réclame, puis s'ennuie
   (15 min), boude (30 min), se fâche (1 h).
 - **HUM-02** Après 24 h ou plus sans que la partie ait vécu (application fermée), elle
@@ -325,7 +326,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   touchée depuis moins de 5 min), puis le PC devant le téléphone, puis l'écran
   visible. Ainsi le téléphone prend la main quand le PC est inactif, avec l'accueil
   (créatures à la maison et visiteurs des amis), et la rend à son retour. Les autres
-  affichent et transmettent gestes et activité.
+  affichent et transmettent gestes et activité. Quand un appareil délaissé perd la
+  main, les créatures qui s'y trouvaient sans ordre rejoignent le nouveau meneur.
 - **SYNC-02** Tout nouveau geste ou champ de la partie augmente `STATE_LEVEL`.
 - **SYNC-03** À la connexion, la partie la plus avancée l'emporte : avoir des
   créatures, puis l'XP gagnée en jouant (hors XP automatique), puis les dons et
