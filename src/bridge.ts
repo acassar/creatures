@@ -107,7 +107,8 @@ const KEY = 'creatures-save'
 const browser: Bridge = {
   // Un navigateur est la « maison » sur le téléphone : il ne détecte rien.
   device: 'phone',
-  version: async () => '0.3.0',
+  // La date de construction dit si le serveur sert bien la dernière page.
+  version: async () => `0.3.0 · ${new Date(__BUILT__).toLocaleString()}`,
   activity: async () => ({
     idleSeconds: (Date.now() - touched) / 1000,
     category: 'other',

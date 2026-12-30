@@ -6,6 +6,7 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'vscode' ? './' : '/',
   build: { outDir: mode === 'vscode' ? 'vscode/web' : 'dist' },
   plugins: [vue()],
+  define: { __BUILT__: Date.now() },
   clearScreen: false,
   server: { port: 1420, strictPort: true },
 }))
