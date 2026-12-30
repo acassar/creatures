@@ -289,7 +289,7 @@ export function meet(
       ? { ...c, xp: c.xp + MEETING_XP, celebrateSeconds: CELEBRATE_SECONDS }
       : c,
   )
-  // Comme un commit : une fois par rencontre, quel que soit le nombre de créatures.
+  // Pour l’œuf : une fois par rencontre, quel que soit le nombre de créatures.
   const next = { ...state, creatures, day }
   return shown.length ? earnEggs(next, MEETING_XP, random) : next
 }

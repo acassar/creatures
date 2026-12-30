@@ -39,6 +39,11 @@ Puis **Actions → CI → Run workflow** sur `main`. Garde une copie de la clé 
 du mot de passe hors du dépôt : sans eux, les applications installées ne peuvent
 plus être mises à jour et il faut réinstaller à la main.
 
+## Extension VS Code (retirée)
+
+L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le panneau
+**Extensions** de VS Code.
+
 ## Utiliser
 
 - Au premier lancement, tu choisis ton pseudo et l'un de trois œufs. Seule son
