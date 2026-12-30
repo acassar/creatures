@@ -3,7 +3,7 @@ import { MAX_OPENED, MAX_TREATS } from './gifts'
 import { isAccessory, isItem, parseItems } from './items'
 import { parseOuting } from './outings'
 import { MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
-import { SPECIES } from './species'
+import { SPECIES, colorOf } from './species'
 import { TEMPERS } from './temper'
 import type { Creature, GameState, Settings, Species, Variant } from './types'
 
@@ -30,11 +30,12 @@ const strings = (v: unknown): string[] =>
 
 function parseCreature(raw: any, id: number): Creature {
   const base = newCreature(id, 'elephant', () => 0)
+  const species = Object.hasOwn(SPECIES, raw?.species) ? raw.species : 'elephant'
   return {
     ...base,
     id: num(raw?.id, id),
-    species: Object.hasOwn(SPECIES, raw?.species) ? raw.species : 'elephant',
-    variant: VARIANTS.includes(raw?.variant) ? raw.variant : 'common',
+    species,
+    variant: colorOf(species, VARIANTS.includes(raw?.variant) ? raw.variant : 'common'),
     shell: [1, 2, 3].includes(raw?.shell) ? raw.shell : 0,
     egg: VARIANTS.includes(raw?.egg) ? raw.egg : 'common',
     nickname: typeof raw?.nickname === 'string' ? cleanName(raw.nickname) : '',
@@ -47,6 +48,7 @@ function parseCreature(raw: any, id: number): Creature {
       creative: num(raw?.aptitudes?.creative, 0),
       music: num(raw?.aptitudes?.music, 0),
     },
+    awakeUntil: num(raw?.awakeUntil, 0),
     temper: TEMPERS.includes(raw?.temper) ? raw.temper : null,
     temperSeconds: num(raw?.temperSeconds, 0),
     shown: raw?.shown !== false,

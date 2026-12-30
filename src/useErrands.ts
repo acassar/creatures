@@ -28,6 +28,13 @@ interface Job {
   arrived: number | null
 }
 
+/** Un envoi à un ami : elle prend au carton, sort de l'écran avec, puis revient. */
+export const sendingRun = (box: () => number, edge: () => number, carry: string): Step[] => [
+  { to: box, pause: 700 },
+  { to: edge, carry, pause: 1500 },
+  { to: box },
+]
+
 export function useErrands(xs: Record<string, number>, present: (key: string) => boolean) {
   const errands = reactive<Record<string, Errand>>({})
   const jobs = new Map<string, Job>()

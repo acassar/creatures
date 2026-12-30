@@ -14,7 +14,7 @@ import {
 import { SPECIES } from '../core/species'
 import { fixedName, givenName, title } from '../core/title'
 import type { Creature, GameState, Need } from '../core/types'
-import { APTITUDES, EGG_NAMES, MOODS, STAGES, VARIANTS } from './labels'
+import { APTITUDES, EGG_NAMES, MOODS, STAGES, colorLabel } from './labels'
 import DayXp from './DayXp.vue'
 import Portrait from './Portrait.vue'
 import { iconUrl } from './sprites'
@@ -58,7 +58,7 @@ const status = computed(() => {
       'Das Ei schlüpft von selbst, innerhalb einer Stunde',
     )
   }
-  return MOODS[mood(props.creature, props.away)]
+  return MOODS[mood(props.creature, props.away, Date.now())]
 })
 const xp = computed(() => Math.floor(props.creature.xp))
 const earned = computed(() => {
@@ -85,7 +85,7 @@ const gauges = computed(() => [
       <p v-else class="chips">
         <span v-if="givenName(creature)" class="chip">{{ SPECIES[creature.species].name }}</span>
         <span class="chip">{{ STAGES[stage] }}</span>
-        <span class="chip tint">{{ t('Variante', 'Variant', 'Variante') }} {{ VARIANTS[creature.variant] }}</span>
+        <span class="chip tint">{{ colorLabel(creature.species, creature.variant) }}</span>
         <span v-for="a in aptitudes" :key="a" class="chip">{{ a }}</span>
       </p>
       <p class="status">{{ status }}</p>

@@ -2,6 +2,7 @@
  * La partie sans PC : le téléphone ne détecte rien, et la page la fait vivre seule.
  */
 import { requests, NEEDS } from './game'
+import { wornAt } from './sleep'
 import { REQUEST_BELOW, drainPerSecond, stageFor } from './rules'
 import type { SyncStatus } from '../sync'
 import type { Demand, GameState } from './types'
@@ -26,7 +27,9 @@ export function nextRequest(state: GameState, demand: Demand, now: number): Game
         need,
         at: Math.max(
           c.outing?.until ?? 0,
-          now + Math.round((Math.max(0, c.gauges[need] - REQUEST_BELOW) / drainPerSecond(need, demand)) * 1000),
+          Math.round(
+            wornAt(c, now, (Math.max(0, c.gauges[need] - REQUEST_BELOW) / drainPerSecond(need, demand)) * 1000),
+          ),
         ),
       })),
     )

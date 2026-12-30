@@ -2,7 +2,7 @@
 import { isAccessory, type AccessoryId } from './items'
 import { newCreature } from './game'
 import { APTITUDE_MINUTES, STAGES, STAGE_XP, stageFor, visibleAptitudes } from './rules'
-import { SPECIES } from './species'
+import { SPECIES, colorOf } from './species'
 import type { Aptitude, Creature, GameState, Shell, Species, Stage, Variant } from './types'
 
 export interface Visitor {
@@ -62,5 +62,5 @@ export function visitorCreature(id: number, v: Visitor): Creature | null {
   }
   const shell = v.shell && [1, 2, 3].includes(v.shell) ? v.shell : 0
   const egg = v.egg && ['rare', 'epic', 'legendary'].includes(v.egg) ? v.egg : 'common'
-  return { ...creature, variant: v.variant, shell, egg, xp: STAGE_XP[v.stage] }
+  return { ...creature, variant: colorOf(creature.species, v.variant), shell, egg, xp: STAGE_XP[v.stage] }
 }

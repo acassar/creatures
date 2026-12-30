@@ -67,6 +67,10 @@ L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le pa
 - Les jauges baissent en continu, application ouverte ou fermée, PC allumé ou non :
   en 6 h la satiété passe de 100 à 30 % (rythme normal), et elles descendent jusqu'à
   zéro. Après un jour application fermée, la créature boude, mais ne part jamais.
+- De 22 h à 8 h elle dort et ses jauges baissent deux fois moins vite. La nourrir ou
+  jouer avec elle la réveille quelques minutes.
+- Quand le PC est inactif, le téléphone dont tu te sers prend la main : tes créatures
+  et celles de tes amis y arrivent.
 - « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
   le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
   de l'horloge, ou en relançant l'application.
@@ -117,7 +121,7 @@ chaque appareil.
 C'est pareil sur PC et sur téléphone, et compté une seule fois pour la partie :
 
 - **100 XP par jour** arrivent tout seuls, application fermée comprise ;
-- **jusqu'à 140 XP de plus** par jour : soins réclamés 60 (20 par soin), sorties 40
+- **jusqu'à 140 XP de plus** par jour : soins 60 (1 XP pour 3 points de jauge remplis), sorties 40
   (jardin 10, forêt 20, plage 30), amis 40 (rencontre 20, friandise mangée 10) ;
 - un **œuf tous les 1 200 XP**, soit 5 jours en prenant tout et 12 sans rien faire.
 

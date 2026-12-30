@@ -114,6 +114,7 @@ export function createSync(game: Game, open: typeof io = io) {
   const activities = new Map<string, { activity: Activity; at: number }>()
 
   let present = true
+  let idle = false
   const set = (next: SyncStatus) => {
     status = next
     game.status(next)
@@ -142,6 +143,7 @@ export function createSync(game: Game, open: typeof io = io) {
   function onSpace(message: { data: string | null; leader: boolean; friendCode?: string; once?: boolean }) {
     once = !!message.once
     if (!present) socket?.emit('present', false)
+    if (idle) socket?.emit('idle', true)
     if (message.friendCode) game.friendCode?.(message.friendCode)
     const remote = message.data ? unpackState(message.data, game.today()) : null
     const local = game.state()
@@ -283,6 +285,12 @@ export function createSync(game: Game, open: typeof io = io) {
       if (present === visible) return
       present = visible
       socket?.emit('present', visible)
+    },
+    /** Personne devant cet appareil : un autre, dont on se sert, peut mener. */
+    rest(away: boolean) {
+      if (idle === away) return
+      idle = away
+      socket?.emit('idle', away)
     },
     /** Geste d'un suiveur, ou activité d'un appareil qui ne mène pas. */
     send(action: Action) {

@@ -27,7 +27,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `DAILY_CAPS.care` | 60 |
 | `DAILY_CAPS.outings` | 40 |
 | `DAILY_CAPS.friends` | 40 |
-| `CARE_XP` | 20 |
+| `CARE_POINTS_PER_XP` | 3 |
 | `OUTING_XP.garden` | 10 |
 | `OUTING_XP.forest` | 20 |
 | `OUTING_XP.beach` | 30 |
@@ -46,8 +46,12 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `MAX_FRIENDS` | 20 |
 | `IDLE_AFTER_SECONDS` | 300 |
 | `REQUEST_BELOW` | 30 |
+| `NIGHT_FROM` | 22 |
+| `NIGHT_TO` | 8 |
+| `NIGHT_DRAIN` | 0.5 |
+| `AWAKE_SECONDS` | 300 |
 | `CELEBRATE_SECONDS` | 8 |
-| `UNIQUE_ODDS` | 3 |
+| `UNIQUE_ODDS` | 0.5 |
 | `STAGE_XP.baby` | 60 |
 | `STAGE_XP.child` | 1500 |
 | `STAGE_XP.teen` | 4000 |
@@ -117,7 +121,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   axolotl, hibou, lama), 2 épiques (panda roux, pieuvre), 1 légendaire (dragon) et
   la créature mystère (unique).
 - **RARE-02** La rareté porte sur l'espèce **et** sur la couleur (commune, rare,
-  épique, légendaire), tirées séparément avec la table de l'œuf :
+  épique, légendaire), tirées séparément avec la table de l'œuf (sauf la créature
+  mystère, MYS-01) :
 
   | Œuf | Commune | Rare | Épique | Légendaire |
   |---|---|---|---|---|
@@ -133,8 +138,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 ## 5. La créature mystère
 
-- **MYS-01** C'est le chien (`dog` dans `species.ts`), d'espèce « unique » : 3 % de
-  chance par œuf, quelle que soit sa rareté, pris sur les communes.
+- **MYS-01** C'est le chien (`dog` dans `species.ts`), d'espèce « unique » : 0,5 % de
+  chance par œuf, quelle que soit sa rareté, pris sur les communes. Il n'a qu'une
+  rareté : pas de variantes de couleurs (une autre couleur sauvegardée ou reçue est
+  ramenée à la sienne), et une seule case au carnet.
 - **MYS-02** Obtenue une fois, elle ne sort plus, même offerte ensuite ou sur une
   autre copie de la partie. Reçue en cadeau, elle compte comme obtenue.
 - **MYS-03** **Ne jamais la présenter à un joueur qui ne l'a pas obtenue** : ni nom,
@@ -144,7 +151,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **MYS-04** Une fois éclose, elle porte un nom imposé et ne se renomme pas.
 - **MYS-05** Elle pue souvent, attire les mouches par moments et fait des crottes
   (première après 1 à 3 min, puis toutes les 4 à 8 min, 3 au plus à l'écran, 15 min
-  de vie) qu'on ramasse d'un clic. Pas de crotte endormie, tenue, en voyage ou en
+  de vie) qu'on ramasse d'un clic. Pas de crotte endormie (ni la nuit), tenue, en voyage ou en
   scène. C'est un spectacle : rien n'est enregistré ni ne change le jeu.
 
 ## 6. Soins et humeurs
@@ -153,21 +160,32 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   continu, application ouverte, fermée ou en pause, jusqu'à 0.
 - **SOIN-02** Rythme « normal » : de 100 à 30 en 6 h (satiété) et 4 h 48
   (amusement). « Calme » : 3 fois plus lent ; « exigeant » : 2 fois plus rapide. Ce
-  réglage est propre à chaque appareil ; celui du meneur s'applique. Les réglages
-  annoncent environ 3, 9 ou 18 demandes par jour (soignée dès qu'elle réclame).
+  réglage est propre à chaque appareil ; celui du meneur s'applique. Ces durées sont
+  celles du jour (la nuit : SOIN-08). Les réglages annoncent environ 2, 6 ou 11
+  demandes par jour (soignée dès qu'elle réclame, réveillée).
 - **SOIN-03** Sous 30, la créature réclame. Un œuf ne réclame rien.
 - **SOIN-04** Seule une créature au repos a ses jauges figées. En sortie, elles
   baissent comme à la maison ; elle ne réclame et ne boude qu'une fois rentrée.
 - **SOIN-05** Nourrir ou jouer remplit la jauge, efface la bouderie et la rend
   joyeuse un moment. Possible seulement si elle est affichée, éclose et à la maison.
-- **SOIN-06** Seul un soin **réclamé** rapporte 20 XP (plafond 60 par jour).
-- **SOIN-07** Caresser anime la créature sans rien changer à la partie.
+- **SOIN-06** Tout soin rapporte selon la quantité remplie, sans seuil : 1 XP pour 3
+  points de jauge, arrondi en dessous (plafond 60 par jour).
+- **SOIN-07** Caresser anime la créature sans rien changer à la partie, ni la
+  réveiller.
+- **SOIN-08** De 22 h à 8 h, à l'heure de l'appareil, les jauges baissent deux fois
+  moins vite : la créature dort. En sortie aussi (SOIN-04).
+- **SOIN-09** La nuit, une créature à la maison dort : elle ne réclame pas, ne se
+  promène pas, ne joue pas avec les autres et rien n'est compté comme ignoré. La
+  nourrir, jouer avec elle ou lui faire manger une friandise la réveille 5 min : les
+  jauges baissent alors au rythme du jour, puis elle se rendort. Une créature en
+  visite chez un ami ne dort pas la nuit chez lui.
 - **HUM-01** Demande ignorée, comptée en temps d'activité : réclame, puis s'ennuie
   (15 min), boude (30 min), se fâche (1 h).
 - **HUM-02** Après 24 h ou plus sans que la partie ait vécu (application fermée), elle
   boude si elle réclame à ce moment-là.
 - **HUM-03** Après 5 min sans activité, toutes dorment ; au retour les créatures
-  écloses font la fête 8 s. Un jeu au premier plan compte comme actif, même sans
+  écloses font la fête 8 s, puis se rendorment s'il fait nuit
+  (SOIN-09). Un jeu au premier plan compte comme actif, même sans
   clavier ni souris.
 - **HUM-04** Quand rien ne manque, l'humeur change toutes les 2 à 5 min d'activité,
   jamais deux fois la même : joyeuse, curieuse, joueuse, câline, rêveuse ;
@@ -291,7 +309,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   part de cet appareil.
 - **CAD-04** Objet offert (un accessoire non porté ou un souvenir) : un exemplaire par
   envoi, depuis « Options » d'un ami ou en touchant l'objet dans le carton, même vers
-  un ami absent. Mis sur une créature pendant l'envoi, il lui est retiré.
+  un ami absent. Une créature libre, s'il y en a une, va le prendre au carton et sort
+  de l'écran avec, puis revient. Mis sur une créature pendant l'envoi, il lui est
+  retiré.
 - **CAD-05** Les cadeaux reçus se voient dans Amis, avec « Ouvrir » ; les friandises
   arrivent seules.
 - **CAD-06** Œuf offert, après confirmation : seulement un œuf pas éclos, jamais sa
@@ -302,8 +322,12 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **SYNC-01** Un code de synchro (24 caractères au moins) réunit les appareils d'un
   joueur. Un seul **mène** et fait vivre la partie : d'abord la version la plus à
-  jour (`STATE_LEVEL`), puis le PC devant le téléphone, puis l'écran visible. Les
-  autres affichent et transmettent gestes et activité.
+  jour (`STATE_LEVEL`), puis un appareil dont on se sert (PC actif, ou page visible et
+  touchée depuis moins de 5 min), puis le PC devant le téléphone, puis l'écran
+  visible. Ainsi le téléphone prend la main quand le PC est inactif, avec l'accueil
+  (créatures à la maison et visiteurs des amis), et la rend à son retour. Les autres
+  affichent et transmettent gestes et activité. Quand un appareil délaissé perd la
+  main, les créatures qui s'y trouvaient sans ordre rejoignent le nouveau meneur.
 - **SYNC-02** Tout nouveau geste ou champ de la partie augmente `STATE_LEVEL`.
 - **SYNC-03** À la connexion, la partie la plus avancée l'emporte : avoir des
   créatures, puis l'XP gagnée en jouant (hors XP automatique), puis les dons et
@@ -318,8 +342,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   « lien de ta partie » la retrouve ailleurs.
 - **TEL-02** Partie jamais passée par un PC : le téléphone mène ; page masquée, rien
   ne s'anime et le temps se rattrape au retour. Partie passée par un PC : le
-  téléphone est un écran de plus ; PC éteint, la page regardée réveille les
-  créatures.
+  téléphone est un écran de plus ; PC éteint ou inactif, la page dont on se sert
+  mène et réveille les créatures (SYNC-01).
 - **TEL-03** La page garde l'écran allumé et son décor suit l'heure (jour, soir,
   nuit).
 - **NOTIF-01** Page fermée, aucune notification par défaut ; au choix 1 ou 3 par jour
@@ -346,7 +370,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **GUIDE-01** Dans Collection, le bouton « Guide » résume XP, œufs, raretés et âges :
   dans sa fenêtre sur PC, en plein écran ailleurs. Ses chiffres viennent de
   `rules.ts`, sauf les durées du catalogue (issues de simulations, écrites en dur, à
-  refaire si les règles changent). Il suit MYS-03.
+  refaire si les règles changent). Il suit MYS-03. Sous la barre de chaque œuf, chaque
+  pourcentage se place au plus près sous la part qu'il chiffre, dans la couleur de la
+  rareté de la créature (pas celle de l'œuf).
 - **GUIDE-02** Le guide ne dit pas quelles sont les créatures : silhouettes seulement,
   sans nom d'espèce (les œufs, eux, sont montrés).
 - **LANG-01** Français, anglais, allemand ; langue de l'appareil (anglais sinon),

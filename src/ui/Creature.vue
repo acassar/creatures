@@ -106,7 +106,11 @@ const dragging = ref(false)
 const moving = ref(false)
 
 const stage = computed(() => stageFor(props.creature.xp))
-const currentMood = computed(() => mood(props.creature, props.away))
+// Une visiteuse ne dort pas la nuit (son maître ne pourrait pas la réveiller), et une
+// course tient éveillée.
+const currentMood = computed(() =>
+  mood(props.creature, props.away, props.owner || props.errand ? undefined : Date.now()),
+)
 const walking = computed(
   () =>
     (travelling.value || moving.value || (target.value !== null && !props.action)) &&
@@ -453,7 +457,7 @@ function up() {
       :size="SIZE"
       :facing-left="mirrored"
       :floors="floors"
-      :can-poop="!away && !held && !travelling && !cue"
+      :can-poop="!away && currentMood !== 'sleep' && !held && !travelling && !cue"
       :paused="paused"
     />
   </div>

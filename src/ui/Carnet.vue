@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ALL_VARIANTS, carnet } from '../core/carnet'
+import { carnet, type Page } from '../core/carnet'
 import { t } from '../i18n'
 import { SPECIES } from '../core/species'
-import type { Creature } from '../core/types'
+import type { Creature, Variant } from '../core/types'
 import { STAGES, VARIANTS, RARITIES } from './labels'
 import Portrait from './Portrait.vue'
 
@@ -11,16 +11,20 @@ const props = defineProps<{ creatures: Creature[] }>()
 
 const pages = computed(() => carnet(props.creatures))
 const species = computed(() => pages.value.filter((p) => p.found).length)
+const boxes = computed(() => pages.value.flatMap((p) => p.variants).length)
 const colors = computed(
   () => pages.value.flatMap((p) => p.variants).filter((v) => v.stage).length,
 )
+
+/** La case unique ne porte pas de couleur. */
+const label = (p: Page, v: Variant) => (p.rarity === 'unique' ? RARITIES.unique : VARIANTS[v])
 </script>
 
 <template>
   <h2>{{ t('Carnet', 'Album', 'Album') }}</h2>
   <p class="note">
     {{ t('Espèces :', 'Species:', 'Arten:') }} {{ species }} / {{ pages.length }} ·
-    {{ t('Variantes :', 'Variants:', 'Varianten:') }} {{ colors }} / {{ pages.length * ALL_VARIANTS.length }}
+    {{ t('Variantes :', 'Variants:', 'Varianten:') }} {{ colors }} / {{ boxes }}
   </p>
   <ul class="carnet">
     <li v-for="p in pages" :key="p.species" :class="`rarity-${p.rarity}`">
@@ -36,15 +40,15 @@ const colors = computed(
           role="img"
           :aria-label="
             v.stage
-              ? `${SPECIES[p.species].name}, ${t('variante', 'variant', 'Variante')} ${VARIANTS[v.variant]}, ${STAGES[v.stage]}`
-              : t(`Variante ${VARIANTS[v.variant]} manquante`, `Variant ${VARIANTS[v.variant]} missing`, `Variante ${VARIANTS[v.variant]} fehlt`)
+              ? `${SPECIES[p.species].name}, ${label(p, v.variant)}, ${STAGES[v.stage]}`
+              : `${label(p, v.variant)}, ${t('à trouver', 'still to find', 'noch zu finden')}`
           "
-          :title="v.stage ? `${VARIANTS[v.variant]} · ${STAGES[v.stage]}` : `${VARIANTS[v.variant]} · ${t('à trouver', 'still to find', 'noch zu finden')}`"
+          :title="`${label(p, v.variant)} · ${v.stage ? STAGES[v.stage] : t('à trouver', 'still to find', 'noch zu finden')}`"
         >
           <!-- L'espèce unique pas encore vue ne montre pas même sa silhouette. -->
           <span v-if="p.rarity === 'unique' && !p.found" class="carnet-unknown" aria-hidden="true">?</span>
           <Portrait v-else :species="p.species" :stage="v.stage ?? 'adult'" :variant="v.variant" />
-          <small>{{ VARIANTS[v.variant] }}</small>
+          <small>{{ label(p, v.variant) }}</small>
         </span>
       </span>
     </li>

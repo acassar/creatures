@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { dayFor, localDate } from '../core/game'
 import {
   AUTO_XP_PER_DAY,
-  CARE_XP,
+  CARE_POINTS_PER_XP,
   DAILY_BONUS_XP,
   DAILY_CAPS,
   MEETING_XP,
@@ -25,9 +25,9 @@ const rows = computed(() => {
       value: xp.care,
       max: DAILY_CAPS.care,
       how: t(
-        `${CARE_XP} XP quand tu nourris ou fais jouer une créature qui le réclame (jauge sous 30 %).`,
-        `${CARE_XP} XP when you feed or play with a creature that asks for it (gauge below 30%).`,
-        `${CARE_XP} XP, wenn du eine Kreatur fütterst oder mit ihr spielst, die darum bittet (Anzeige unter 30 %).`,
+        `Nourrir et jouer : 1 XP pour ${CARE_POINTS_PER_XP} points de jauge remplis.`,
+        `Feeding and playing: 1 XP for every ${CARE_POINTS_PER_XP} gauge points filled.`,
+        `Füttern und Spielen: 1 XP für je ${CARE_POINTS_PER_XP} aufgefüllte Punkte der Anzeige.`,
       ),
     },
     {

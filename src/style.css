@@ -1384,11 +1384,15 @@ details.day[open] + .track.day {
 }
 .guide-nums {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  color: var(--tint);
+  column-gap: 2px;
   font-size: 11px;
   font-weight: bold;
   text-align: center;
+  white-space: nowrap;
+}
+/* La couleur de la rareté de la créature, pas celle de l'œuf de la ligne. */
+.guide-nums span {
+  color: var(--tint);
 }
 .panel .guide-key {
   display: flex;

@@ -4,7 +4,7 @@ import { t } from '../i18n'
 import { stageFor } from '../core/rules'
 import { SPECIES } from '../core/species'
 import type { Creature } from '../core/types'
-import { STAGES, VARIANTS } from './labels'
+import { STAGES, colorLabel } from './labels'
 import Portrait from './Portrait.vue'
 import { iconUrl, type AnimationName } from './sprites'
 
@@ -24,7 +24,7 @@ const stage = computed(() => stageFor(props.creature.xp))
       <h2>{{ stage === 'egg' ? t('Un œuf mystérieux', 'A mysterious egg', 'Ein geheimnisvolles Ei') : SPECIES[creature.species].name }}</h2>
       <p v-if="stage !== 'egg'" class="chips">
         <span class="chip">{{ STAGES[stage] }}</span>
-        <span class="chip tint">{{ t('Variante', 'Variant', 'Variante') }} {{ VARIANTS[creature.variant] }}</span>
+        <span class="chip tint">{{ colorLabel(creature.species, creature.variant) }}</span>
       </p>
       <p class="status">{{ t(`En visite, de la part de ${owner}`, `Visiting from ${owner}`, `Zu Besuch von ${owner}`) }}</p>
     </div>

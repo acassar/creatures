@@ -110,9 +110,9 @@ function saveSync() {
       :value="settings.demand"
       @change="emit('update', { demand: ($event.target as HTMLSelectElement).value as Demand })"
     >
-      <option value="calm">{{ t('Calme (environ 3 demandes par jour)', 'Calm (about 3 requests a day)', 'Ruhig (etwa 3 Bitten am Tag)') }}</option>
-      <option value="normal">{{ t('Normal (environ 9)', 'Normal (about 9)', 'Normal (etwa 9)') }}</option>
-      <option value="demanding">{{ t('Exigeant (environ 18)', 'Demanding (about 18)', 'Anspruchsvoll (etwa 18)') }}</option>
+      <option value="calm">{{ t('Calme (environ 2 demandes par jour)', 'Calm (about 2 requests a day)', 'Ruhig (etwa 2 Bitten am Tag)') }}</option>
+      <option value="normal">{{ t('Normal (environ 6)', 'Normal (about 6)', 'Normal (etwa 6)') }}</option>
+      <option value="demanding">{{ t('Exigeant (environ 11)', 'Demanding (about 11)', 'Anspruchsvoll (etwa 11)') }}</option>
     </select>
   </label>
   <label v-if="!phoneOnly" class="check">

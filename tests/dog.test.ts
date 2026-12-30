@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addEgg, newGame, rename, update } from '../src/core/game'
 import { give, openGift } from '../src/core/gifts'
+import { carnet } from '../src/core/carnet'
 import { drawSpecies } from '../src/core/rules'
 import { parseSave } from '../src/core/save'
 import { title } from '../src/core/title'
@@ -8,13 +9,26 @@ import { FLIES, POOP_EVERY, STINK, newSmell, tickSmell } from '../src/core/smell
 
 const today = '2026-12-29'
 /** Un tirage qui tombe dans la tranche du chien. */
-const lucky = () => 0.685
+const lucky = () => 0.697
 
 describe('le chien, unique', () => {
-  it('[MYS-01] sort dans 3 % des tirages, pris sur les communes', () => {
+  it('[MYS-01] sort dans 0,5 % des tirages, pris sur les communes', () => {
     const rolls = Array.from({ length: 1000 }, (_, i) => drawSpecies((i + 0.5) / 1000, 0))
-    expect(rolls.filter((s) => s === 'dog')).toHaveLength(30)
-    expect(drawSpecies(0.685, 0, ['dog'])).not.toBe('dog')
+    expect(rolls.filter((s) => s === 'dog')).toHaveLength(5)
+    expect(drawSpecies(lucky(), 0, ['dog'])).not.toBe('dog')
+  })
+
+  it("[MYS-01] n'a qu'une rareté, même sauvegardé ou reçu dans une autre couleur", () => {
+    // Un œuf légendaire : sa tranche commune s'arrête à 10 %, la couleur tirée serait rare.
+    const rolls = [0.097, 0, 0.2]
+    const drawn = addEgg(newGame(today), () => rolls.shift()!, 'legendary')
+    expect(drawn.creatures[0]).toMatchObject({ species: 'dog', variant: 'common' })
+    const old = update(drawn, 1, (c) => ({ ...c, variant: 'epic', xp: 9000 }))
+    expect(parseSave(JSON.stringify({ state: old }), today)!.state.creatures[0]!.variant).toBe('common')
+    const gift = { kind: 'egg', species: 'dog', variant: 'legendary' } as const
+    const received = openGift(newGame(today), { id: 'a', from: 'abcdefabcdef', name: '', gift })
+    expect(received.creatures[0]!.variant).toBe('common')
+    expect(carnet(old.creatures).find((p) => p.species === 'dog')!.variants).toHaveLength(1)
   })
 
   it("[MYS-02] n'arrive qu'une fois", () => {
