@@ -33,6 +33,19 @@ export const VARIANTS = words<Variant>({
   epic: ['épique', 'epic', 'episch'],
   legendary: ['légendaire', 'legendary', 'legendär'],
 })
+export const EGG_NAMES = words<Variant>({
+  common: ['Œuf commun', 'Common egg', 'Gewöhnliches Ei'],
+  rare: ['Œuf rare', 'Rare egg', 'Seltenes Ei'],
+  epic: ['Œuf épique', 'Epic egg', 'Episches Ei'],
+  legendary: ['Œuf légendaire', 'Legendary egg', 'Legendäres Ei'],
+})
+/** La rareté seule, accordée à « œuf ». */
+export const EGG_TIERS = words<Variant>({
+  common: ['commun', 'common', 'gewöhnlich'],
+  rare: ['rare', 'rare', 'selten'],
+  epic: ['épique', 'epic', 'episch'],
+  legendary: ['légendaire', 'legendary', 'legendär'],
+})
 /** La rareté d'une espèce. */
 export const RARITIES = words<Rarity>({
   common: ['commune', 'common', 'gewöhnlich'],

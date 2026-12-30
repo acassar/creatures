@@ -14,6 +14,8 @@ export interface Visitor {
   wearing?: AccessoryId
   /** Allure d'un œuf choisi à l'accueil. */
   shell?: Shell
+  /** Rareté de l'œuf, s'il n'est pas commun. */
+  egg?: Variant
 }
 
 export interface Friend {
@@ -45,6 +47,7 @@ export function visitorOf(c: Creature): Visitor {
     aptitudes: visibleAptitudes(c),
     ...(c.wearing && { wearing: c.wearing }),
     ...(c.shell && { shell: c.shell }),
+    ...(c.egg !== 'common' && { egg: c.egg }),
   }
 }
 
@@ -58,5 +61,6 @@ export function visitorCreature(id: number, v: Visitor): Creature | null {
     if (Object.hasOwn(creature.aptitudes, a)) creature.aptitudes[a] = APTITUDE_MINUTES
   }
   const shell = v.shell && [1, 2, 3].includes(v.shell) ? v.shell : 0
-  return { ...creature, variant: v.variant, shell, xp: STAGE_XP[v.stage] }
+  const egg = v.egg && ['rare', 'epic', 'legendary'].includes(v.egg) ? v.egg : 'common'
+  return { ...creature, variant: v.variant, shell, egg, xp: STAGE_XP[v.stage] }
 }

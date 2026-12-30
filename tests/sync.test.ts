@@ -116,3 +116,13 @@ describe('synchro', () => {
     expect(t.state.away).toBe(true)
   })
 })
+
+describe('XP automatique', () => {
+  it('ne fait pas passer devant une copie restée hors ligne', () => {
+    // Elle n'a fait que vieillir : 300 XP arrivées seules, rien de joué.
+    const stale = { ...withXp(400), autoXp: 300 }
+    const t = setup(stale)
+    t.receive('space', { data: packState({ ...withXp(160), autoXp: 40 }), leader: true })
+    expect(t.state.playerXp).toBe(160)
+  })
+})

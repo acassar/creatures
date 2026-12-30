@@ -3,9 +3,16 @@
  * accessoire. Tout se compte en temps réel, avec ou sans PC, page fermée comprise.
  */
 import { t } from '../i18n'
-import { update } from './game'
+import { addEgg, localDate, reward, update } from './game'
 import { addItem, type AccessoryId, type ItemId, type SouvenirId } from './items'
-import { CELEBRATE_SECONDS, stageFor } from './rules'
+import {
+  CELEBRATE_SECONDS,
+  MAX_CREATURES,
+  OUTING_EGG_EVERY_MS,
+  OUTING_EGG_ODDS,
+  OUTING_XP,
+  stageFor,
+} from './rules'
 import type { GameState } from './types'
 
 export interface Destination {
@@ -100,6 +107,14 @@ function find(state: GameState, place: Place, random: () => number): ItemId {
   return fresh.length && random() < odds ? pick(fresh) : pick(souvenirs as SouvenirId[])
 }
 
+/** Un œuf trouvé en route : rare, un par semaine au plus, avec sa propre rareté. */
+function findEgg(state: GameState, place: Place, now: number, random: () => number): GameState {
+  if (state.creatures.length >= MAX_CREATURES) return state
+  if (now - state.outingEggAt < OUTING_EGG_EVERY_MS) return state
+  if (random() >= OUTING_EGG_ODDS[place]) return state
+  return { ...addEgg(state, random), outingEggAt: now }
+}
+
 /** À chaque battement : fait rentrer celles dont l'heure est passée. */
 export function comeBack(
   state: GameState,
@@ -107,12 +122,19 @@ export function comeBack(
   random: () => number = Math.random,
 ): GameState {
   let next = state
+  /** Celle qui a trouvé un œuf : c'est son retour qu'on annonce. */
+  let lucky: GameState['found'] = null
   for (const c of state.creatures) {
     if (!c.outing || c.outing.until > now) continue
-    const item = find(next, c.outing.place, random)
+    const { place } = c.outing
+    const item = find(next, place, random)
     next = addItem(next, item)
     next = update(next, c.id, (x) => ({ ...x, outing: null, celebrateSeconds: CELEBRATE_SECONDS }))
     next = { ...next, found: { id: c.id, item, at: now } }
+    const before = next.outingEggAt
+    next = findEgg(next, place, now, random)
+    if (next.outingEggAt !== before) lucky = { id: c.id, item, at: now, egg: true }
+    next = reward(next, 'outings', OUTING_XP[place], localDate(new Date(now)), random)
   }
-  return next
+  return lucky ? { ...next, found: lucky } : next
 }

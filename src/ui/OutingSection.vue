@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref } from 'vue'
 import { ACCESSORIES, type AccessoryId } from '../core/items'
 import { PLACES, type Place } from '../core/outings'
 import { t } from '../i18n'
-import { stageFor } from '../core/rules'
+import { OUTING_XP, stageFor } from '../core/rules'
 import type { Creature, GameState } from '../core/types'
 
 /** Envoyer la créature en sortie et l'habiller ; ses trouvailles vont au carton. */
@@ -58,15 +58,15 @@ const owned = computed(() =>
       <p class="note">
         {{
           t(
-            'Elle revient avec un souvenir, parfois un accessoire.',
-            'It comes back with a souvenir, sometimes an accessory.',
-            'Sie kommt mit einem Andenken zurück, manchmal mit einem Accessoire.',
+            'Elle revient avec un souvenir, parfois un accessoire, très rarement un œuf.',
+            'It comes back with a souvenir, sometimes an accessory, very rarely an egg.',
+            'Sie kommt mit einem Andenken zurück, manchmal mit einem Accessoire, ganz selten mit einem Ei.',
           )
         }}
       </p>
       <div class="care">
         <button v-for="[id, p] in places" :key="id" @click="emit('leave', id)">
-          {{ p.name }}<small>{{ p.hours }} h</small>
+          {{ p.name }}<small>{{ p.hours }} h · {{ OUTING_XP[id] }} XP</small>
         </button>
       </div>
     </template>

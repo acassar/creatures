@@ -7,6 +7,7 @@ import {
   mood,
   newGame,
   requests,
+  reward,
   cleanCode,
   drain,
   friendRefusal,
@@ -20,6 +21,7 @@ import {
 import {
   EGG_EVERY_XP,
   STAGE_XP,
+  drawRarity,
   drawSpecies,
   drawVariant,
   stageFor,
@@ -52,21 +54,50 @@ const baby = () => set(started(), { xp: STAGE_XP.baby })
 const first = (s: GameState) => s.creatures[0]!
 
 describe('XP', () => {
-  it('donne 1 XP par minute active et fait éclore après une heure', () => {
-    const s = run(started(), active, 3600)
-    expect(first(s).xp).toBeCloseTo(60)
-    expect(stageFor(first(s).xp + 1e-6)).toBe('baby')
+  const DAY = 24 * 3_600_000
+  const later = (s: GameState, ms: number) => drain(s, s.drainedAt + ms, 'normal', zero)
+  it('arrive toute seule, application fermée : 100 par jour', () => {
+    const s = later(baby(), 3 * DAY)
+    expect(first(s).xp).toBeCloseTo(STAGE_XP.baby + 300)
+    expect(s.playerXp).toBeCloseTo(300)
+    expect(s.autoXp).toBeCloseTo(300)
   })
-  it('plafonne à 240 XP par jour puis repart le lendemain', () => {
-    const s = run(started(), active, 8 * 3600)
-    expect(first(s).xp).toBeCloseTo(240)
-    const t = tick(s, active, { seconds: 60, today: '2026-12-29' })
-    expect(first(t).xp).toBeCloseTo(241)
+  it("ne dépend pas de l'activité au PC", () => {
+    expect(first(run(baby(), active, 3600)).xp).toBeCloseTo(first(run(baby(), idle, 3600)).xp)
+    expect(first(tick(baby(), active, { seconds: 3600, today })).xp).toBe(STAGE_XP.baby)
   })
-  it('ne donne rien quand on est absent, sauf avec un jeu au premier plan', () => {
-    expect(first(run(started(), idle, 3600)).xp).toBe(0)
-    expect(first(run(started(), { ...idle, category: 'game' }, 3600)).xp).toBeCloseTo(60)
+  it('donne le premier œuf en une minute, les suivants en une heure', () => {
+    expect(stageFor(first(later(started(), 59_000)).xp)).toBe('egg')
+    expect(stageFor(first(later(started(), 60_000)).xp)).toBe('baby')
+    const two = addEgg(baby(), zero)
+    expect(stageFor(later(two, 59 * 60_000).creatures[1]!.xp)).toBe('egg')
+    const hatched = later(two, 60 * 60_000)
+    expect(stageFor(hatched.creatures[1]!.xp)).toBe('baby')
+    // L'éclosion ne compte pas pour l'œuf suivant : seule l'XP automatique avance.
+    expect(hatched.playerXp).toBeCloseTo(100 / 24)
   })
+  it('un œuf tous les 12 jours sans rien faire', () => {
+    expect(later(baby(), 11 * DAY).creatures).toHaveLength(1)
+    expect(later(baby(), 12 * DAY).creatures).toHaveLength(2)
+  })
+  it('rien ne grandit avant le premier œuf', () => {
+    const s = later({ ...newGame(today), drainedAt: 1 }, 30 * DAY)
+    expect(s.playerXp).toBe(0)
+    expect(s.drainedAt).toBe(1 + 30 * DAY)
+  })
+  it('plafonne chaque source, 140 en tout par jour', () => {
+    let s = baby()
+    for (const source of ['care', 'outings', 'friends'] as const) {
+      for (let i = 0; i < 10; i++) s = reward(s, source, 25, today, zero)
+    }
+    expect(s.day.xp).toEqual({ care: 60, outings: 40, friends: 40 })
+    expect(s.playerXp).toBe(140)
+    expect(first(s).xp).toBe(STAGE_XP.baby + 140)
+    expect(reward(s, 'care', 20, '2026-12-29').playerXp).toBe(160)
+  })
+})
+
+describe('âges', () => {
   it('passe par les cinq âges', () => {
     expect([0, 60, 1500, 4000, 9000, 18000].map(stageFor)).toEqual([
       'egg',
@@ -100,12 +131,13 @@ describe('entretien', () => {
   it('fait baisser les jauges jusqu’à zéro, même en mon absence', () => {
     expect(first(run(baby(), idle, 24 * 3600)).gauges).toEqual({ hunger: 0, play: 0 })
   })
-  it('récompense une demande satisfaite, trois fois par jour au plus', () => {
+  it('récompense une demande satisfaite, 60 XP par jour au plus, aussi pour l’œuf', () => {
     let s = baby()
     for (let i = 0; i < 5; i++) {
       s = care(set(s, { gauges: { hunger: 0, play: 100 } }), 1, 'hunger', today)
     }
-    expect(first(s).xp).toBe(STAGE_XP.baby + 30)
+    expect(first(s).xp).toBe(STAGE_XP.baby + 60)
+    expect(s.playerXp).toBe(60)
   })
   it('ne récompense pas un soin non réclamé', () => {
     expect(first(care(baby(), 1, 'play', today)).xp).toBe(STAGE_XP.baby)
@@ -134,14 +166,16 @@ describe('humeurs', () => {
 
 describe('œufs et compagnons', () => {
   it('commence par un seul œuf tiré au sort, toutes raretés comprises', () => {
-    const rare = startGame(newGame(today), () => 0.99)
-    expect(rare.creatures).toMatchObject([{ species: 'dragon', variant: 'legendary', xp: 0, shown: true }])
+    const rare = startGame(newGame(today), () => 0.999)
+    expect(rare.creatures).toMatchObject([
+      { egg: 'legendary', species: 'dragon', variant: 'legendary', xp: 0, shown: true },
+    ])
     expect(first(startGame(newGame(today), zero)).species).toBe('elephant')
     expect(startGame(rare, zero)).toBe(rare)
   })
   it('donne un œuf à chaque palier, dix créatures au plus', () => {
     let s = set({ ...started(), playerXp: EGG_EVERY_XP - 1 }, { xp: 100 })
-    s = run(s, active, 60)
+    s = reward(s, 'care', 20, today)
     expect(s.creatures).toHaveLength(2)
     for (let i = 0; i < 20; i++) s = addEgg(s)
     expect(s.creatures).toHaveLength(10)
@@ -154,19 +188,32 @@ describe('œufs et compagnons', () => {
     expect(run(s, active, 600).creatures[1]!.xp).toBe(0)
     expect(setShown(s, 1, false)).toBe(s)
   })
-  it('tire les raretés selon les chances annoncées', () => {
+  it.each([
+    ['common', [700, 220, 70, 10]],
+    ['rare', [500, 350, 120, 30]],
+    ['epic', [300, 400, 240, 60]],
+    ['legendary', [100, 350, 400, 150]],
+  ] as const)('un œuf %s tire espèce et couleurs selon ses chances', (egg, chances) => {
     const variants: Record<string, number> = {}
     const species: Record<string, number> = {}
     for (let i = 0; i < 1000; i++) {
-      const v = drawVariant(i / 1000)
+      const v = drawVariant(i / 1000, egg)
       variants[v] = (variants[v] ?? 0) + 1
       // Le chien déjà obtenu : l'espèce suit les mêmes chances que la couleur.
-      const r = SPECIES[drawSpecies(i / 1000, 0.99, ['dog'])].rarity
+      const r = SPECIES[drawSpecies(i / 1000, 0.99, ['dog'], egg)].rarity
       species[r] = (species[r] ?? 0) + 1
     }
-    const odds = { common: 600, rare: 250, epic: 120, legendary: 30 }
-    expect(variants).toEqual(odds)
-    expect(species).toEqual(odds)
+    const [common, rare, epic, legendary] = chances
+    expect(variants).toEqual({ common, rare, epic, legendary })
+    expect(species).toEqual({ common, rare, epic, legendary })
+  })
+  it('tire la rareté des œufs : 65, 24, 9 et 2 %', () => {
+    const eggs: Record<string, number> = {}
+    for (let i = 0; i < 1000; i++) {
+      const r = drawRarity(i / 1000)
+      eggs[r] = (eggs[r] ?? 0) + 1
+    }
+    expect(eggs).toEqual({ common: 650, rare: 240, epic: 90, legendary: 20 })
   })
 })
 

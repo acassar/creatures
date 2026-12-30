@@ -4,7 +4,7 @@ import { visitorOf } from '../src/core/friends'
 import { parseSave } from '../src/core/save'
 import { addEgg, newGame, startGame } from '../src/core/game'
 import { canOpen, giftableEggs, parseGift, type Parcel } from '../src/core/gifts'
-import { DAILY_TREATS, MAX_CREATURES, STAGE_XP, TREAT_XP } from '../src/core/rules'
+import { DAILY_CAPS, MAX_CREATURES, STAGE_XP, TREAT_XP } from '../src/core/rules'
 import type { GameState } from '../src/core/types'
 
 const today = '2026-12-29'
@@ -53,12 +53,13 @@ describe('cadeaux', () => {
   it('l’XP des friandises a une limite par jour', () => {
     let state = hatched()
     const start = state.creatures[0]!.xp
-    for (let i = 0; i <= DAILY_TREATS; i++) {
+    const fed = DAILY_CAPS.friends / TREAT_XP
+    for (let i = 0; i <= fed; i++) {
       state = applyAction(state, { kind: 'open', parcel: parcel({ kind: 'treat' }, `t${i}`) }, today)
       state = applyAction(state, { kind: 'snack', id: 1, treat: `t${i}` }, today)
     }
     expect(state.treats).toEqual([])
-    expect(state.creatures[0]!.xp).toBe(start + DAILY_TREATS * TREAT_XP)
+    expect(state.creatures[0]!.xp).toBe(start + DAILY_CAPS.friends)
   })
 
   it('le porteur de la friandise arrive jusque chez l’ami, et rien d’autre', () => {

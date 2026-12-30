@@ -18,7 +18,7 @@ const stage = computed(() => stageFor(props.creature.xp))
 <template>
   <div class="hero" :class="stage !== 'egg' && `rarity-${creature.variant}`">
     <div class="frame">
-      <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" :shell="creature.shell" />
+      <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" :shell="creature.shell" :egg="creature.egg" />
     </div>
     <div>
       <h2>{{ stage === 'egg' ? t('Un œuf mystérieux', 'A mysterious egg', 'Ein geheimnisvolles Ei') : SPECIES[creature.species].name }}</h2>

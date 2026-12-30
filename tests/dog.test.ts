@@ -8,26 +8,26 @@ import { FLIES, POOP_EVERY, STINK, newSmell, tickSmell } from '../src/core/smell
 
 const today = '2026-12-29'
 /** Un tirage qui tombe dans la tranche du chien. */
-const lucky = () => 0.58
+const lucky = () => 0.685
 
 describe('le chien, unique', () => {
   it('sort dans 3 % des tirages, pris sur les communes', () => {
     const rolls = Array.from({ length: 1000 }, (_, i) => drawSpecies((i + 0.5) / 1000, 0))
     expect(rolls.filter((s) => s === 'dog')).toHaveLength(30)
-    expect(drawSpecies(0.58, 0, ['dog'])).not.toBe('dog')
+    expect(drawSpecies(0.685, 0, ['dog'])).not.toBe('dog')
   })
 
   it("n'arrive qu'une fois", () => {
-    const state = addEgg(addEgg(newGame(today), lucky), lucky)
+    const state = addEgg(addEgg(newGame(today), lucky, 'common'), lucky, 'common')
     expect(state.creatures.map((c) => c.species === 'dog')).toEqual([true, false])
     expect(state.uniques).toEqual(['dog'])
   })
 
   it('ne revient pas après avoir été offert', () => {
-    const two = addEgg(addEgg(newGame(today), lucky), lucky)
+    const two = addEgg(addEgg(newGame(today), lucky, 'common'), lucky, 'common')
     const given = give(two, { kind: 'egg', id: 1 })
     const loaded = parseSave(JSON.stringify({ state: given }), today)!.state
-    expect(addEgg(loaded, lucky).creatures.at(-1)!.species).not.toBe('dog')
+    expect(addEgg(loaded, lucky, 'common').creatures.at(-1)!.species).not.toBe('dog')
   })
 
   it('reçu en cadeau, il compte comme obtenu', () => {
@@ -42,7 +42,7 @@ describe('le chien, unique', () => {
 })
 
 describe('Monch', () => {
-  const egg = addEgg(newGame(today), lucky)
+  const egg = addEgg(newGame(today), lucky, 'common')
   const hatched = update(egg, 1, (c) => ({ ...c, xp: 9000 }))
 
   it('porte son nom une fois éclos, pas avant', () => {

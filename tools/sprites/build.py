@@ -150,6 +150,13 @@ def egg(ramp, tilt=0, cracks=0, size=(10.5, 14), taper=.12, pattern='spots'):
                 wave = abs((dx * 2.5) % 2 - 1) * .3 - .15
                 if any(abs(dy - y - wave) < .11 for y in (-.2, .35)):
                     c -= 2
+            elif pattern == 'stars':
+                # Un bandeau clair, semé d'éclats.
+                if abs(dy - .1 - .15 * dx * dx) < .13:
+                    c = 1
+                for sx, sy, r in ((0, .1, .3), (-.42, -.42, .24), (.42, -.36, .2), (.3, .58, .2), (-.4, .55, .17)):
+                    if abs(dx - sx) ** .6 + abs(dy - sy) ** .6 < r ** .6 * 1.15:
+                        c = 5
             px[i, j] = R[max(1, c)] + (255,)
     draw = ImageDraw.Draw(img)
     lines = [
@@ -281,21 +288,28 @@ def main():
         icon(rows).save(OUT / f'fx-{name}.png')
     for layer, img in zip(('back', 'front'), box()):
         img.save(OUT / f'box-{layer}.png')
-    # La variante n'est tirée qu'à l'éclosion : l'œuf ne la montre pas.
-    save_egg('egg', ramp=VARIANTS['common']['ramp'])
-    for i, look in enumerate(SHELLS, 1):
-        save_egg(f'egg-{i}', **look)
+    # La variante n'est tirée qu'à l'éclosion : l'œuf ne montre que sa propre rareté.
+    for shell, shape in enumerate(SHELLS):
+        for rarity, look in EGG_LOOKS.items():
+            prefix = f'egg-{shell}' if shell else 'egg'
+            save_egg(prefix if rarity == 'common' else f'{prefix}-{rarity}', **shape, **look)
 
 
-# Les trois œufs proposés à la première connexion : rond, élancé, pointu.
+# La forme suit le choix à l'accueil : ordinaire, rond, élancé, pointu.
 SHELLS = [
-    dict(ramp=['#173f35', '#236652', '#33946b', '#5cc488', '#a5e8b0', '#e6ffe0'],
-         size=(12.5, 13), taper=.04),
-    dict(ramp=['#4a1530', '#8a2a45', '#c9485a', '#f27a6c', '#ffb59a', '#ffe9d8'],
-         size=(9, 16), taper=.08, pattern='stripes'),
-    dict(ramp=['#1f1b52', '#343089', '#5650b8', '#8379dc', '#b9b0f4', '#eee9ff'],
-         size=(11, 15), taper=.24, pattern='zigzag'),
+    dict(),
+    dict(size=(12.5, 13), taper=.04),
+    dict(size=(9, 16), taper=.08),
+    dict(size=(11, 15), taper=.24),
 ]
+# Les couleurs et le motif disent la rareté.
+EGG_LOOKS = {
+    'common': dict(ramp=VARIANTS['common']['ramp']),
+    'rare': dict(ramp=['#102a5c', '#1b4a96', '#2f7de1', '#5aa6ff', '#9fd0ff', '#e6f4ff'],
+                 pattern='stripes'),
+    'epic': dict(ramp=VARIANTS['epic']['ramp'], pattern='zigzag'),
+    'legendary': dict(ramp=VARIANTS['legendary']['ramp'], pattern='stars'),
+}
 
 
 def save_egg(name, **look):

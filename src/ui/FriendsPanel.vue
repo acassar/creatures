@@ -154,7 +154,7 @@ const waitingFor = (p: Parcel) =>
       <div>
         <label v-for="c in ownCreatures" :key="c.id">
           <input type="radio" name="visitor" :checked="c.id === pick?.id" @change="picked = c.id" />
-          <Portrait :species="c.species" :stage="stageFor(c.xp)" :variant="c.variant" :shell="c.shell" />
+          <Portrait :species="c.species" :stage="stageFor(c.xp)" :variant="c.variant" :shell="c.shell" :egg="c.egg" />
           {{ stageFor(c.xp) === 'egg' ? t('Œuf', 'Egg', 'Ei') : title(c) }}
         </label>
       </div>

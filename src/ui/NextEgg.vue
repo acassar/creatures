@@ -1,33 +1,34 @@
 <script setup lang="ts">
 /** Où en est le prochain œuf, et ce qui le fait avancer. */
 import { computed } from 'vue'
-import { dayFor, localDate } from '../core/game'
 import {
-  DAILY_ACTIVITY_XP,
-  DAILY_MEETINGS,
+  AUTO_XP_PER_DAY,
+  DAILY_BONUS_XP,
   EGG_EVERY_XP,
+  EGG_ODDS,
   MAX_CREATURES,
-  MEETING_XP,
-  VISIT_EVERY_MS,
-  VISIT_XP,
+  OUTING_EGG_ODDS,
   xpToNextEgg,
 } from '../core/rules'
 import type { GameState } from '../core/types'
-import { t } from '../i18n'
+import { lang, t } from '../i18n'
+import DayXp from './DayXp.vue'
+import { EGG_TIERS } from './labels'
 import { eggUrl } from './sprites'
 
-const props = defineProps<{
-  state: GameState
-  /** Partie sans PC, sur le téléphone. */
-  solo: boolean
-}>()
+const props = defineProps<{ state: GameState }>()
 
 const full = computed(() => props.state.creatures.length >= MAX_CREATURES)
 const left = computed(() => xpToNextEgg(props.state.playerXp))
-const done = computed(() => EGG_EVERY_XP - left.value)
+const done = computed(() => Math.max(0, EGG_EVERY_XP - left.value))
 const percent = computed(() => Math.floor((done.value / EGG_EVERY_XP) * 100))
-const today = computed(() => dayFor(props.state, localDate(new Date())))
-const hours = VISIT_EVERY_MS / 3_600_000
+/** Jours restants en prenant tout, et sans rien faire. */
+const fast = computed(() => Math.ceil(left.value / (AUTO_XP_PER_DAY + DAILY_BONUS_XP)))
+const slow = computed(() => Math.ceil(left.value / AUTO_XP_PER_DAY))
+const chances = computed(() =>
+  EGG_ODDS.map(([rarity, odds]) => `${EGG_TIERS[rarity]} ${odds} %`).join(', '),
+)
+const outing = (odds: number) => (Math.round(odds * 1000) / 10).toLocaleString(lang())
 </script>
 
 <template>
@@ -56,57 +57,37 @@ const hours = VISIT_EVERY_MS / 3_600_000
         <i :style="{ width: `${percent}%` }" />
       </div>
     </div>
-    <p>{{ t(`Encore ${left} XP.`, `${left} XP to go.`, `Noch ${left} XP.`) }}</p>
-
-    <h3>{{ t("Aujourd'hui", 'Today', 'Heute') }}</h3>
-    <div class="gauge xp">
-      <span>{{ solo ? t('Visites et temps passé', 'Visits and time together', 'Besuche und gemeinsame Zeit') : t('Activité', 'Activity', 'Aktivität') }}</span>
-      <span>{{ Math.floor(today.activityXp) }} / {{ DAILY_ACTIVITY_XP }} XP</span>
-      <div
-        class="track"
-        role="meter"
-        :aria-label="t('XP du jour', 'XP today', 'XP heute')"
-        :aria-valuenow="Math.floor(today.activityXp)"
-        :aria-valuemax="DAILY_ACTIVITY_XP"
-      >
-        <i :style="{ width: `${Math.min(100, (today.activityXp / DAILY_ACTIVITY_XP) * 100)}%` }" />
-      </div>
-    </div>
-    <p v-if="solo" class="note">
+    <p>
       {{
         t(
-          `Une visite toutes les ${hours} heures donne ${VISIT_XP} XP, et chaque minute passée ici 1 XP.`,
-          `A visit every ${hours} hours gives ${VISIT_XP} XP, and each minute spent here 1 XP.`,
-          `Ein Besuch alle ${hours} Stunden gibt ${VISIT_XP} XP, jede Minute hier 1 XP.`,
-        )
-      }}
-    </p>
-    <p v-else class="note">
-      {{
-        t(
-          "Chaque minute d'activité donne 1 XP.",
-          'Each active minute gives 1 XP.',
-          'Jede aktive Minute gibt 1 XP.',
-        )
-      }}
-    </p>
-    <p class="note">
-      {{
-        t(
-          `Une rencontre avec un ami donne aussi ${MEETING_XP} XP (${DAILY_MEETINGS} par jour au plus, une par ami) : ${today.met.length} / ${DAILY_MEETINGS} aujourd'hui.`,
-          `Meeting a friend also gives ${MEETING_XP} XP (${DAILY_MEETINGS} a day at most, one per friend): ${today.met.length} / ${DAILY_MEETINGS} today.`,
-          `Eine Begegnung mit Freunden gibt auch ${MEETING_XP} XP (höchstens ${DAILY_MEETINGS} am Tag, eine pro Freund): heute ${today.met.length} / ${DAILY_MEETINGS}.`,
-        )
-      }}
-    </p>
-    <p class="note">
-      {{
-        t(
-          "Les soins font grandir tes créatures, mais ne comptent pas pour l'œuf.",
-          'Care helps your creatures grow, but does not count towards the egg.',
-          'Pflege lässt deine Kreaturen wachsen, zählt aber nicht für das Ei.',
+          `Encore ${left} XP : environ ${fast} j en prenant tout, ${slow} j sans rien faire.`,
+          `${left} XP to go: about ${fast} d if you get everything, ${slow} d doing nothing.`,
+          `Noch ${left} XP: etwa ${fast} T, wenn du alles holst, ${slow} T ohne Zutun.`,
         )
       }}
     </p>
   </template>
+
+  <h3>{{ t("Aujourd'hui", 'Today', 'Heute') }}</h3>
+  <DayXp :state="state" />
+
+  <h3>{{ t('Raretés des œufs', 'Egg rarities', 'Seltenheit der Eier') }}</h3>
+  <p class="note">
+    {{
+      t(
+        `${chances}. Plus l'œuf est rare, plus l'espèce et les couleurs ont de chances de l'être.`,
+        `${chances}. The rarer the egg, the better the odds of a rare species and colours.`,
+        `${chances}. Je seltener das Ei, desto eher sind Art und Farben selten.`,
+      )
+    }}
+  </p>
+  <p class="note">
+    {{
+      t(
+        `Une sortie peut aussi rapporter un œuf : jardin ${outing(OUTING_EGG_ODDS.garden)} %, forêt ${outing(OUTING_EGG_ODDS.forest)} %, plage ${outing(OUTING_EGG_ODDS.beach)} % (un par semaine au plus).`,
+        `An outing can also bring back an egg: garden ${outing(OUTING_EGG_ODDS.garden)}%, forest ${outing(OUTING_EGG_ODDS.forest)}%, beach ${outing(OUTING_EGG_ODDS.beach)}% (one a week at most).`,
+        `Ein Ausflug kann auch ein Ei bringen: Garten ${outing(OUTING_EGG_ODDS.garden)} %, Wald ${outing(OUTING_EGG_ODDS.forest)} %, Strand ${outing(OUTING_EGG_ODDS.beach)} % (höchstens eines pro Woche).`,
+      )
+    }}
+  </p>
 </template>

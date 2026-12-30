@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { mood } from '../core/game'
+import { dayFor, localDate, mood } from '../core/game'
 import { t } from '../i18n'
 import { PLACES } from '../core/outings'
-import { MAX_NAME, STAGES as ORDER, STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
+import {
+  DAILY_BONUS_XP,
+  MAX_NAME,
+  STAGES as ORDER,
+  STAGE_XP,
+  stageFor,
+  visibleAptitudes,
+} from '../core/rules'
 import { SPECIES } from '../core/species'
 import { fixedName, givenName, title } from '../core/title'
-import type { Creature, Need } from '../core/types'
-import { APTITUDES, MOODS, STAGES, VARIANTS } from './labels'
+import type { Creature, GameState, Need } from '../core/types'
+import { APTITUDES, EGG_NAMES, MOODS, STAGES, VARIANTS } from './labels'
+import DayXp from './DayXp.vue'
 import Portrait from './Portrait.vue'
 import { iconUrl } from './sprites'
 
@@ -15,8 +23,8 @@ const props = defineProps<{
   creature: Creature
   away: boolean
   paused: boolean
-  /** Partie sans PC, sur le téléphone. */
-  solo: boolean
+  /** La partie, pour les gains du jour. */
+  state: GameState
 }>()
 const emit = defineEmits<{ care: [need: Need]; pet: []; rename: [id: number, nickname: string] }>()
 
@@ -44,13 +52,19 @@ const status = computed(() => {
     return t(`En sortie ${where}`, `Out ${where}`, `Unterwegs ${where}`)
   }
   if (stage.value === 'egg') {
-    return props.solo
-      ? t("L'œuf éclot bientôt, reste avec lui", 'The egg hatches soon, stay with it', 'Das Ei schlüpft bald, bleib bei ihm')
-      : t("L'œuf éclot avec ton activité", 'The egg hatches as you stay active', 'Das Ei schlüpft durch deine Aktivität')
+    return t(
+      "L'œuf éclot tout seul, dans l'heure",
+      'The egg hatches on its own within an hour',
+      'Das Ei schlüpft von selbst, innerhalb einer Stunde',
+    )
   }
   return MOODS[mood(props.creature, props.away)]
 })
 const xp = computed(() => Math.floor(props.creature.xp))
+const earned = computed(() => {
+  const { care, outings, friends } = dayFor(props.state, localDate(new Date())).xp
+  return care + outings + friends
+})
 const percent = (value: number, max = 100) => `${Math.min(100, Math.max(0, (value / max) * 100))}%`
 const gauges = computed(() => [
   { label: t('Satiété', 'Fullness', 'Sättigung'), value: props.creature.gauges.hunger },
@@ -59,13 +73,16 @@ const gauges = computed(() => [
 </script>
 
 <template>
-  <div class="hero" :class="stage !== 'egg' && `rarity-${creature.variant}`">
+  <div class="hero" :class="`rarity-${stage === 'egg' ? creature.egg : creature.variant}`">
     <div class="frame">
-      <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" :shell="creature.shell" />
+      <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" :shell="creature.shell" :egg="creature.egg" />
     </div>
     <div>
       <h2>{{ title(creature) }}</h2>
-      <p v-if="stage !== 'egg'" class="chips">
+      <p v-if="stage === 'egg'" class="chips">
+        <span class="chip tint">{{ EGG_NAMES[creature.egg] }}</span>
+      </p>
+      <p v-else class="chips">
         <span v-if="givenName(creature)" class="chip">{{ SPECIES[creature.species].name }}</span>
         <span class="chip">{{ STAGES[stage] }}</span>
         <span class="chip tint">{{ t('Variante', 'Variant', 'Variante') }} {{ VARIANTS[creature.variant] }}</span>
@@ -99,18 +116,6 @@ const gauges = computed(() => [
       <i :style="{ width: percent(creature.xp, goal) }" />
     </div>
   </div>
-  <details v-if="solo">
-    <summary>{{ t("Comment gagner de l'XP ?", 'How to earn XP?', 'Wie bekommt man XP?') }}</summary>
-    <p class="note">
-    {{
-      t(
-        'Passe la voir : 60 XP toutes les 2 heures, plus 1 XP par minute passée avec elle (240 par jour au plus), et 10 XP quand tu réponds à une demande.',
-        'Drop by: 60 XP every 2 hours, plus 1 XP per minute spent together (240 a day at most), and 10 XP when you answer a request.',
-        'Schau vorbei: 60 XP alle 2 Stunden, dazu 1 XP pro gemeinsamer Minute (höchstens 240 am Tag) und 10 XP, wenn du auf eine Bitte reagierst.',
-      )
-    }}
-    </p>
-  </details>
   <template v-if="stage !== 'egg'">
     <div v-for="g in gauges" :key="g.label" class="gauge" :class="{ low: g.value < 30 }">
       <span>{{ g.label }}</span>
@@ -133,4 +138,14 @@ const gauges = computed(() => [
       <button @click="emit('pet')"><img :src="iconUrl('heart')" alt="" />{{ t('Caresser', 'Pet', 'Streicheln') }}</button>
     </div>
   </template>
+  <details class="day">
+    <summary>
+      {{ t('Gains du jour', 'Today’s XP', 'XP heute') }} : {{ earned }} / {{ DAILY_BONUS_XP }} XP
+      <span v-if="earned >= DAILY_BONUS_XP">✓</span>
+    </summary>
+    <DayXp :state="state" />
+  </details>
+  <div class="track day" aria-hidden="true">
+    <i :style="{ width: percent(earned, DAILY_BONUS_XP) }" />
+  </div>
 </template>

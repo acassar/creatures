@@ -15,6 +15,8 @@ export interface Visitor {
   wearing?: string
   /** Allure d'un œuf choisi à l'accueil, de 1 à 3. */
   shell?: number
+  /** Rareté de l'œuf. */
+  egg?: string
 }
 
 export interface Profile {
@@ -50,6 +52,7 @@ export function parseVisitor(c: any): Visitor | null {
     aptitudes: c.aptitudes.filter(word).slice(0, 4),
     ...(word(c.wearing) && { wearing: c.wearing }),
     ...([1, 2, 3].includes(c.shell) && { shell: c.shell as number }),
+    ...(word(c.egg) && { egg: c.egg }),
   }
 }
 
