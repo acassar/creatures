@@ -99,7 +99,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **OEUF-02** Un œuf tous les 1 200 XP du joueur, sans limite de nombre de
   créatures. Une longue absence peut en donner plusieurs d'un coup.
 - **OEUF-03** Un œuf **affiché** éclot seul en 1 h, application ouverte ou fermée ;
-  le tout premier en 1 min. Un œuf au repos n'avance pas. Il se fissure dans le
+  le tout premier en 1 min. Un œuf au repos n'avance pas, **c'est voulu** : arrivé
+  quand 3 créatures sont affichées, il attend qu'on l'affiche. Il se fissure dans le
   dernier tiers.
 - **OEUF-04** Un œuf a une rareté : commun 65 %, rare 24 %, épique 9 %, légendaire
   2 %. Elle règle les chances de l'espèce et de la couleur, et son allure.
@@ -152,7 +153,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   continu, application ouverte, fermée ou en pause, jusqu'à 0.
 - **SOIN-02** Rythme « normal » : de 100 à 30 en 6 h (satiété) et 4 h 48
   (amusement). « Calme » : 3 fois plus lent ; « exigeant » : 2 fois plus rapide. Ce
-  réglage est propre à chaque appareil ; celui du meneur s'applique.
+  réglage est propre à chaque appareil ; celui du meneur s'applique. Les réglages
+  annoncent environ 3, 9 ou 18 demandes par jour (soignée dès qu'elle réclame).
 - **SOIN-03** Sous 30, la créature réclame. Un œuf ne réclame rien.
 - **SOIN-04** Une créature au repos ou en sortie a ses jauges figées.
 - **SOIN-05** Nourrir ou jouer remplit la jauge, efface la bouderie et la rend
@@ -280,7 +282,12 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **CAD-02** Le carton garde 12 friandises ; la plus ancienne laisse sa place.
 - **CAD-03** Le serveur garde les cadeaux jusqu'à l'ouverture : 30 au plus par
   joueur, dont 5 d'un même ami. Un cadeau ne s'ouvre qu'une fois et ne quitte
-  l'expéditeur que si le serveur l'a reçu.
+  l'expéditeur que si le serveur l'a reçu. Sans réponse en 5 s, l'envoi d'un objet ou
+  d'un œuf reste en attente sur l'appareil, qui le renvoie jusqu'à la réponse ; le
+  serveur ne le livre qu'une fois, puis le sort de l'envoi s'annonce. S'il n'est
+  plus à offrir (œuf éclos), il ne part plus : on demande seulement s'il était
+  arrivé. Pendant ce temps, aucun autre objet ni œuf ne
+  part de cet appareil.
 - **CAD-04** Objet offert (un accessoire non porté ou un souvenir) : un exemplaire par
   envoi, depuis « Options » d'un ami ou en touchant l'objet dans le carton, même vers
   un ami absent. Mis sur une créature pendant l'envoi, il lui est retiré.
@@ -365,17 +372,7 @@ Rien ici n'est un comportement actuel ni un accord pour le coder.
 Constatés en écrivant la spec. **À trancher par le propriétaire**, pas à corriger de
 soi-même. Un écart tranché disparaît d'ici et la règle est mise à jour.
 
-- **ECART-01** Les réglages annoncent « environ 1 / 3 / 6 demandes par jour ». Ces
-  chiffres datent d'une baisse comptée sur 8 h d'activité ; les jauges baissent
-  maintenant 24 h sur 24, soit environ 3 fois plus.
-- **ECART-02** Un œuf arrivé quand 3 créatures sont affichées n'éclot pas tant qu'on
-  ne l'affiche pas (OEUF-03), alors que le README dit qu'un œuf éclot seul.
-- **ECART-03** Le README annonce les rencontres côte à côte dans l'onglet Amis ;
-  elles n'y sont plus (AMI-06).
-- **ECART-04** Le README nomme la créature mystère et la décrit à un lecteur joueur,
-  contre MYS-03.
 - **ECART-05** « Presque aucune différence entre PC et mobile » a été demandé, mais
   les aptitudes, leurs accessoires et les humeurs liées à l'activité n'existent
-  qu'avec un PC.
-- **ECART-06** Si le serveur reçoit un cadeau mais répond après 5 s, l'expéditeur
-  garde aussi l'objet ou l'œuf (« envoi non confirmé »), contre CAD-03.
+  qu'avec un PC. Reporté par le propriétaire
+  (2026-12-30) : à régler plus tard.

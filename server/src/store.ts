@@ -18,6 +18,8 @@ export interface Stored {
   watchers?: Watcher[]
   /** Cadeaux reçus, pas encore ouverts. */
   parcels?: Parcel[]
+  /** Derniers envois reçus : un renvoi faute de réponse est reconnu. */
+  received?: string[]
 }
 
 /** Un fichier par espace, nommé d'après l'empreinte du code : le code n'est pas écrit. */

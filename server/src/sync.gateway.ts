@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { MAX_WATCHERS, decide, parseWatcher, type Watcher } from './alerts.js'
 import { config } from './config.js'
 import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
-import { hasRoomFor, parseGift, type Parcel } from './gifts.js'
+import { hasRoomFor, MAX_RECEIVED, parseGift, type Parcel } from './gifts.js'
 import { chooseLeader, type Member } from './leader.js'
 import { Meetings, isGift, type Gift } from './meetings.js'
 import {
@@ -442,16 +442,22 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage('gift')
   async gift(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<GiftReply> {
     const space = await this.space(socket.data.id as string)
-    const { to, gift } = (body ?? {}) as { to?: unknown; gift?: unknown }
+    const { to, gift, id, check } = (body ?? {}) as Record<string, unknown>
     const content = parseGift(gift)
     if (!content) return { ok: false, reason: 'invalid' }
-    if (!(await this.visitors(space)).some((f) => f.code === to)) return { ok: false, reason: 'not-friend' }
     const owner = (await this.store.ids()).find((other) => friendCode(other) === to)
     if (!owner) return { ok: false, reason: 'not-friend' }
     const target = await this.space(owner)
     const from = friendCode(space.id)
+    const sent = typeof id === 'string' && id.length <= 40 ? `${from}:${id}` : undefined
+    // Déjà reçu (réponse perdue) : oui, même si plus rien ne pourrait partir.
+    await target.writing
+    if (sent && target.stored.received?.includes(sent)) return { ok: true }
+    // Simple question : jamais reçu, et rien ne part.
+    if (check === true) return { ok: false, reason: 'invalid' }
+    if (!(await this.visitors(space)).some((f) => f.code === to)) return { ok: false, reason: 'not-friend' }
     const parcel: Parcel = { id: randomUUID(), from, name: space.stored.profile?.name ?? '', gift: content }
-    return this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null))
+    return this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null), sent)
   }
 
   /** Ouvert : l'appareil l'a ajouté à la partie, il n'attend plus. */
@@ -463,12 +469,18 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     await this.editParcels(space, (list) => list.filter((p) => p.id !== id))
   }
 
-  /** `edit` rend `null` quand il n'y a plus de place. */
-  private editParcels(space: Space, edit: (list: Parcel[]) => Parcel[] | null): Promise<GiftReply> {
+  /** `edit` rend `null` quand il n'y a plus de place ; `sent` : l'envoi à retenir. */
+  private editParcels(
+    space: Space,
+    edit: (list: Parcel[]) => Parcel[] | null,
+    sent?: string,
+  ): Promise<GiftReply> {
     const written = space.writing.then(async (): Promise<GiftReply> => {
+      const received = space.stored.received ?? []
+      if (sent && received.includes(sent)) return { ok: true }
       const parcels = edit(space.stored.parcels ?? [])
       if (!parcels) return { ok: false, reason: 'full' }
-      const next = { ...space.stored, parcels }
+      const next = { ...space.stored, parcels, ...(sent && { received: [...received, sent].slice(-MAX_RECEIVED) }) }
       try {
         await this.store.write(space.id, next)
       } catch (error) {
@@ -613,7 +625,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   private message(space: Space, to: string): SpaceMessage {
     const { revision, data } = space.stored
-    return { revision, data, leader: space.leader === to, friendCode: friendCode(space.id) }
+    return { revision, data, leader: space.leader === to, friendCode: friendCode(space.id), once: true }
   }
 
   /** Les amis réciproques de cet espace. */

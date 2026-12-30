@@ -10,14 +10,17 @@ import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import { nextRequest, phoneStandsBy } from './core/solo'
 import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
+import { createOutbox } from './gifting'
 import { homeSync, isHome } from './home'
-import { createSync, type Met, type SyncStatus } from './sync'
+import { createSync, type GiftReply, type Met, type SyncStatus } from './sync'
 import { autoUpdate } from './update'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
 const MAX_STEP_SECONDS = 5
 /** Au lancement, on laisse au serveur le temps de donner la partie à jour. */
 const CONNECT_WAIT_MS = 10_000
+/** Entre deux essais d'un envoi resté sans réponse. */
+const RESEND_MS = 10_000
 
 /** La page ne se crée un code qu'une fois : effacé, il le reste. */
 const AUTO_KEY = 'creatures-auto-key'
@@ -160,6 +163,10 @@ export function useGame() {
       const drawn = offered !== state.value
       state.value = offered
       sinceSave += elapsed
+      if (now - triedAt >= RESEND_MS && sync.resends()) {
+        triedAt = now
+        void outbox.resend()
+      }
       if (drawn || sinceSave >= 5) await persist()
     } finally {
       busy = false
@@ -188,6 +195,22 @@ export function useGame() {
   }
   /** Un envoi à la fois, même si le menu se ferme : le même œuf ne part pas deux fois. */
   const offering = ref(false)
+  /** L'envoi d'objet ou d'œuf resté sans réponse, gardé sur cet appareil. */
+  const outbox = createOutbox(localStorage, {
+    me: () => friendCode.value,
+    send: sync.gift,
+    given: (to, offer) => act({ kind: 'give', code: to, offer }),
+    available: (offer) => {
+      if (offer.kind === 'egg') return giftableEggs(state.value).some((c) => c.id === offer.id)
+      if (offer.kind !== 'item') return true
+      const { items, creatures } = state.value
+      return !!items[offer.item] || creatures.some((c) => c.wearing === offer.item)
+    },
+    settled: (reply, offer) => (late.value = { reply, egg: offer.kind === 'egg' }),
+  })
+  let triedAt = 0
+  /** Le sort d'un envoi resté en attente, pour l'annoncer. */
+  const late = ref<{ reply: GiftReply; egg: boolean } | null>(null)
   /** Le cadeau ne me quitte qu'une fois reçu par le serveur. */
   async function offer(code: string, choice: Offer, courier?: Visitor) {
     const refused = { ok: false, reason: 'invalid' } as const
@@ -204,10 +227,9 @@ export function useGame() {
     } else gift = { kind: 'treat', ...(courier && { courier }) }
     offering.value = true
     try {
-      const reply = await sync.gift(code, gift)
-      // Une friandise ne change rien à ma partie.
-      if (reply.ok && choice.kind !== 'treat') act({ kind: 'give', code, offer: choice })
-      return reply
+      // Une friandise ne change rien à ma partie : rien à confirmer.
+      if (choice.kind === 'treat') return await sync.gift(code, gift)
+      return await outbox.give(code, choice, gift)
     } finally {
       offering.value = false
     }
@@ -325,6 +347,7 @@ export function useGame() {
     openParcel,
     offer,
     offering,
+    late,
     meeting,
     greeted,
     act,

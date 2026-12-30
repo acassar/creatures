@@ -83,7 +83,7 @@ export const ANGRY_AFTER = 60 * 60
 
 /**
  * Minutes actives pour qu'une jauge pleine passe sous le seuil de demande.
- * En « normal », une journée de 8 h donne 480/360 + 480/288 = 3 demandes.
+ * En « normal », une journée entière donne 1440/360 + 1440/288 = 9 demandes.
  */
 const NORMAL_MINUTES = { hunger: 360, play: 288 }
 const DEMAND_FACTOR: Record<Demand, number> = { calm: 3, normal: 1, demanding: 0.5 }

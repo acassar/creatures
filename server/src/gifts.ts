@@ -19,6 +19,8 @@ export interface Parcel {
 }
 
 export const MAX_PARCELS = 30
+/** Envois dont on se souvient, pour ne pas les recevoir deux fois. */
+export const MAX_RECEIVED = 100
 /** Cadeaux d'un même ami qui peuvent attendre à la fois. */
 export const MAX_FROM_SAME = 5
 

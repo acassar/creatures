@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { packState, parseAction } from '../src/core/actions'
 import { newGame, startGame } from '../src/core/game'
 import type { GameState } from '../src/core/types'
-import { createSync, type SyncStatus } from '../src/sync'
+import { createOutbox } from '../src/gifting'
+import { createSync, type GiftReply, type SyncStatus } from '../src/sync'
 
 const today = '2026-12-28'
 const withXp = (playerXp: number): GameState => ({
@@ -134,5 +135,78 @@ describe('œuf arrivé hors ligne', () => {
     const t = setup({ ...base, creatures: [...base.creatures, egg] })
     t.receive('space', { data: packState(base), leader: true })
     expect(t.state.creatures).toHaveLength(2)
+  })
+})
+
+describe('un envoi sans réponse', () => {
+  const memory = () => {
+    const kept = new Map<string, string>()
+    return {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+      removeItem: (k: string) => void kept.delete(k),
+    }
+  }
+  const offer = { kind: 'item', item: 'bow' } as const
+
+  it('[CAD-03] attend, repart sous le même numéro, et ne quitte la maison qu’une fois', async () => {
+    const storage = memory()
+    const ids: string[] = []
+    let answer: GiftReply = { ok: false, reason: 'unconfirmed' }
+    let given = 0
+    const deps = {
+      me: () => 'moi',
+      send: async (_to: string, _gift: unknown, id: string) => (ids.push(id), answer),
+      given: () => void given++,
+      available: () => true,
+      settled: () => {},
+    }
+    expect(await createOutbox(storage, deps).give('ami', offer, offer)).toEqual(answer)
+    // Appli relancée : l'envoi attend toujours, et rien d'autre ne part.
+    const outbox = createOutbox(storage, deps)
+    expect(await outbox.give('autre', offer, offer)).toEqual({ ok: false, reason: 'pending' })
+    answer = { ok: false, reason: 'offline' }
+    await outbox.resend()
+    expect(given).toBe(0)
+    answer = { ok: true }
+    await outbox.resend()
+    await outbox.resend()
+    expect(given).toBe(1)
+    expect(ids).toHaveLength(3)
+    expect(new Set(ids).size).toBe(1)
+  })
+
+  it('[CAD-03] un refus clair ne laisse rien en attente', async () => {
+    let calls = 0
+    const outbox = createOutbox(memory(), {
+      me: () => 'moi',
+      send: async () => (calls++, { ok: false, reason: 'full' } as const),
+      given: () => expect.unreachable(),
+      available: () => true,
+      settled: () => {},
+    })
+    await outbox.give('ami', offer, offer)
+    await outbox.resend()
+    expect(calls).toBe(1)
+  })
+
+  it('[CAD-06] un œuf éclos pendant l’attente ne part plus : on demande seulement s’il est arrivé', async () => {
+    const checks: boolean[] = []
+    const results: GiftReply[] = []
+    let answer: GiftReply = { ok: false, reason: 'unconfirmed' }
+    let hatched = false
+    const outbox = createOutbox(memory(), {
+      me: () => 'moi',
+      send: async (_to, _gift, _id, check) => (checks.push(check), answer),
+      given: () => expect.unreachable(),
+      available: () => !hatched,
+      settled: (reply) => void results.push(reply),
+    })
+    await outbox.give('ami', { kind: 'egg', id: 2 }, { kind: 'item', item: 'bow' })
+    hatched = true
+    answer = { ok: false, reason: 'invalid' }
+    await outbox.resend()
+    expect(checks).toEqual([false, true])
+    expect(results).toEqual([answer])
   })
 })

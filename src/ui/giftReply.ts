@@ -22,7 +22,21 @@ export function giftMessage(reply: GiftReply, egg = false): string {
       'Ihr seid nicht mehr auf beiden Seiten befreundet.',
     )
   }
-  // Sans réponse, on ne sait pas si le serveur l'a reçu.
+  if (reply.reason === 'unconfirmed') {
+    return t(
+      'Le serveur ne répond pas : l’envoi sera confirmé dès qu’il répond.',
+      'The server is not responding: sending will be confirmed once it does.',
+      'Der Server antwortet nicht: Der Versand wird bestätigt, sobald er antwortet.',
+    )
+  }
+  if (reply.reason === 'pending') {
+    return t(
+      'Un envoi attend encore la réponse du serveur.',
+      'A gift is still waiting for the server to answer.',
+      'Ein Geschenk wartet noch auf die Antwort des Servers.',
+    )
+  }
+  // Un ancien serveur ne répond pas, ou la connexion est coupée.
   if (reply.reason === 'offline') {
     return t(
       'Le serveur ne répond pas : envoi non confirmé.',
