@@ -23,7 +23,20 @@ describe('cadeaux', () => {
     expect(applyAction(state, { kind: 'give', code, offer: { kind: 'treat' } }, today)).toBe(state)
   })
 
-  it('[CAD-04] un œuf offert quitte la maison, jamais la dernière créature', () => {
+  it('[CAD-04] [CAD-06] un objet ou un accessoire mis pendant l’envoi n’est pas gardé en double', () => {
+    const state = hatched()
+    state.creatures[0]!.wearing = 'crown'
+    const after = applyAction(state, { kind: 'give', code, offer: { kind: 'item', item: 'crown' } }, today)
+    expect(after.creatures[0]!.wearing).toBeNull()
+    expect(after.items.crown).toBeUndefined()
+
+    const two = addEgg(hatched(), () => 0)
+    two.creatures[1]!.wearing = 'cap'
+    const left = applyAction(two, { kind: 'give', code, offer: { kind: 'egg', id: 2 } }, today)
+    expect(left.items.cap).toBe(1)
+  })
+
+  it('[CAD-06] un œuf offert quitte la maison, jamais la dernière créature', () => {
     const alone = startGame(newGame(today), () => 0)
     expect(giftableEggs(alone)).toEqual([])
     expect(applyAction(alone, { kind: 'give', code, offer: { kind: 'egg', id: 1 } }, today)).toBe(alone)
@@ -68,7 +81,7 @@ describe('cadeaux', () => {
     expect(parseGift({ kind: 'treat', courier: { species: 'licorne' } })).toEqual({ kind: 'treat' })
   })
 
-  it('[CAD-04] un œuf reçu garde son espèce', () => {
+  it('[CAD-06] un œuf reçu garde son espèce', () => {
     const gift = { kind: 'egg', species: 'dragon', variant: 'epic' } as const
     const after = applyAction(hatched(), { kind: 'open', parcel: parcel(gift) }, today)
     expect(after.creatures[1]).toMatchObject({ species: 'dragon', variant: 'epic', xp: 0 })

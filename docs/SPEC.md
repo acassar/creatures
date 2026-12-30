@@ -281,12 +281,14 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **CAD-03** Le serveur garde les cadeaux jusqu'à l'ouverture : 30 au plus par
   joueur, dont 5 d'un même ami. Un cadeau ne s'ouvre qu'une fois et ne quitte
   l'expéditeur que si le serveur l'a reçu.
-- **CAD-04** Objet offert : il change de maison. Œuf offert : seulement un œuf pas
-  éclos, jamais sa dernière créature ; il garde espèce, couleur, rareté et allure, et
-  ne revient pas avec une vieille copie de la partie. (Règles en place ; l'envoi est
-  retiré de l'interface depuis la PR 45.)
+- **CAD-04** Objet offert (un accessoire non porté ou un souvenir) : un exemplaire par
+  envoi, depuis « Options » d'un ami ou en touchant l'objet dans le carton, même vers
+  un ami absent. Mis sur une créature pendant l'envoi, il lui est retiré.
 - **CAD-05** Les cadeaux reçus se voient dans Amis, avec « Ouvrir » ; les friandises
   arrivent seules.
+- **CAD-06** Œuf offert, après confirmation : seulement un œuf pas éclos, jamais sa
+  dernière créature. Il part avec espèce, couleur, rareté et allure, rend son
+  accessoire s'il en a un, et ne revient pas avec une vieille copie de la partie.
 
 ## 11. Synchro, serveur, téléphone et notifications
 
@@ -351,8 +353,6 @@ Rien ici n'est un comportement actuel ni un accord pour le coder.
   tirage de rareté (GEN-04).
 - **INT-03** Objets en double : les échanger contre de l'XP et les fusionner en
   objets rares, avec des échanges entre amis. Règles à fixer.
-- **INT-04** Remettre dans l'interface l'envoi d'objets et d'œufs (CAD-04) : demandé,
-  en cours.
 - **INT-05** Refaire le système d'envoi de cadeaux : noté, pas lancé.
 - **INT-06** Remplacer les apparences d'aptitude par des cosmétiques rapportés au
   hasard, pour égaliser mobile et PC : noté, pas lancé.
@@ -377,3 +377,5 @@ soi-même. Un écart tranché disparaît d'ici et la règle est mise à jour.
 - **ECART-05** « Presque aucune différence entre PC et mobile » a été demandé, mais
   les aptitudes, leurs accessoires et les humeurs liées à l'activité n'existent
   qu'avec un PC.
+- **ECART-06** Si le serveur reçoit un cadeau mais répond après 5 s, l'expéditeur
+  garde aussi l'objet ou l'œuf (« envoi non confirmé »), contre CAD-03.

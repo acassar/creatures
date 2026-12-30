@@ -48,7 +48,7 @@ function setup(initial: GameState) {
 }
 
 describe('un œuf offert', () => {
-  it('[CAD-04] ne revient pas avec une copie plus avancée qui l’avait encore', () => {
+  it('[CAD-06] ne revient pas avec une copie plus avancée qui l’avait encore', () => {
     const egg = (id: number) => ({ ...withXp(0).creatures[0]!, id })
     const stale = { ...withXp(500), creatures: [egg(1), egg(2)] }
     const fake = setup(stale)
