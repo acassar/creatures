@@ -50,6 +50,7 @@ L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le pa
   rareté. Ce qu'il contient reste tiré au sort.
 - Un clic sur une créature ouvre **son** menu (soins, nom, sortie, voyage) ; on
   peut la faire glisser. Trois au plus sont affichées, les autres se reposent.
+- Sur PC, le **carton** se cache et revient depuis le menu général.
 - Le **menu général** (Collection, Amis, Réglages) s'ouvre en relançant
   l'application, par l'icône près de l'horloge, ou avec le bouton « Menu » sur la
   page. « Mes compagnons » y ouvre aussi le menu d'une créature partie ailleurs.

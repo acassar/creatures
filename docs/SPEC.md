@@ -241,7 +241,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **OBJ-02** Une créature porte au plus un accessoire ; l'ancien retourne au carton.
   Les souvenirs ne se portent pas. 999 exemplaires au plus par objet.
 - **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
-  l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir.
+  l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir. Sur
+  PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
+  propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
 ## 9. Affichage, écrans et animations
 

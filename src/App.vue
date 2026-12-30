@@ -221,6 +221,13 @@ function moveBox(left: number) {
   boxPart.value = Math.max(0, Math.min(1, left / Math.max(1, width.value - BOX_WIDTH)))
   localStorage.setItem(BOX_KEY, String(boxPart.value))
 }
+/** Rangé hors de vue, sur cet appareil seulement ; il revient par le menu général. */
+const BOX_HIDDEN_KEY = 'creatures-box-hidden'
+const boxHidden = ref(canHide && localStorage.getItem(BOX_HIDDEN_KEY) === '1')
+function toggleBox() {
+  boxHidden.value = !boxHidden.value
+  localStorage.setItem(BOX_HIDDEN_KEY, boxHidden.value ? '1' : '0')
+}
 const boxItems = computed(() => Object.keys(state.value.items) as ItemId[])
 /** Où se tient une créature devant le carton, et le bord le plus proche. */
 const atBox = () => Math.max(0, Math.min(boxLeft.value + BOX_WIDTH - 24, width.value - 144))
@@ -314,7 +321,7 @@ const errandsTimer = window.setInterval(() => {
   if (!ready.value || hidden.value || fullscreen.value || document.visibilityState === 'hidden') return
   // Au retour d'une sortie, elle pose sa trouvaille dans le carton.
   const found = news.value
-  if (found && found.at !== dropped) {
+  if (found && found.at !== dropped && !boxHidden.value) {
     const r = here.value.find((x) => x.creature.id === found.creature.id)
     if (r && !busy(r.key)) {
       dropped = found.at
@@ -327,7 +334,8 @@ const errandsTimer = window.setInterval(() => {
   const parcel = game.parcels.value.find((p) => p.gift.kind === 'treat')
   if (!parcel || parcel.gift.kind !== 'treat') return
   const arrive = () => game.openParcel(parcel)
-  const creature = parcel.gift.courier && visitorCreature(-100, parcel.gift.courier)
+  // Sans carton à l'écran, personne n'a où la poser : elle y entre directement.
+  const creature = !boxHidden.value && parcel.gift.courier && visitorCreature(-100, parcel.gift.courier)
   if (!creature) return arrive()
   delivery.value = { creature, owner: parcel.name || t('Ami', 'Friend', 'Freund'), from: offEdge() }
   lefts[DELIVERY] = delivery.value.from
@@ -524,7 +532,7 @@ onUnmounted(() => {
   <!-- v-show : les créatures gardent leur place pendant le plein écran, ou cachées. -->
   <main v-if="ready" v-show="!fullscreen && !hidden">
     <Box
-      v-if="state.creatures.length && !boxFloor?.covered"
+      v-if="state.creatures.length && !boxHidden && !boxFloor?.covered"
       :left="boxLeft"
       :bottom="boxFloor?.lift ?? 0"
       :items="boxItems"
@@ -740,6 +748,19 @@ onUnmounted(() => {
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />
       </template>
+      <button v-if="canHide && isGeneral(panel) && state.creatures.length" class="hide" @click="toggleBox">
+        {{
+          !boxHidden
+            ? t('Cacher le carton', 'Hide the box', 'Karton ausblenden')
+            : state.treats.length
+              ? t(
+                  `Montrer le carton (friandises : ${state.treats.length})`,
+                  `Show the box (treats: ${state.treats.length})`,
+                  `Karton einblenden (Leckerlis: ${state.treats.length})`,
+                )
+              : t('Montrer le carton', 'Show the box', 'Karton einblenden')
+        }}
+      </button>
       <button v-if="canHide && isGeneral(panel)" class="hide" @click="setHidden(true)">
         {{ t('Cacher les créatures', 'Hide the creatures', 'Kreaturen ausblenden') }}
       </button>
