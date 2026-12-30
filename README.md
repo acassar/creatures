@@ -171,12 +171,15 @@ Le bouton **Options** d'un ami propose :
 - **Envoyer une friandise** (à volonté) : une de tes créatures en prend une au carton,
   sort de l'écran et va la déposer dans le sien. S'il n'est pas là, elle arrivera à sa
   prochaine visite. Le serveur en garde 5 au plus par ami en attente.
+- **Envoyer un objet** : un exemplaire d'un objet du carton (accessoire non porté ou souvenir)
+  change de maison. Ton ami l'ouvre depuis son écran Amis.
 - **Envoyer ma créature** : un écran pour choisir laquelle, et pour combien de temps.
 
 ## Carton
 
 Un petit carton posé sur le sol (on peut le glisser ailleurs) recueille les trouvailles
-des sorties ; touche-le pour qu'une créature vienne mettre un accessoire.
+des sorties ; touche-le pour qu'une créature vienne mettre un accessoire. Touche un objet du carton
+pour l'envoyer à un ami, doublons compris.
 
 Quand un ami envoie une friandise, sa créature vient la déposer et le carton brille.
 Touche-le, lis le mot, réponds **Merci** : la friandise tombe et l'une des tiennes la mange.

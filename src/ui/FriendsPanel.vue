@@ -4,13 +4,15 @@ import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import { cleanCode, friendRefusal, type FriendRefusal } from '../core/game'
 import type { Parcel } from '../core/gifts'
-import { itemName } from '../core/items'
+import { itemName, type ItemId } from '../core/items'
 import { MAX_FRIENDS, stageFor } from '../core/rules'
 import { title } from '../core/title'
 import type { GameState } from '../core/types'
 import { t, words } from '../i18n'
 import CopyField from './CopyField.vue'
+import { giftMessage } from './giftReply'
 import Portrait from './Portrait.vue'
+import { itemUrl } from './sprites'
 import type { GiftReply } from '../sync'
 
 const props = defineProps<{
@@ -20,6 +22,10 @@ const props = defineProps<{
   parcels: Parcel[]
   /** Envoie une créature porter une friandise à cet ami. */
   treat: (code: string) => Promise<GiftReply>
+  /** Envoie un exemplaire d'un objet du carton à cet ami. */
+  give: (code: string, item: ItemId) => Promise<GiftReply>
+  /** Un envoi d'objet est en cours. */
+  giving: boolean
 }>()
 const emit = defineEmits<{
   act: [action: Action]
@@ -73,6 +79,7 @@ function toggle(code: string) {
   options.value = options.value === code ? '' : code
   removing.value = ''
   failed.value = ''
+  given.value = ''
 }
 /** L'envoi de friandise refusé, et pourquoi. */
 const failed = ref('')
@@ -91,6 +98,26 @@ async function sendTreat(code: string) {
           'In den Karton sind schon Leckerlis unterwegs.',
         )
       : t('La friandise n’est pas partie.', 'The treat was not sent.', 'Das Leckerli ging nicht raus.')
+}
+/** L'ami pour qui on choisit l'objet à envoyer. */
+const gifting = ref('')
+const chosenItem = ref<ItemId | ''>('')
+const items = computed(() => Object.keys(props.state.items) as ItemId[])
+/** Le résultat du dernier envoi d'objet. */
+const given = ref('')
+function chooseItem(code: string) {
+  gifting.value = code
+  chosenItem.value = ''
+  given.value = ''
+}
+async function sendItem() {
+  const item = chosenItem.value
+  if (!item || !props.state.items[item]) return
+  given.value = ''
+  const reply = await props.give(gifting.value, item)
+  given.value = giftMessage(reply)
+  // Parti : on revient à la liste, le choix suivant se refait.
+  if (reply.ok) gifting.value = ''
 }
 /** L'ami pour qui on choisit la créature à envoyer. */
 const visiting = ref('')
@@ -143,6 +170,35 @@ function label({ gift }: Parcel) {
       )
     }}
   </p>
+  <template v-else-if="gifting">
+    <h3>{{ t(`Objet pour ${nameShown(gifting)}`, `Item for ${nameShown(gifting)}`, `Gegenstand für ${nameShown(gifting)}`) }}</h3>
+    <fieldset v-if="items.length" class="destinations">
+      <legend>{{ t('Quel objet', 'Which item', 'Welcher Gegenstand') }}</legend>
+      <div>
+        <label v-for="id in items" :key="id">
+          <input v-model="chosenItem" type="radio" name="item" :value="id" />
+          <img class="thing" :src="itemUrl(id)" alt="" />
+          {{ itemName(id) }} × {{ state.items[id] }}
+        </label>
+      </div>
+    </fieldset>
+    <p v-else class="note">
+      {{
+        t(
+          'Le carton n’a aucun objet : les sorties en rapportent.',
+          'There are no items in the box: outings bring some back.',
+          'Im Karton liegt nichts: Ausflüge bringen Sachen mit.',
+        )
+      }}
+    </p>
+    <div class="row">
+      <button :disabled="!chosenItem || !state.items[chosenItem] || giving" @click="sendItem">
+        {{ t('Envoyer', 'Send', 'Losschicken') }}
+      </button>
+      <button @click="gifting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
+    </div>
+    <p v-if="given" class="note" role="status">{{ given }}</p>
+  </template>
   <template v-else-if="visiting">
     <h3>{{ t(`Envoyer chez ${nameShown(visiting)}`, `Send to ${nameShown(visiting)}`, `Zu ${nameShown(visiting)} schicken`) }}</h3>
     <fieldset v-if="ownCreatures.length" class="destinations">
@@ -212,6 +268,9 @@ function label({ gift }: Parcel) {
           <button :disabled="sending" @click="sendTreat(f)">
             {{ t('Envoyer une friandise', 'Send a treat', 'Leckerli schicken') }}
           </button>
+          <button @click="chooseItem(f)">
+            {{ t('Envoyer un objet', 'Send an item', 'Gegenstand schicken') }}
+          </button>
           <button :disabled="nameOf(f)!.online === false" @click="visiting = f">
             {{ t('Envoyer ma créature', 'Send my creature', 'Meine Kreatur schicken') }}
           </button>
@@ -219,6 +278,7 @@ function label({ gift }: Parcel) {
         <button @click="remove(f)">{{ removing === f ? t('Confirmer ?', 'Confirm?', 'Bestätigen?') : t('Retirer', 'Remove', 'Entfernen') }}</button>
       </div>
       <p v-if="options === f && failed" class="note" role="alert">{{ failed }}</p>
+      <p v-if="options === f && given" class="note" role="status">{{ given }}</p>
     </template>
     <button :aria-expanded="adding" @click="adding = !adding">{{ t('Ajouter un ami', 'Add a friend', 'Freund hinzufügen') }}</button>
     <template v-if="adding">
@@ -229,9 +289,9 @@ function label({ gift }: Parcel) {
       <p class="note">
         {{
           t(
-            "Quand vous vous êtes ajoutés tous les deux, envoyez-vous des friandises et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
-            'Once you have both added each other, send each other treats and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
-            'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch Leckerlis und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
+            "Quand vous vous êtes ajoutés tous les deux, envoyez-vous des friandises, des objets et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
+            'Once you have both added each other, send each other treats, items and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
+            'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch Leckerlis, Gegenstände und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
           )
         }}
       </p>

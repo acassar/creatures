@@ -1226,6 +1226,14 @@ button.toast {
   object-fit: contain;
   image-rendering: pixelated;
 }
+/* L'objet lui-même se touche, pour l'envoyer à un ami. */
+.panel .row > button.pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
 .row.actions {
   flex-wrap: wrap;
 }

@@ -224,6 +224,7 @@ async function sendTreat(code: string) {
   }
   return reply
 }
+const giveItem = (code: string, item: ItemId) => game.offer(code, { kind: 'item', item })
 /** Elle va se servir au carton ; absente, le geste se fait sans elle. */
 function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
   const key = own(id)
@@ -632,7 +633,14 @@ onUnmounted(() => {
           ×
         </button>
       </header>
-      <BoxPanel v-if="panel === 'box'" :state="state" @wear="onTake" />
+      <BoxPanel
+        v-if="panel === 'box'"
+        :state="state"
+        :friends="friends"
+        :give="giveItem"
+        :sending="game.offering.value"
+        @wear="onTake"
+      />
       <template v-else-if="panel === 'status' && current">
         <StatusPanel
           :key="current.id"
@@ -677,6 +685,8 @@ onUnmounted(() => {
         :friends="friends"
         :parcels="game.parcels.value"
         :treat="sendTreat"
+        :give="giveItem"
+        :giving="game.offering.value"
         @open="game.openParcel"
         @act="game.act"
         @visit="onVisit"

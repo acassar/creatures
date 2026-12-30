@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { Friend } from '../core/friends'
 import { isAccessory, itemName, type AccessoryId, type ItemId } from '../core/items'
 import { stageFor } from '../core/rules'
 import { title } from '../core/title'
 import type { Creature, GameState } from '../core/types'
 import { t } from '../i18n'
+import type { GiftReply } from '../sync'
+import { giftMessage } from './giftReply'
 import { itemUrl } from './sprites'
 
 /** Les trouvailles des sorties, rangées dans le carton. */
-const props = defineProps<{ state: GameState }>()
+const props = defineProps<{
+  state: GameState
+  friends: Friend[]
+  /** Envoie un exemplaire de l'objet à cet ami. */
+  give: (code: string, item: ItemId) => Promise<GiftReply>
+  /** Un envoi est en cours. */
+  sending: boolean
+}>()
 const emit = defineEmits<{
   wear: [id: number, accessory: AccessoryId]
 }>()
@@ -24,6 +34,22 @@ const taker = computed<Creature | undefined>(
 const items = computed(() =>
   (Object.entries(props.state.items) as [ItemId, number][]).map(([id, count]) => ({ id, count })),
 )
+
+/** L'objet touché : la liste des amis à qui l'envoyer se déplie dessous. */
+const open = ref<ItemId | null>(null)
+/** Les amis des deux côtés, les seuls à pouvoir recevoir. */
+const receivers = computed(() => props.friends.filter((f) => props.state.friends.includes(f.code)))
+const result = ref('')
+function toggle(id: ItemId) {
+  open.value = open.value === id ? null : id
+  result.value = ''
+}
+async function send(code: string, id: ItemId) {
+  result.value = ''
+  const reply = await props.give(code, id)
+  result.value = giftMessage(reply)
+  if (reply.ok) open.value = null
+}
 </script>
 
 <template>
@@ -51,11 +77,31 @@ const items = computed(() =>
       <option v-for="c in takers" :key="c.id" :value="c.id">{{ title(c) }}</option>
     </select>
   </label>
-  <div v-for="i in items" :key="i.id" class="row">
-    <img class="thing" :src="itemUrl(i.id)" alt="" />
-    <span class="friend">{{ itemName(i.id) }}<template v-if="i.count > 1"> × {{ i.count }}</template></span>
-    <button v-if="isAccessory(i.id)" :disabled="!taker" @click="emit('wear', taker!.id, i.id)">
-      {{ t('Mettre', 'Wear', 'Anziehen') }}
-    </button>
-  </div>
+  <template v-for="i in items" :key="i.id">
+    <div class="row">
+      <button class="pick" :aria-expanded="open === i.id" @click="toggle(i.id)">
+        <img class="thing" :src="itemUrl(i.id)" alt="" />
+        <span>{{ itemName(i.id) }}<template v-if="i.count > 1"> × {{ i.count }}</template></span>
+      </button>
+      <button v-if="isAccessory(i.id)" :disabled="!taker || sending" @click="emit('wear', taker!.id, i.id)">
+        {{ t('Mettre', 'Wear', 'Anziehen') }}
+      </button>
+    </div>
+    <div v-if="open === i.id" class="row actions">
+      <span v-if="receivers.length" class="note">{{ t('Envoyer à', 'Send to', 'Schicken an') }}</span>
+      <p v-else class="note">
+        {{
+          t(
+            'Ajoute un ami (onglet Amis) pour lui envoyer cet objet.',
+            'Add a friend (Friends tab) to send them this item.',
+            'Füge einen Freund hinzu (Tab „Freunde“), um ihm diesen Gegenstand zu schicken.',
+          )
+        }}
+      </p>
+      <button v-for="f in receivers" :key="f.code" :disabled="sending" @click="send(f.code, i.id)">
+        {{ f.name || t('Ami sans pseudo', 'Friend without a nickname', 'Freund ohne Spitznamen') }}
+      </button>
+    </div>
+  </template>
+  <p v-if="result" class="note" role="status">{{ result }}</p>
 </template>
