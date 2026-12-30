@@ -22,6 +22,7 @@ pub fn run() {
             desktop::set_hit_regions,
             desktop::quit,
             desktop::open_guide,
+            desktop::open_link,
             desktop::set_tray_labels
         ])
         .setup(|app| Ok(desktop::setup(app)?))

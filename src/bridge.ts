@@ -37,6 +37,8 @@ export interface Bridge {
   version(): Promise<string>
   /** Bureau : le guide dans sa propre fenêtre ; absent, il s'affiche en plein écran. */
   openGuide?(title: string): Promise<void>
+  /** Ouvre un lien dans le navigateur, hors de l'appli. */
+  openLink(url: string): Promise<void>
   /** Bureau : la version publiée plus récente, déjà téléchargée et vérifiée. */
   findUpdate?(): Promise<PendingUpdate | null>
   activity(games: string[], paused: boolean): Promise<Snapshot>
@@ -61,6 +63,7 @@ const tauri: Bridge = {
   device: 'desktop',
   version: getVersion,
   openGuide: (title) => invoke('open_guide', { title }),
+  openLink: (url) => invoke('open_link', { url }),
   findUpdate: async () => {
     const update = await check({ timeout: 30_000 })
     if (!update) return null
@@ -116,6 +119,7 @@ const browser: Bridge = {
   save: async (json) => localStorage.setItem(KEY, json),
   backup: async () => {},
   quit: async () => {},
+  openLink: async (url) => void window.open(url, '_blank', 'noopener'),
   setHitRegions: async () => {},
   onTray: async () => {},
   onTick: everySecond,

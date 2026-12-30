@@ -55,6 +55,28 @@ pub async fn open_guide(app: AppHandle, title: String) -> Result<(), String> {
     shown.map_err(|e| e.to_string())
 }
 
+/// Un lien dans le navigateur par défaut : la vue web n'en ouvre pas elle-même.
+/// Seules les invitations Discord passent.
+#[tauri::command]
+pub fn open_link(url: String) -> Result<(), String> {
+    let invite = url.strip_prefix("https://discord.gg/");
+    if !invite
+        .is_some_and(|code| !code.is_empty() && code.chars().all(|c| c.is_ascii_alphanumeric()))
+    {
+        return Err("lien refusé".into());
+    }
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// Les entrées du menu, gardées pour les traduire.
 pub struct TrayItems(Vec<MenuItem<Wry>>);
 
