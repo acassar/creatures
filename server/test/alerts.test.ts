@@ -25,24 +25,24 @@ describe('notifications de la page', () => {
     expect(parseWatcher({ ...raw, zone: 'Nulle/Part' })).toBeNull()
     expect(parseWatcher({ ...raw, max: 50 })).toBeNull()
   })
-  it('annonce une demande, dans la limite du jour', () => {
+  it('[NOTIF-01] annonce une demande, dans la limite du jour', () => {
     const first = decide(watcher, hungry, noon, false)
     expect(first.message).toBe('Ta créature a faim.')
     const fed = decide(first.watcher, calm, noon, false).watcher
     expect(decide(fed, hungry, noon, false)).toEqual({ watcher: fed })
     expect(decide(fed, hungry, new Date('2026-12-30T11:00:00Z'), false).message).toBeDefined()
   })
-  it('écrit dans la langue de la page', () => {
+  it('[LANG-01] écrit dans la langue de la page', () => {
     const de: Watcher = { ...parseWatcher({ ...raw, lang: 'de' })!, seen: calm }
     expect(decide(de, hungry, noon, false).message).toBe('Deine Kreatur hat Hunger.')
     expect(parseWatcher({ ...raw, lang: 'xx' })!.lang).toBe('fr')
   })
-  it('attend le matin', () => {
+  it('[NOTIF-01] attend le matin', () => {
     const night = decide(watcher, hungry, new Date('2026-12-29T22:00:00Z'), false)
     expect(night).toEqual({ watcher })
     expect(decide(night.watcher, hungry, noon, false).message).toBeDefined()
   })
-  it("n'annonce rien sous les yeux, ni au premier regard", () => {
+  it("[NOTIF-01] n'annonce rien sous les yeux, ni au premier regard", () => {
     expect(decide(watcher, hungry, noon, true)).toEqual({ watcher: { ...watcher, seen: hungry } })
     expect(decide({ ...watcher, seen: undefined }, hungry, noon, false).message).toBeUndefined()
     expect(decide(watcher, calm, noon, false).watcher).toBe(watcher)

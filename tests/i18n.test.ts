@@ -3,7 +3,7 @@ import { SPECIES } from '../src/core/species'
 import { detect, setLang } from '../src/i18n'
 
 describe('langues', () => {
-  it('suit la première langue connue de l’appareil, sinon l’anglais', () => {
+  it('[LANG-01] suit la première langue connue de l’appareil, sinon l’anglais', () => {
     expect(detect(['de-AT', 'en'])).toBe('de')
     expect(detect(['es-ES', 'fr-FR'])).toBe('fr')
     expect(detect(['es'])).toBe('en')

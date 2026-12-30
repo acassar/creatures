@@ -14,7 +14,7 @@ const world = (extra: Partial<World> = {}): World => ({
 })
 
 describe('rangée des écrans', () => {
-  it('sous un ordre, avance d’un voisin à la fois', () => {
+  it('[DEP-03] sous un ordre, avance d’un voisin à la fois', () => {
     const pins = { '1': { to: 'tel', left: null } }
     expect(nextStep(world({ pins }), 'pc', 1)).toEqual({ to: 'code', side: 'right' })
     expect(nextStep(world({ pins, places: { '1': 'code' } }), 'code', 1)).toEqual({
@@ -25,7 +25,7 @@ describe('rangée des écrans', () => {
     expect(nextStep(world({ pins, places: { '1': 'tel' } }), 'tel', 1)).toBeNull()
     expect(nextStep(world({ pins }), 'code', 1)).toBeNull()
   })
-  it('attend un écran éteint, et sort chez un ami par un bord libre', () => {
+  it('[DEP-03] attend un écran éteint, et sort chez un ami par un bord libre', () => {
     expect(nextStep(world({ pins: { '1': { to: 'absent', left: null } } }), 'pc', 1)).toBeNull()
     const pins = { '1': { to: 'friend:abc', left: null } }
     expect(nextStep(world({ pins }), 'pc', 1)).toEqual({ to: 'friend:abc', side: 'left' })
