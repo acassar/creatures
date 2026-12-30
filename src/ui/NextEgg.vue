@@ -5,11 +5,9 @@ import { dayFor, localDate } from '../core/game'
 import {
   DAILY_ACTIVITY_XP,
   DAILY_MEETINGS,
-  DAILY_SUCCESSES,
   EGG_EVERY_XP,
   MAX_CREATURES,
   MEETING_XP,
-  SUCCESS_XP,
   VISIT_EVERY_MS,
   VISIT_XP,
   xpToNextEgg,
@@ -86,9 +84,9 @@ const hours = VISIT_EVERY_MS / 3_600_000
     <p v-else class="note">
       {{
         t(
-          `Chaque minute d'activité donne 1 XP. Réussites (commits, tâches) : ${today.successes} / ${DAILY_SUCCESSES}, ${SUCCESS_XP} XP chacune en plus.`,
-          `Each active minute gives 1 XP. Successes (commits, tasks): ${today.successes} / ${DAILY_SUCCESSES}, ${SUCCESS_XP} extra XP each.`,
-          `Jede aktive Minute gibt 1 XP. Erfolge (Commits, Aufgaben): ${today.successes} / ${DAILY_SUCCESSES}, je ${SUCCESS_XP} XP zusätzlich.`,
+          "Chaque minute d'activité donne 1 XP.",
+          'Each active minute gives 1 XP.',
+          'Jede aktive Minute gibt 1 XP.',
         )
       }}
     </p>

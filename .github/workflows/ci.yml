@@ -39,36 +39,6 @@ jobs:
       - run: docker build -f server/Dockerfile -t creatures-server .
         working-directory: .
 
-  vscode:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            vscode/package-lock.json
-      - run: npm ci && npm run build:vscode
-      - run: npm ci
-        working-directory: vscode
-      - name: Numéroter et empaqueter
-        working-directory: vscode
-        env:
-          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
-        run: |
-          npm run build
-          node test.mjs
-          if [ -n "$PUBKEY" ]; then npm pkg set updaterPublicKey="$PUBKEY"; fi
-          npm version "$(node ../tools/version.mjs)" --no-git-tag-version --allow-same-version
-          npm run package
-      - uses: actions/upload-artifact@v4
-        with:
-          name: creature-vscode
-          path: vscode/creature.vsix
-          if-no-files-found: error
-
   windows:
     runs-on: windows-latest
     steps:
@@ -141,9 +111,9 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe.sig
           if-no-files-found: error
 
-  # Publie la version que l'application et l'extension viennent chercher.
+  # Publie la version que l'application vient chercher.
   publication:
-    needs: [interface, serveur, vscode, windows]
+    needs: [interface, serveur, windows]
     if: github.ref == 'refs/heads/main' && vars.TAURI_UPDATER_PUBKEY != ''
     runs-on: ubuntu-latest
     permissions:
@@ -154,22 +124,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      # Le CLI Tauri signe l'extension.
-      - run: npm ci
       - uses: actions/download-artifact@v4
         with:
           name: creature-installeur-windows
           path: publication
-      - uses: actions/download-artifact@v4
-        with:
-          name: creature-vscode
-          path: publication
-      - name: Signer l'extension
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri signer sign -p "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" publication/creature.vsix
       - name: Publier
         env:
           GH_TOKEN: ${{ github.token }}
