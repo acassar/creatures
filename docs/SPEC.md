@@ -259,7 +259,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   où elle est. Toucher à côté, Échap ou « retour » ferme. Une créature se fait
   glisser. Sur PC, le menu général se déplace aussi, en faisant glisser son en-tête,
   sans sortir de la bande (BUR-01) ; sa place est propre à l'appareil et gardée au
-  redémarrage.
+  redémarrage. Tant qu'un plein écran couvre cette place, il revient à sa place
+  d'origine.
 - **AFF-03** Nom d'une créature : 20 caractères au plus, vide = nom de l'espèce. Il
   suit la synchro et n'est pas montré aux amis.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus

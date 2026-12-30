@@ -7,8 +7,11 @@ import {
   DISCORD_URL,
   isGeneral,
   menuOnRelaunch,
+  MENU_WIDTH,
   placeMenu,
+  showsBrought,
   spotAt,
+  type Brought,
   type MenuSpot,
   type Panel,
 } from './core/menu'
@@ -136,18 +139,16 @@ const news = computed(() => {
   const creature = state.value.creatures.find((c) => c.id === found.id)
   return creature ? { creature, item: found.item, at: found.at, egg: found.egg } : null
 })
-const brought = ref<typeof news.value>(null)
-/** Sur sa fiche, ou sur la liste si elle a été mise au repos entre-temps. */
-const showBrought = computed(() => {
-  const creature = brought.value?.creature
-  if (!creature) return false
-  if (panel.value === 'collection') return !shown.value.some((c) => c.id === creature.id)
-  return panel.value === 'status' && current.value?.id === creature.id
-})
+const brought = ref<(Brought & { item: ItemId; egg?: boolean }) | null>(null)
+/** Relue à chaque fois : renommée, l'annonce suit. */
+const broughtBy = computed(() => state.value.creatures.find((c) => c.id === brought.value?.id))
+const showBrought = computed(
+  () => !!brought.value && !!broughtBy.value && showsBrought(brought.value, panel.value, current.value?.id),
+)
 function openNews() {
   const { creature, at } = news.value!
   // L'annonce disparaît : le menu qu'elle ouvre redit ce qui a été rapporté.
-  brought.value = news.value
+  brought.value = { id: creature.id, item: news.value!.item, egg: news.value!.egg, list: !creature.shown }
   seenFound.value = at
   localStorage.setItem(FOUND_KEY, String(at))
   guest.value = null
@@ -216,9 +217,9 @@ const menuSpot = ref<MenuSpot | null>(JSON.parse(localStorage.getItem(MENU_KEY) 
 const liftAt = (x: number) => travel.floor(x)?.lift ?? 0
 const chosen = computed(() => {
   if (!canHide || !menuSpot.value) return null
-  const { left, bottom } = placeMenu(menuSpot.value, width.value, window.innerHeight, liftAt)
+  const { left, bottom } = placeMenu(menuSpot.value, width.value, height.value, liftAt)
   // Là où on l'a mis, un plein écran : il revient à sa place d'origine le temps qu'il dure.
-  if (travel.floor(left + 170)?.covered) return null
+  if ([1, MENU_WIDTH - 1].some((dx) => travel.floor(left + dx)?.covered)) return null
   return { left: `${left}px`, ...above(bottom) }
 })
 /**
@@ -241,7 +242,7 @@ function menuDown(e: PointerEvent) {
       header.setPointerCapture(to.pointerId)
       onDrag(true)
     }
-    const view = { width: width.value, height: window.innerHeight, menu: rect.height }
+    const view = { width: width.value, height: height.value, menu: rect.height }
     menuSpot.value = spotAt(rect.left + dx, from.bottom - dy, view, liftAt)
   }
   const up = () => {
@@ -279,7 +280,11 @@ const { errands, run, busy } = useErrands(lefts, (key) =>
 const BOX_WIDTH = 96
 const BOX_KEY = 'creatures-box'
 const width = ref(window.innerWidth)
-const onResize = () => (width.value = window.innerWidth)
+const height = ref(window.innerHeight)
+const onResize = () => {
+  width.value = window.innerWidth
+  height.value = window.innerHeight
+}
 const boxPart = ref(Number(localStorage.getItem(BOX_KEY) ?? 0.08))
 const boxLeft = computed(() => Math.max(0, Math.min(1, boxPart.value)) * (width.value - BOX_WIDTH))
 const boxFloor = computed(() => travel.floor(boxLeft.value + BOX_WIDTH / 2))
@@ -789,14 +794,14 @@ onUnmounted(() => {
           ×
         </button>
       </header>
-      <p v-if="showBrought && brought" class="brought" role="status">
+      <p v-if="showBrought && brought && broughtBy" class="brought" role="status">
         <img :src="itemUrl(brought.item)" alt="" />
         <span>
           {{
             t(
-              `${title(brought.creature)} est de retour avec : ${itemName(brought.item)}. C'est rangé dans le carton.`,
-              `${title(brought.creature)} is back with: ${itemName(brought.item)}. It is in the box.`,
-              `${title(brought.creature)} ist zurück mit: ${itemName(brought.item)}. Es liegt im Karton.`,
+              `${title(broughtBy)} est de retour avec : ${itemName(brought.item)}. C'est rangé dans le carton.`,
+              `${title(broughtBy)} is back with: ${itemName(brought.item)}. It is in the box.`,
+              `${title(broughtBy)} ist zurück mit: ${itemName(brought.item)}. Es liegt im Karton.`,
             )
           }}
           <strong v-if="brought.egg">{{ t('… et un œuf !', '… and an egg!', '… und ein Ei!') }}</strong>
