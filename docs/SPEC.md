@@ -161,7 +161,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SOIN-07** Caresser anime la créature sans rien changer à la partie.
 - **HUM-01** Demande ignorée, comptée en temps d'activité : réclame, puis s'ennuie
   (15 min), boude (30 min), se fâche (1 h).
-- **HUM-02** Fermée 24 h ou plus avec une demande en cours, elle boude au retour.
+- **HUM-02** Après 24 h ou plus sans que la partie ait vécu (application fermée), elle
+  boude si elle réclame à ce moment-là.
 - **HUM-03** Après 5 min sans activité, toutes dorment ; au retour les créatures
   écloses font la fête 8 s. Un jeu au premier plan compte comme actif, même sans
   clavier ni souris.
