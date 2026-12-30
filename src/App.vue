@@ -3,7 +3,15 @@ import { giftMessage } from './ui/giftReply'
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName, type AccessoryId, type ItemId } from './core/items'
-import { DISCORD_URL, isGeneral, menuOnRelaunch, type Panel } from './core/menu'
+import {
+  DISCORD_URL,
+  isGeneral,
+  menuOnRelaunch,
+  placeMenu,
+  spotAt,
+  type MenuSpot,
+  type Panel,
+} from './core/menu'
 import { friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import type { Place } from './core/outings'
@@ -128,8 +136,18 @@ const news = computed(() => {
   const creature = state.value.creatures.find((c) => c.id === found.id)
   return creature ? { creature, item: found.item, at: found.at, egg: found.egg } : null
 })
+const brought = ref<typeof news.value>(null)
+/** Sur sa fiche, ou sur la liste si elle a été mise au repos entre-temps. */
+const showBrought = computed(() => {
+  const creature = brought.value?.creature
+  if (!creature) return false
+  if (panel.value === 'collection') return !shown.value.some((c) => c.id === creature.id)
+  return panel.value === 'status' && current.value?.id === creature.id
+})
 function openNews() {
   const { creature, at } = news.value!
+  // L'annonce disparaît : le menu qu'elle ouvre redit ce qui a été rapporté.
+  brought.value = news.value
   seenFound.value = at
   localStorage.setItem(FOUND_KEY, String(at))
   guest.value = null
@@ -192,10 +210,56 @@ const general = computed(() => {
   const right = main ? main.left + main.width : width.value
   return { left: `${Math.max(main?.left ?? 0, right - 348)}px`, ...above(main?.lift) }
 })
+// Sur PC, le menu général se glisse par son en-tête ; sa place est propre à l'appareil.
+const MENU_KEY = 'creatures-menu'
+const menuSpot = ref<MenuSpot | null>(JSON.parse(localStorage.getItem(MENU_KEY) ?? 'null'))
+const liftAt = (x: number) => travel.floor(x)?.lift ?? 0
+const chosen = computed(() => {
+  if (!canHide || !menuSpot.value) return null
+  const { left, bottom } = placeMenu(menuSpot.value, width.value, window.innerHeight, liftAt)
+  // Là où on l'a mis, un plein écran : il revient à sa place d'origine le temps qu'il dure.
+  if (travel.floor(left + 170)?.covered) return null
+  return { left: `${left}px`, ...above(bottom) }
+})
+/**
+ * Les mouvements sont suivis sur la fenêtre : un geste vif quitte l'en-tête avant le
+ * seuil, et un simple clic reste celui de l'onglet.
+ */
+function menuDown(e: PointerEvent) {
+  if (!canHide || e.button !== 0) return
+  const header = e.currentTarget as HTMLElement
+  const el = header.parentElement!
+  const rect = el.getBoundingClientRect()
+  const from = { x: e.clientX, y: e.clientY, bottom: parseFloat(el.style.marginBottom) || 0 }
+  let moved = false
+  const move = (to: PointerEvent) => {
+    if (!(to.buttons & 1)) return up()
+    const [dx, dy] = [to.clientX - from.x, to.clientY - from.y]
+    if (!moved) {
+      if (Math.hypot(dx, dy) < 5) return
+      moved = true
+      header.setPointerCapture(to.pointerId)
+      onDrag(true)
+    }
+    const view = { width: width.value, height: window.innerHeight, menu: rect.height }
+    menuSpot.value = spotAt(rect.left + dx, from.bottom - dy, view, liftAt)
+  }
+  const up = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    window.removeEventListener('pointercancel', up)
+    if (!moved) return
+    onDrag(false)
+    localStorage.setItem(MENU_KEY, JSON.stringify(menuSpot.value))
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+  window.addEventListener('pointercancel', up)
+}
 /** Celui d'une créature la suit ; absente, il se pose comme le menu général. */
 const place = computed(() =>
   isGeneral(panel.value) || (panel.value === 'status' && !here.value.some((r) => r.creature.id === current.value?.id))
-    ? general.value
+    ? (chosen.value ?? general.value)
     : { left: `${panelLeft.value}px`, ...above(monitor.value?.lift) },
 )
 /** En sortie ou ailleurs : ce que la liste des compagnons dit de chacune. */
@@ -281,7 +345,10 @@ function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
 /** La friandise dont on lit le mot, puis celle qui tombe du carton. */
 const received = ref<{ id: string; from: string } | null>(null)
 // Un menu qui s'ouvre prend la place du mot et du panneau de la visiteuse.
-watch(panel, (open) => open && (guest.value = received.value = null))
+watch(panel, (open) => {
+  if (open) guest.value = received.value = null
+  else brought.value = null
+})
 const falling = ref<{ x: number; bottom: number } | null>(null)
 function openBox() {
   guest.value = null
@@ -696,7 +763,17 @@ onUnmounted(() => {
           ×
         </button>
       </header>
-      <header v-else class="bar">
+      <header
+        v-else
+        :class="['bar', { grab: canHide && panel !== 'guide' }]"
+        @pointerdown="panel !== 'guide' && menuDown($event)"
+      >
+        <span
+          v-if="canHide && panel !== 'guide'"
+          class="grip"
+          :title="t('Déplacer le menu', 'Move the menu', 'Menü verschieben')"
+          aria-hidden="true"
+        >⠿</span>
         <nav class="tabs">
           <button :aria-pressed="panel === 'collection' || panel === 'guide'" @click="panel = 'collection'">
             {{ t('Collection', 'Collection', 'Sammlung') }}
@@ -712,6 +789,19 @@ onUnmounted(() => {
           ×
         </button>
       </header>
+      <p v-if="showBrought && brought" class="brought" role="status">
+        <img :src="itemUrl(brought.item)" alt="" />
+        <span>
+          {{
+            t(
+              `${title(brought.creature)} est de retour avec : ${itemName(brought.item)}. C'est rangé dans le carton.`,
+              `${title(brought.creature)} is back with: ${itemName(brought.item)}. It is in the box.`,
+              `${title(brought.creature)} ist zurück mit: ${itemName(brought.item)}. Es liegt im Karton.`,
+            )
+          }}
+          <strong v-if="brought.egg">{{ t('… et un œuf !', '… and an egg!', '… und ein Ei!') }}</strong>
+        </span>
+      </p>
       <BoxPanel
         v-if="panel === 'box'"
         :state="state"

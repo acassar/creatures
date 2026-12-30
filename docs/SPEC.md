@@ -227,7 +227,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   friandise. Ses jauges baissent (SOIN-04).
 - **SORT-04** Rappelée avant l'heure, elle rentre les mains vides et sans XP.
 - **SORT-05** Au retour : un objet, l'XP, une fête, une annonce, et la trouvaille
-  posée au carton. Peut-être un œuf (OEUF-05).
+  posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
+  la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
+  rapporté jusqu'à sa fermeture.
 - **OBJ-01** Accessoire avec 15 % (jardin), 35 % (forêt) ou 60 % (plage) de chance,
   sinon un souvenir du lieu. Un accessoire déjà possédé (rangé ou porté) n'est
   jamais rapporté de nouveau.
@@ -255,7 +257,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   près de l'horloge sur PC, par le bouton « Menu » sur la page. « Mes compagnons »
   ouvre aussi le menu de chaque créature affichée, même absente de l'écran, et dit
   où elle est. Toucher à côté, Échap ou « retour » ferme. Une créature se fait
-  glisser.
+  glisser. Sur PC, le menu général se déplace aussi, en faisant glisser son en-tête,
+  sans sortir de la bande (BUR-01) ; sa place est propre à l'appareil et gardée au
+  redémarrage.
 - **AFF-03** Nom d'une créature : 20 caractères au plus, vide = nom de l'espèce. Il
   suit la synchro et n'est pas montré aux amis.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
