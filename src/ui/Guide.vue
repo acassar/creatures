@@ -183,9 +183,9 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
           <strong>{{ t('Créature mystère', 'Mystery creature', 'Geheimnisvolle Kreatur') }}</strong><br />
           {{
             t(
-              `${pct(UNIQUE_ODDS)} de chance par œuf. Ils sont retirés aux espèces communes : les rares, épiques et légendaire gardent leurs chances. Elle ne sort qu'une fois.`,
-              `${pct(UNIQUE_ODDS)} chance per egg. It is taken away from the common species: rare, epic and legendary keep their odds. It only comes once.`,
-              `${pct(UNIQUE_ODDS)} Chance pro Ei. Sie geht von den gewöhnlichen Arten ab: seltene, epische und legendäre behalten ihre Chancen. Sie kommt nur einmal.`,
+              `${pct(UNIQUE_ODDS, 1)} de chance par œuf, en une seule couleur. Cette chance est prise sur les espèces communes : les rares, épiques et légendaire gardent leurs chances. Elle ne sort qu'une fois.`,
+              `${pct(UNIQUE_ODDS, 1)} chance per egg, in a single colour. It is taken away from the common species: rare, epic and legendary keep their odds. It only comes once.`,
+              `${pct(UNIQUE_ODDS, 1)} Chance pro Ei, nur in einer Farbe. Sie geht von den gewöhnlichen Arten ab: seltene, epische und legendäre behalten ihre Chancen. Sie kommt nur einmal.`,
             )
           }}
         </p>
@@ -243,17 +243,17 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
         <tbody>
           <tr>
             <th>{{ t('Tout, avec amis', 'All, with friends', 'Alles, mit Freunden') }}</th>
-            <td>{{ t('8 mois', '8 months', '8 Monate') }}</td>
+            <td>{{ t('22 mois', '22 months', '22 Monate') }}</td>
             <td>{{ t('17 ans', '17 years', '17 Jahre') }}</td>
           </tr>
           <tr>
             <th>{{ t('Tout, sans ami', 'All, no friends', 'Alles, ohne Freunde') }}</th>
-            <td>{{ t('9 mois', '9 months', '9 Monate') }}</td>
+            <td>{{ t('25 mois', '25 months', '25 Monate') }}</td>
             <td>{{ t('20 ans', '20 years', '20 Jahre') }}</td>
           </tr>
           <tr>
             <th>{{ t('Sans rien faire', 'Doing nothing', 'Ohne Zutun') }}</th>
-            <td>{{ t('23 mois', '23 months', '23 Monate') }}</td>
+            <td>{{ t('57 mois', '57 months', '57 Monate') }}</td>
             <td>{{ t('50 ans', '50 years', '50 Jahre') }}</td>
           </tr>
         </tbody>

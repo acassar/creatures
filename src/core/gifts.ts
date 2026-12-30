@@ -7,7 +7,7 @@ import { visitorCreature, type Visitor } from './friends'
 import { newCreature, nextId, reward, shownCount, update, withUnique } from './game'
 import { addItem, isItem, type ItemId } from './items'
 import { MAX_SHOWN, stageFor, TREAT_XP } from './rules'
-import { SPECIES } from './species'
+import { SPECIES, colorOf } from './species'
 import type { Creature, GameState, Shell, Species, Variant } from './types'
 
 export type GiftContent =
@@ -97,7 +97,7 @@ export function openGift(state: GameState, parcel: Parcel): GameState {
   if (gift.kind === 'item') return addItem(next, gift.item)
   if (gift.kind === 'egg') {
     const egg = newCreature(nextId(state), gift.species, () => 0)
-    egg.variant = gift.variant
+    egg.variant = colorOf(gift.species, gift.variant)
     egg.egg = gift.egg ?? 'common'
     egg.shell = gift.shell ?? 0
     egg.shown = shownCount(state) < MAX_SHOWN

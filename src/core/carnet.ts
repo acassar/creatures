@@ -1,6 +1,6 @@
 /** Le carnet de collection : ce que la partie a déjà vu éclore. */
 import { STAGE_XP, stageFor } from './rules'
-import { ALL_SPECIES, SPECIES } from './species'
+import { ALL_SPECIES, SPECIES, isUnique } from './species'
 import type { Creature, Rarity, Species, Stage, Variant } from './types'
 
 export const ALL_VARIANTS: Variant[] = ['common', 'rare', 'epic', 'legendary']
@@ -19,7 +19,9 @@ export interface Page {
  */
 export function carnet(creatures: Creature[]): Page[] {
   return ALL_SPECIES.map((species) => {
-    const variants = ALL_VARIANTS.map((variant) => {
+    // Une espèce unique n'a qu'une case.
+    const colors: Variant[] = isUnique(species) ? ['common'] : ALL_VARIANTS
+    const variants = colors.map((variant) => {
       const xp = Math.max(
         -1,
         ...creatures

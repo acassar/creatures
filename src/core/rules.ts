@@ -69,7 +69,7 @@ export const RARITY_ODDS: Record<Variant, Odds> = {
  * Chances d'une espèce unique pas encore obtenue, en pourcentage. Elles sont prises
  * sur les communes.
  */
-export const UNIQUE_ODDS = 3
+export const UNIQUE_ODDS = 0.5
 
 /** Minutes à partir desquelles une aptitude se voit… */
 export const APTITUDE_MINUTES = 300

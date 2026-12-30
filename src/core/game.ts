@@ -26,7 +26,7 @@ import {
   stageFor,
   type XpSource,
 } from './rules'
-import { isUnique } from './species'
+import { colorOf, isUnique } from './species'
 import { fixedName } from './title'
 import { TEMPER_MIN, nextTemper, outdated } from './temper'
 import type { Activity, Creature, Demand, GameState, Mood, Need, Shell, Species, Variant } from './types'
@@ -76,7 +76,7 @@ export function newCreature(
     id,
     species,
     nickname: '',
-    variant: drawVariant(random(), egg),
+    variant: colorOf(species, drawVariant(random(), egg)),
     egg,
     shell: 0,
     xp: 0,

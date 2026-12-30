@@ -1,5 +1,5 @@
 import { words } from '../i18n'
-import type { Rarity, Species } from './types'
+import type { Rarity, Species, Variant } from './types'
 
 const NAMES = words<Species>({
   elephant: ['Éléphant', 'Elephant', 'Elefant'],
@@ -48,3 +48,6 @@ export const SPECIES: Record<Species, { name: string; rarity: Rarity } & Traits>
 export const ALL_SPECIES = Object.keys(SPECIES) as Species[]
 
 export const isUnique = (s: Species) => SPECIES[s].rarity === 'unique'
+
+/** Une espèce unique n'a qu'une rareté, pas de variantes de couleurs. */
+export const colorOf = (s: Species, variant: Variant): Variant => (isUnique(s) ? 'common' : variant)

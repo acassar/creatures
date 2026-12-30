@@ -3,11 +3,11 @@ import { computed, ref } from 'vue'
 import { t } from '../i18n'
 import { shownCount } from '../core/game'
 import { MAX_SHOWN, stageFor, xpToNextEgg } from '../core/rules'
-import { SPECIES } from '../core/species'
+import { SPECIES, isUnique } from '../core/species'
 import { givenName } from '../core/title'
 import type { Creature, GameState } from '../core/types'
 import Carnet from './Carnet.vue'
-import { EGG_NAMES, STAGES, VARIANTS } from './labels'
+import { EGG_NAMES, RARITIES, STAGES, VARIANTS } from './labels'
 import NextEgg from './NextEgg.vue'
 import Portrait from './Portrait.vue'
 
@@ -51,7 +51,7 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
         <template v-if="c.nickname">{{ c.nickname }} · </template>{{ EGG_NAMES[c.egg] }}
       </span>
       <span v-else>
-        <template v-if="givenName(c)">{{ givenName(c) }} · </template>{{ SPECIES[c.species].name }} · {{ STAGES[stageFor(c.xp)] }} · {{ VARIANTS[c.variant] }}
+        <template v-if="givenName(c)">{{ givenName(c) }} · </template>{{ SPECIES[c.species].name }} · {{ STAGES[stageFor(c.xp)] }} · {{ isUnique(c.species) ? RARITIES.unique : VARIANTS[c.variant] }}
       </span>
     </label>
   </template>

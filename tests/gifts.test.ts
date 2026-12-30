@@ -1,3 +1,4 @@
+import { sendingRun } from '../src/useErrands'
 import { describe, expect, it } from 'vitest'
 import { applyAction, packState, parseAction } from '../src/core/actions'
 import { visitorOf } from '../src/core/friends'
@@ -85,6 +86,16 @@ describe('cadeaux', () => {
     const gift = { kind: 'egg', species: 'dragon', variant: 'epic' } as const
     const after = applyAction(hatched(), { kind: 'open', parcel: parcel(gift) }, today)
     expect(after.creatures[1]).toMatchObject({ species: 'dragon', variant: 'epic', xp: 0 })
+  })
+
+  it('[CAD-04] une créature va prendre l’objet au carton avant de l’emporter', () => {
+    const [box, edge] = [() => 10, () => -144]
+    const steps = sendingRun(box, edge, 'objet.png')
+    expect(steps.map((s) => [s.to, s.carry])).toEqual([
+      [box, undefined],
+      [edge, 'objet.png'],
+      [box, undefined],
+    ])
   })
 
   it('[CAD-04] un objet change de maison', () => {

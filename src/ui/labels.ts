@@ -1,5 +1,6 @@
-import { words } from '../i18n'
-import type { Aptitude, Mood, Rarity, Stage, Variant } from '../core/types'
+import { t, words } from '../i18n'
+import { isUnique } from '../core/species'
+import type { Aptitude, Mood, Rarity, Species, Stage, Variant } from '../core/types'
 
 export const MOODS = words<Mood>({
   happy: ['Joyeux', 'Happy', 'Fröhlich'],
@@ -54,6 +55,12 @@ export const RARITIES = words<Rarity>({
   legendary: ['légendaire', 'legendary', 'legendär'],
   unique: ['unique', 'unique', 'einzigartig'],
 })
+/** La couleur d'une créature ; une espèce unique n'en a qu'une, on dit sa rareté. */
+export const colorLabel = (species: Species, variant: Variant) =>
+  isUnique(species)
+    ? RARITIES.unique
+    : `${t('Variante', 'Variant', 'Variante')} ${VARIANTS[variant]}`
+
 export const APTITUDES = words<Aptitude>({
   code: ['Codeur', 'Coder', 'Programmierer'],
   game: ['Gamer', 'Gamer', 'Gamer'],

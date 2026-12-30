@@ -26,7 +26,7 @@ import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
 import { iconUrl, itemUrl, type AnimationName } from './ui/sprites'
 import { useAlerts } from './useAlerts'
-import { useErrands } from './useErrands'
+import { sendingRun, useErrands } from './useErrands'
 import { useGame } from './useGame'
 import { useScenes } from './useScenes'
 import { useTravel, type Resident } from './useTravel'
@@ -209,24 +209,30 @@ function courier(): Resident | undefined {
     .filter((r) => stageFor(r.creature.xp) !== 'egg' && !busy(r.key) && !travel.leaveTo(r))
     .sort((a, b) => gap(a) - gap(b))[0]
 }
+/** Elle l'emporte, si elle est restée libre pendant l'envoi (ni repas, ni habillage). */
+function carryAway(r: Resident | undefined, image: string) {
+  if (r && !busy(r.key)) run(r.key, sendingRun(atBox, offEdge, image))
+}
 /** La friandise part tout de suite ; l'animation suit, si une créature est là. */
 async function sendTreat(code: string) {
   const r = courier()
   const reply = await game.offer(code, { kind: 'treat' }, r && visitorOf(r.creature))
   if (reply.ok) {
     panel.value = null
-    // Occupée pendant l'attente (elle mange, s'habille) : on ne la coupe pas.
-    if (r && !busy(r.key)) {
-      run(r.key, [
-        { to: atBox, pause: 700 },
-        { to: offEdge, carry: iconUrl('treat'), pause: 1500 },
-        { to: atBox },
-      ])
-    }
+    carryAway(r, iconUrl('treat'))
   }
   return reply
 }
-const giveItem = (code: string, item: ItemId) => game.offer(code, { kind: 'item', item })
+/** Pareil pour un objet ; personne de libre, le menu reste et annonce l'envoi. */
+async function giveItem(code: string, item: ItemId) {
+  const r = courier()
+  const reply = await game.offer(code, { kind: 'item', item })
+  if (reply.ok && r) {
+    panel.value = null
+    carryAway(r, itemUrl(item))
+  }
+  return reply
+}
 const giveEgg = (code: string, id: number) => game.offer(code, { kind: 'egg', id })
 /** Elle va se servir au carton ; absente, le geste se fait sans elle. */
 function fetch(id: number, then: () => void, name: AnimationName, ms: number) {

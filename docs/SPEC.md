@@ -47,7 +47,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `IDLE_AFTER_SECONDS` | 300 |
 | `REQUEST_BELOW` | 30 |
 | `CELEBRATE_SECONDS` | 8 |
-| `UNIQUE_ODDS` | 3 |
+| `UNIQUE_ODDS` | 0.5 |
 | `STAGE_XP.baby` | 60 |
 | `STAGE_XP.child` | 1500 |
 | `STAGE_XP.teen` | 4000 |
@@ -117,7 +117,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   axolotl, hibou, lama), 2 épiques (panda roux, pieuvre), 1 légendaire (dragon) et
   la créature mystère (unique).
 - **RARE-02** La rareté porte sur l'espèce **et** sur la couleur (commune, rare,
-  épique, légendaire), tirées séparément avec la table de l'œuf :
+  épique, légendaire), tirées séparément avec la table de l'œuf (sauf la créature
+  mystère, MYS-01) :
 
   | Œuf | Commune | Rare | Épique | Légendaire |
   |---|---|---|---|---|
@@ -133,8 +134,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 ## 5. La créature mystère
 
-- **MYS-01** C'est le chien (`dog` dans `species.ts`), d'espèce « unique » : 3 % de
-  chance par œuf, quelle que soit sa rareté, pris sur les communes.
+- **MYS-01** C'est le chien (`dog` dans `species.ts`), d'espèce « unique » : 0,5 % de
+  chance par œuf, quelle que soit sa rareté, pris sur les communes. Il n'a qu'une
+  rareté : pas de variantes de couleurs (une autre couleur sauvegardée ou reçue est
+  ramenée à la sienne), et une seule case au carnet.
 - **MYS-02** Obtenue une fois, elle ne sort plus, même offerte ensuite ou sur une
   autre copie de la partie. Reçue en cadeau, elle compte comme obtenue.
 - **MYS-03** **Ne jamais la présenter à un joueur qui ne l'a pas obtenue** : ni nom,
@@ -291,7 +294,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   part de cet appareil.
 - **CAD-04** Objet offert (un accessoire non porté ou un souvenir) : un exemplaire par
   envoi, depuis « Options » d'un ami ou en touchant l'objet dans le carton, même vers
-  un ami absent. Mis sur une créature pendant l'envoi, il lui est retiré.
+  un ami absent. Une créature libre, s'il y en a une, va le prendre au carton et sort
+  de l'écran avec, puis revient. Mis sur une créature pendant l'envoi, il lui est
+  retiré.
 - **CAD-05** Les cadeaux reçus se voient dans Amis, avec « Ouvrir » ; les friandises
   arrivent seules.
 - **CAD-06** Œuf offert, après confirmation : seulement un œuf pas éclos, jamais sa
