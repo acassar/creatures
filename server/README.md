@@ -61,7 +61,7 @@ sortir en HTTPS vers ce service.
 
 ## Amis
 
-Vos amis doivent utiliser ce serveur, chacun avec son propre code de synchro (20
+Vos amis doivent utiliser ce serveur, chacun avec son propre code de synchro (50
 espaces au plus ; chaque joueur sans PC en prend un, créé avec son premier œuf). Ils peuvent installer l'application et y mettre ton adresse.
 
 Le premier qui enregistre un code prend une place, y compris un inconnu qui trouve
@@ -81,7 +81,7 @@ appareils (une catégorie, jamais un nom de programme) n'est pas écrite.
 |---|---|---|
 | `PORT` | 3000 | port d'écoute |
 | `DATA_DIR` | `data` | dossier des sauvegardes |
-| `MAX_SPACES` | 20 | nombre d'espaces au plus, le serveur étant ouvert |
+| `MAX_SPACES` | 50 | nombre d'espaces au plus, le serveur étant ouvert |
 
 ## Développer
 
