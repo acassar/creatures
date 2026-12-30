@@ -83,10 +83,13 @@ export function parseOuting(raw: any): Outing | null {
     : null
 }
 
-/** Part en sortie ; un œuf ou une créature au repos reste là. */
+/** Celle qui est dehors : une seule à la fois pour toute la partie. */
+export const outAlready = (state: GameState) => state.creatures.find((c) => c.outing)
+
+/** Part en sortie ; un œuf ou une créature au repos reste là, comme si une autre est dehors. */
 export function leave(state: GameState, id: number, place: Place, now: number): GameState {
   const c = state.creatures.find((x) => x.id === id)
-  if (!c || !c.shown || c.outing || stageFor(c.xp) === 'egg') return state
+  if (!c || !c.shown || outAlready(state) || stageFor(c.xp) === 'egg') return state
   const until = now + PLACES[place].hours * HOUR_MS
   return update(state, id, (x) => ({ ...x, outing: { place, until }, celebrateSeconds: 0 }))
 }

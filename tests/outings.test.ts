@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, parseAction } from '../src/core/actions'
 import { profileOf, visitorCreature } from '../src/core/friends'
-import { care, drain, meet, newGame, setFriend, startGame, tick, update } from '../src/core/game'
+import { addEgg, care, drain, meet, newGame, setFriend, startGame, tick, update } from '../src/core/game'
 import { addItem, wear } from '../src/core/items'
 import { PLACES, comeBack, leave, recall } from '../src/core/outings'
 import { nextRequest } from '../src/core/solo'
@@ -38,6 +38,15 @@ describe('sorties', () => {
     const back = recall(leave(hatched(), 1, 'garden', 0), 1)
     expect(only(back).outing).toBeNull()
     expect(back.items).toEqual({})
+  })
+
+  it('une seule créature dehors à la fois', () => {
+    let state = addEgg(hatched(), () => 0, 'common')
+    state = update(state, 2, (c) => ({ ...c, xp: STAGE_XP.baby }))
+    const out = leave(state, 1, 'garden', 0)
+    expect(leave(out, 2, 'beach', 0)).toBe(out)
+    const back = comeBack(out, HOUR, () => 0.99)
+    expect(leave(back, 2, 'beach', HOUR).creatures[1]!.outing).toBeTruthy()
   })
 
   it('dehors, ses jauges ne bougent pas et on ne la soigne pas', () => {

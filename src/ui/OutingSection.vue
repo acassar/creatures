@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { ACCESSORIES, type AccessoryId } from '../core/items'
-import { PLACES, type Place } from '../core/outings'
+import { outAlready, PLACES, type Place } from '../core/outings'
+import { title } from '../core/title'
 import { t } from '../i18n'
 import { OUTING_XP, stageFor } from '../core/rules'
 import type { Creature, GameState } from '../core/types'
@@ -28,6 +29,8 @@ const remaining = computed(() => {
   const hours = Math.floor(minutes / 60)
   return hours ? `${hours} h ${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`
 })
+/** Une autre créature dehors : celle-ci attend son retour. */
+const other = computed(() => (props.creature.outing ? undefined : outAlready(props.state)))
 const owned = computed(() =>
   (Object.keys(ACCESSORIES) as AccessoryId[]).filter(
     (a) => props.state.items[a] || props.creature.wearing === a,
@@ -54,6 +57,15 @@ const owned = computed(() =>
         </button>
       </div>
     </template>
+    <p v-else-if="other" class="note">
+      {{
+        t(
+          `Une seule sortie à la fois : ${title(other)} est déjà dehors.`,
+          `One outing at a time: ${title(other)} is already out.`,
+          `Nur ein Ausflug auf einmal: ${title(other)} ist schon unterwegs.`,
+        )
+      }}
+    </p>
     <template v-else>
       <p class="note">
         {{

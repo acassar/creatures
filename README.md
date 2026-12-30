@@ -85,7 +85,7 @@ l'icône près de l'horloge compris. L'installeur suit la langue de Windows.
 ## Sorties
 
 Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)
-ou à la plage (6 h). Elle revient avec un souvenir, parfois un accessoire, qu'elle range dans le carton, à lui faire
+ou à la plage (6 h). Une seule créature peut être dehors à la fois. Elle revient avec un souvenir, parfois un accessoire, qu'elle range dans le carton, à lui faire
 porter (plus souvent après une longue sortie). Pendant ce temps ses jauges ne bougent
 pas. C'est compté en temps réel, avec ou sans PC, application fermée comprise. La
 rappeler avant l'heure la fait rentrer les mains vides.
