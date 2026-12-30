@@ -33,7 +33,10 @@ watch(
 )
 const chosen = ref<Shell | null>(null)
 watch([pseudo, chosen], () => emit('busy', pseudo.value !== props.name || chosen.value !== null))
-const ready = computed(() => !!cleanName(pseudo.value) && chosen.value !== null)
+// Pas avant que les raretés soient là : on adopte l'œuf qu'on a vu.
+const ready = computed(
+  () => !!cleanName(pseudo.value) && chosen.value !== null && props.starters.length === 3,
+)
 
 function start() {
   if (ready.value) emit('start', cleanName(pseudo.value), chosen.value!)

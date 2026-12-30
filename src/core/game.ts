@@ -224,8 +224,8 @@ export function drain(
 ): GameState {
   const gap = state.drainedAt ? Math.max(0, now - state.drainedAt) : 0
   if (!state.creatures.length) return { ...state, drainedAt: now }
-  // Le tout premier œuf : rien d'autre n'a encore grandi.
-  const first = state.creatures.length === 1 && state.playerXp < 10
+  // Le tout premier œuf : il n'y a encore que lui.
+  const first = state.creatures.length === 1
   const creatures = state.creatures.map((c) => {
     if (!c.shown) return c
     if (stageFor(c.xp) === 'egg') return hatch(c, gap, first)

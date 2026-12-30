@@ -126,3 +126,13 @@ describe('XP automatique', () => {
     expect(t.state.playerXp).toBe(160)
   })
 })
+
+describe('œuf arrivé hors ligne', () => {
+  it('n’est pas perdu au retour du serveur', () => {
+    const base = { ...withXp(1200), autoXp: 1200 }
+    const egg = { ...base.creatures[0]!, id: 2 }
+    const t = setup({ ...base, creatures: [...base.creatures, egg] })
+    t.receive('space', { data: packState(base), leader: true })
+    expect(t.state.creatures).toHaveLength(2)
+  })
+})

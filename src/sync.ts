@@ -81,6 +81,8 @@ function ahead(a: GameState, b: GameState): number {
     Math.round(s.playerXp - s.autoXp),
     // Dons et cadeaux ouverts : la copie d'avant ne doit pas passer devant.
     s.trades,
+    // Un œuf arrivé hors ligne ne doit pas disparaître pour être tiré à nouveau.
+    s.creatures.length,
     // À égalité, ne pas perdre une trouvaille rapportée hors ligne.
     s.found?.at ?? 0,
   ]
