@@ -73,13 +73,20 @@ export function give(state: GameState, offer: Offer): GameState {
   if (offer.kind === 'treat') return state
   const trades = state.trades + 1
   if (offer.kind === 'item') {
-    return state.items[offer.item] ? { ...addItem(state, offer.item, -1), trades } : state
+    if (state.items[offer.item]) return { ...addItem(state, offer.item, -1), trades }
+    // Mis pendant l'envoi : il est déjà chez l'ami, on le retire à qui le porte.
+    const wearer = state.creatures.find((c) => c.wearing === offer.item)
+    if (!wearer) return state
+    return { ...update(state, wearer.id, (c) => ({ ...c, wearing: null })), trades }
   }
   // Même éclos entre-temps : il est déjà parti chez l'ami.
+  const gone = state.creatures.find((c) => c.id === offer.id)
   const creatures = state.creatures.filter((c) => c.id !== offer.id)
-  if (creatures.length === state.creatures.length || !creatures.length) return state
+  if (!gone || !creatures.length) return state
   if (!creatures.some((c) => c.shown)) creatures[0] = { ...creatures[0]!, shown: true }
-  return { ...state, creatures, given: [...state.given, offer.id], trades }
+  // Habillé entre-temps, il rend son accessoire.
+  const kept = gone.wearing ? addItem(state, gone.wearing) : state
+  return { ...kept, creatures, given: [...state.given, offer.id], trades }
 }
 
 export function openGift(state: GameState, parcel: Parcel): GameState {

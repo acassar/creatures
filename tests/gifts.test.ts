@@ -23,6 +23,19 @@ describe('cadeaux', () => {
     expect(applyAction(state, { kind: 'give', code, offer: { kind: 'treat' } }, today)).toBe(state)
   })
 
+  it('un objet ou un accessoire mis pendant l’envoi n’est pas gardé en double', () => {
+    const state = hatched()
+    state.creatures[0]!.wearing = 'crown'
+    const after = applyAction(state, { kind: 'give', code, offer: { kind: 'item', item: 'crown' } }, today)
+    expect(after.creatures[0]!.wearing).toBeNull()
+    expect(after.items.crown).toBeUndefined()
+
+    const two = addEgg(hatched(), () => 0)
+    two.creatures[1]!.wearing = 'cap'
+    const left = applyAction(two, { kind: 'give', code, offer: { kind: 'egg', id: 2 } }, today)
+    expect(left.items.cap).toBe(1)
+  })
+
   it('un œuf offert quitte la maison, jamais la dernière créature', () => {
     const alone = startGame(newGame(today), () => 0)
     expect(giftableEggs(alone)).toEqual([])
