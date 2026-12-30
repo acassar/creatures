@@ -626,6 +626,31 @@ main {
 .bar .title {
   flex: 1;
 }
+/* L'en-tête du menu général se glisse pour le déplacer (PC). */
+.bar.grab {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.grip {
+  color: var(--muted);
+}
+/* Ce qu'une sortie vient de rapporter. */
+.panel .brought {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: var(--raised);
+}
+.brought img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
 .tabs {
   display: flex;
   flex: 1;
