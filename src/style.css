@@ -850,8 +850,7 @@ button.toast {
 /* Le paysage (tools/decor.py), ancré en bas ; la couleur est celle du pré. */
 .home {
   --decor: url('./assets/decor/jour.png');
-  /* `lvh` : la barre d'adresse qui se montre ou se cache ne redimensionne pas le paysage. */
-  background: #3c8043 var(--decor) center bottom / auto max(960px, 100lvh) no-repeat fixed;
+  background: #3c8043 var(--decor) center bottom / auto max(960px, 100dvh) no-repeat fixed;
   image-rendering: pixelated;
 }
 .home[data-moment='soir'] {
@@ -862,22 +861,10 @@ button.toast {
   --decor: url('./assets/decor/nuit.png');
   background-color: #173236;
 }
-/* Un doigt qui glisse sur le paysage ne fait ni rebondir, ni recharger, ni zoomer
-   la page. Les menus, qui défilent d'eux-mêmes, gardent leurs gestes. */
-.home,
-.home body {
-  overscroll-behavior: none;
-}
-.home main {
-  touch-action: none;
-}
-.home .panel {
-  overscroll-behavior: contain;
-}
 /* Couché, le téléphone montre toute la largeur, en plus petit. */
 @media (orientation: landscape) {
   .home {
-    background-size: auto max(640px, 100lvh, 67vw);
+    background-size: auto max(640px, 100dvh, 67vw);
   }
 }
 .home .creature,
