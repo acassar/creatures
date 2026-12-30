@@ -118,8 +118,9 @@ pour la retrouver sur un autre téléphone. L'œuf éclot après une minute, pui
   mais ne part jamais.
 
 **Avec un PC** (application ou extension VS Code, même code), c'est l'activité au
-PC qui fait grandir, et le téléphone est un écran de plus. Une partie qui a connu un
-PC reste dans ce mode.
+PC qui fait grandir, et le téléphone est un écran de plus. PC éteint, les créatures se
+réveillent sur la page : chaque minute passée avec elles donne 1 XP, sous le même
+plafond. Une partie qui a connu un PC reste dans ce mode (pas de visites à 60 XP).
 
 Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
 Safari : colle le lien de ta partie dans ses réglages.

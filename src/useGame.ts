@@ -7,7 +7,7 @@ import { isActive, localDate, newGame, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
-import { live, nextRequest } from './core/solo'
+import { live, nextRequest, phoneStandsBy } from './core/solo'
 import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { homeSync, isHome } from './home'
@@ -149,7 +149,9 @@ export function useGame() {
         : snapshot.fullscreen
       if (!settings.value.paused) {
         // Le téléphone ne détecte rien : à côté d'un PC, il ne compte pas comme actif.
-        const blind = bridge.device === 'phone' && !solo.value && syncStatus.value !== 'off'
+        const blind =
+          bridge.device === 'phone' &&
+          phoneStandsBy(solo.value, document.visibilityState === 'hidden', syncStatus.value)
         const own: Activity = blind ? { idleSeconds: 3600, category: 'other', music: false } : snapshot
         if (following.value) {
           if (!blind)
