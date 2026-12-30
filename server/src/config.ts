@@ -7,6 +7,6 @@ export function config() {
     /** Contact que les services de push demandent à l'expéditeur. */
     vapidSubject: process.env.VAPID_SUBJECT ?? 'https://github.com/acassar/creatures',
     /** Borne ce qu'un inconnu peut remplir : le serveur est ouvert. */
-    maxSpaces: Number(process.env.MAX_SPACES ?? 20),
+    maxSpaces: Number(process.env.MAX_SPACES ?? 50),
   }
 }

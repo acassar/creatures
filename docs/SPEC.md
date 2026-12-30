@@ -312,7 +312,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SYNC-04** Sans serveur, chaque appareil continue seul et se réconcilie au retour.
   Au lancement, on attend le serveur jusqu'à 10 s avant de faire vivre la partie.
 - **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer ; il n'écrit jamais
-  le code de synchro, seulement son empreinte. 20 espaces par défaut, 1 Mo par
+  le code de synchro, seulement son empreinte. 50 espaces par défaut, 1 Mo par
   sauvegarde.
 - **TEL-01** La page fonctionne seule : dès le premier œuf elle se crée un code. Le
   « lien de ta partie » la retrouve ailleurs.

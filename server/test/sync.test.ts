@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { io, type Socket } from 'socket.io-client'
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
+import { config } from '../src/config'
 import type { PushReply, SpaceMessage } from '../src/protocol'
 
 const PORT = 3917
@@ -119,6 +120,13 @@ test('[SRV-01] refuse un code trop court, un appareil inconnu et les espaces en 
   expect(await third.push('z')).toMatchObject({ ok: true })
   expect(await late.push('z')).toEqual({ ok: false, reason: 'full' })
   expect(await refused('desktop', 'un-quatrieme-code-assez-long-00')).toBe('full')
+})
+
+test('[SRV-01] sans réglage, le serveur ouvre 50 espaces', () => {
+  const set = process.env.MAX_SPACES
+  delete process.env.MAX_SPACES
+  expect(config().maxSpaces).toBe(50)
+  if (set !== undefined) process.env.MAX_SPACES = set
 })
 
 test('[SRV-01] une sauvegarde trop grosse est refusée', async () => {
