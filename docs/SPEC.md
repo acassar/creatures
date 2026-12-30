@@ -284,7 +284,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   joueur, dont 5 d'un même ami. Un cadeau ne s'ouvre qu'une fois et ne quitte
   l'expéditeur que si le serveur l'a reçu. Sans réponse en 5 s, l'envoi d'un objet ou
   d'un œuf reste en attente sur l'appareil, qui le renvoie jusqu'à la réponse ; le
-  serveur ne le livre qu'une fois. Pendant ce temps, aucun autre objet ni œuf ne
+  serveur ne le livre qu'une fois, puis le sort de l'envoi s'annonce. S'il n'est
+  plus à offrir (œuf éclos), il ne part plus : on demande seulement s'il était
+  arrivé. Pendant ce temps, aucun autre objet ni œuf ne
   part de cet appareil.
 - **CAD-04** Objet offert (un accessoire non porté ou un souvenir) : un exemplaire par
   envoi, depuis « Options » d'un ami ou en touchant l'objet dans le carton, même vers

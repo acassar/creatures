@@ -442,7 +442,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage('gift')
   async gift(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<GiftReply> {
     const space = await this.space(socket.data.id as string)
-    const { to, gift, id } = (body ?? {}) as { to?: unknown; gift?: unknown; id?: unknown }
+    const { to, gift, id, check } = (body ?? {}) as Record<string, unknown>
     const content = parseGift(gift)
     if (!content) return { ok: false, reason: 'invalid' }
     const owner = (await this.store.ids()).find((other) => friendCode(other) === to)
@@ -453,6 +453,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     // Déjà reçu (réponse perdue) : oui, même si plus rien ne pourrait partir.
     await target.writing
     if (sent && target.stored.received?.includes(sent)) return { ok: true }
+    // Simple question : jamais reçu, et rien ne part.
+    if (check === true) return { ok: false, reason: 'invalid' }
     if (!(await this.visitors(space)).some((f) => f.code === to)) return { ok: false, reason: 'not-friend' }
     const parcel: Parcel = { id: randomUUID(), from, name: space.stored.profile?.name ?? '', gift: content }
     return this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null), sent)

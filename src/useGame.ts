@@ -12,7 +12,7 @@ import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { createOutbox } from './gifting'
 import { homeSync, isHome } from './home'
-import { createSync, type Met, type SyncStatus } from './sync'
+import { createSync, type GiftReply, type Met, type SyncStatus } from './sync'
 import { autoUpdate } from './update'
 
 /** Au-delà (veille du PC, horloge modifiée), le temps écoulé n'est pas compté. */
@@ -200,8 +200,17 @@ export function useGame() {
     me: () => friendCode.value,
     send: sync.gift,
     given: (to, offer) => act({ kind: 'give', code: to, offer }),
+    available: (offer) => {
+      if (offer.kind === 'egg') return giftableEggs(state.value).some((c) => c.id === offer.id)
+      if (offer.kind !== 'item') return true
+      const { items, creatures } = state.value
+      return !!items[offer.item] || creatures.some((c) => c.wearing === offer.item)
+    },
+    settled: (reply, offer) => (late.value = { reply, egg: offer.kind === 'egg' }),
   })
   let triedAt = 0
+  /** Le sort d'un envoi resté en attente, pour l'annoncer. */
+  const late = ref<{ reply: GiftReply; egg: boolean } | null>(null)
   /** Le cadeau ne me quitte qu'une fois reçu par le serveur. */
   async function offer(code: string, choice: Offer, courier?: Visitor) {
     const refused = { ok: false, reason: 'invalid' } as const
@@ -338,6 +347,7 @@ export function useGame() {
     openParcel,
     offer,
     offering,
+    late,
     meeting,
     greeted,
     act,

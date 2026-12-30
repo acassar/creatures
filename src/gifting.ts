@@ -6,11 +6,10 @@
 import type { GiftContent, Offer } from './core/gifts'
 import type { GiftReply } from './sync'
 
-const KEY = 'creatures-pending-gift'
+/** Une clé par code d'ami : une autre partie n'écrase ni ne renvoie cet envoi. */
+const KEY = 'creatures-pending-gift:'
 
 interface Pending {
-  /** Mon code d'ami : un autre espace ne renvoie pas cet envoi. */
-  from: string
   to: string
   id: string
   offer: Offer
@@ -19,26 +18,30 @@ interface Pending {
 
 interface Deps {
   me(): string
-  send(to: string, gift: GiftContent, id: string): Promise<GiftReply>
+  /** `check` : ne rien livrer, dire seulement si c'est déjà arrivé. */
+  send(to: string, gift: GiftContent, id: string, check: boolean): Promise<GiftReply>
   /** Reçu : l'objet ou l'œuf quitte ma partie. */
   given(to: string, offer: Offer): void
+  /** Toujours à offrir : un œuf éclos depuis ne doit plus partir. */
+  available(offer: Offer): boolean
+  /** Le sort d'un envoi resté en attente. */
+  settled(reply: GiftReply, offer: Offer): void
 }
 
 export function createOutbox(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, deps: Deps) {
   const read = (): Pending | null => {
     try {
-      const pending = JSON.parse(storage.getItem(KEY) ?? 'null') as Pending | null
-      return pending && pending.from === deps.me() ? pending : null
+      return JSON.parse(storage.getItem(KEY + deps.me()) ?? 'null') as Pending | null
     } catch {
       return null
     }
   }
   /** Un essai à la fois : deux réponses feraient partir la chose deux fois. */
   let busy = false
-  async function post(pending: Pending): Promise<GiftReply> {
+  async function post(pending: Pending, check = false): Promise<GiftReply> {
     busy = true
     try {
-      const reply = await deps.send(pending.to, pending.gift, pending.id)
+      const reply = await deps.send(pending.to, pending.gift, pending.id, check)
       if (reply.ok) deps.given(pending.to, pending.offer)
       return reply
     } finally {
@@ -51,19 +54,24 @@ export function createOutbox(storage: Pick<Storage, 'getItem' | 'setItem' | 'rem
       if (read()) return { ok: false, reason: 'pending' }
       const bytes = crypto.getRandomValues(new Uint8Array(12))
       const id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-      const pending = { from: deps.me(), to, id, offer, gift }
+      const pending = { to, id, offer, gift }
+      // La clé d'avant l'attente : la partie peut changer entre-temps.
+      const key = KEY + deps.me()
       // Écrit avant de partir : fermée pendant l'attente, l'appli le reprendra.
-      storage.setItem(KEY, JSON.stringify(pending))
+      storage.setItem(key, JSON.stringify(pending))
       const reply = await post(pending)
-      if (reply.reason !== 'unconfirmed') storage.removeItem(KEY)
+      if (reply.reason !== 'unconfirmed') storage.removeItem(key)
       return reply
     },
     async resend(): Promise<void> {
       const pending = read()
       if (!pending || busy) return
-      const reply = await post(pending)
+      const key = KEY + deps.me()
+      const reply = await post(pending, !deps.available(pending.offer))
       // Toujours pas de réponse : on réessaiera.
-      if (reply.reason !== 'unconfirmed' && reply.reason !== 'offline') storage.removeItem(KEY)
+      if (reply.reason === 'unconfirmed' || reply.reason === 'offline') return
+      storage.removeItem(key)
+      deps.settled(reply, pending.offer)
     },
   }
 }

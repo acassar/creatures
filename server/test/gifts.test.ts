@@ -96,6 +96,11 @@ test('[CAD-03] un cadeau attend l’ami absent, entre amis seulement', async () 
   expect(await a.socket.emitWithAck('gift', item)).toEqual({ ok: true })
   await wait()
   expect(back.parcels.at(-1)).toEqual([])
+  // Simple question sur un envoi jamais reçu : rien ne part.
+  const asked = { ...item, id: 'essai-2', check: true }
+  expect(await a.socket.emitWithAck('gift', asked)).toEqual({ ok: false, reason: 'invalid' })
+  await wait()
+  expect(back.parcels.at(-1)).toEqual([])
 })
 
 test('[AMI-03] en ligne ou absent : rien ne part chez un ami absent', async () => {

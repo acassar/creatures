@@ -158,6 +158,8 @@ describe('un envoi sans réponse', () => {
       me: () => 'moi',
       send: async (_to: string, _gift: unknown, id: string) => (ids.push(id), answer),
       given: () => void given++,
+      available: () => true,
+      settled: () => {},
     }
     expect(await createOutbox(storage, deps).give('ami', offer, offer)).toEqual(answer)
     // Appli relancée : l'envoi attend toujours, et rien d'autre ne part.
@@ -180,9 +182,31 @@ describe('un envoi sans réponse', () => {
       me: () => 'moi',
       send: async () => (calls++, { ok: false, reason: 'full' } as const),
       given: () => expect.unreachable(),
+      available: () => true,
+      settled: () => {},
     })
     await outbox.give('ami', offer, offer)
     await outbox.resend()
     expect(calls).toBe(1)
+  })
+
+  it('[CAD-06] un œuf éclos pendant l’attente ne part plus : on demande seulement s’il est arrivé', async () => {
+    const checks: boolean[] = []
+    const results: GiftReply[] = []
+    let answer: GiftReply = { ok: false, reason: 'unconfirmed' }
+    let hatched = false
+    const outbox = createOutbox(memory(), {
+      me: () => 'moi',
+      send: async (_to, _gift, _id, check) => (checks.push(check), answer),
+      given: () => expect.unreachable(),
+      available: () => !hatched,
+      settled: (reply) => void results.push(reply),
+    })
+    await outbox.give('ami', { kind: 'egg', id: 2 }, { kind: 'item', item: 'bow' })
+    hatched = true
+    answer = { ok: false, reason: 'invalid' }
+    await outbox.resend()
+    expect(checks).toEqual([false, true])
+    expect(results).toEqual([answer])
   })
 })

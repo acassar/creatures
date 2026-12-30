@@ -113,14 +113,14 @@ describe('âges', () => {
 
 describe('entretien', () => {
   it.each([
-    ['calm', 1],
-    ['normal', 3],
-    ['demanding', 6],
-  ] as const)('%s : environ %i demandes par journée de 8 h', (demand, expected) => {
+    ['calm', 3],
+    ['normal', 9],
+    ['demanding', 18],
+  ] as const)('[SOIN-02] %s : environ %i demandes par jour', (demand, expected) => {
     let s = baby()
     let count = 0
     // Plusieurs jours pour lisser, en répondant aussitôt.
-    for (let minute = 0; minute < 30 * 8 * 60; minute++) {
+    for (let minute = 0; minute < 30 * 24 * 60; minute++) {
       s = run(s, active, 60, demand)
       for (const need of requests(first(s))) {
         s = care(s, 1, need, today)

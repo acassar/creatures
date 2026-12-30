@@ -216,8 +216,6 @@ export function createSync(game: Game, open: typeof io = io) {
       // Coupure : chacun continue seul, puis on se réconcilie au retour.
       socket.on('disconnect', () => {
         fresh = true
-        // Pas de renvoi avant d'avoir retrouvé la partie du serveur.
-        once = false
         set('connecting')
         parcels = []
         game.parcels?.([])
@@ -250,13 +248,14 @@ export function createSync(game: Game, open: typeof io = io) {
     },
     push,
     /** Vrai quand un envoi sans réponse peut être renvoyé. */
-    resends: () => once && !!socket?.connected,
+    // Pas de renvoi avant d'avoir retrouvé la partie du serveur (`fresh`).
+    resends: () => once && !fresh && !!socket?.connected,
     /** `id` : le même à chaque essai d'un envoi qui ne doit arriver qu'une fois. */
-    async gift(to: string, gift: GiftContent, id?: string): Promise<GiftReply> {
+    async gift(to: string, gift: GiftContent, id?: string, check?: boolean): Promise<GiftReply> {
       if (!socket?.connected) return { ok: false, reason: 'offline' }
       const resendable = !!id && once
       try {
-        return await socket.timeout(5000).emitWithAck('gift', { to, gift, ...(id && { id }) })
+        return await socket.timeout(5000).emitWithAck('gift', { to, gift, ...(id && { id }), ...(check && { check }) })
       } catch {
         return { ok: false, reason: resendable ? 'unconfirmed' : 'offline' }
       }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { giftMessage } from './ui/giftReply'
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName, type AccessoryId, type ItemId } from './core/items'
@@ -479,6 +480,9 @@ onUnmounted(() => {
       )
     }}
   </div>
+  <button v-if="game.late.value && !fullscreen" class="toast" :style="atRight" @click="game.late.value = null">
+    {{ giftMessage(game.late.value.reply, game.late.value.egg) }}
+  </button>
   <div v-if="farewell && !fullscreen" class="toast" :style="atRight" role="status">
     {{
       t(
