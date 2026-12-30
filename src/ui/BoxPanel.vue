@@ -89,12 +89,21 @@ async function send(code: string, id: ItemId) {
     </div>
     <div v-if="open === i.id" class="row actions">
       <span v-if="receivers.length" class="note">{{ t('Envoyer à', 'Send to', 'Schicken an') }}</span>
+      <p v-else-if="state.friends.length" class="note">
+        {{
+          t(
+            'Aucun ami ne peut le recevoir pour l’instant (ajout en attente, ou serveur injoignable).',
+            'No friend can receive it right now (request pending, or server unreachable).',
+            'Gerade kann es kein Freund bekommen (Anfrage offen oder Server nicht erreichbar).',
+          )
+        }}
+      </p>
       <p v-else class="note">
         {{
           t(
-            'Ajoute un ami (onglet Amis) pour lui envoyer cet objet.',
-            'Add a friend (Friends tab) to send them this item.',
-            'Füge einen Freund hinzu (Tab „Freunde“), um ihm diesen Gegenstand zu schicken.',
+            'Ajoute un ami (touche une créature, onglet Amis) pour lui envoyer cet objet.',
+            'Add a friend (tap a creature, Friends tab) to send them this item.',
+            'Füge einen Freund hinzu (Kreatur antippen, Tab „Freunde“), um ihm das zu schicken.',
           )
         }}
       </p>

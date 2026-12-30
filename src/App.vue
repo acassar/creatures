@@ -225,6 +225,7 @@ async function sendTreat(code: string) {
   return reply
 }
 const giveItem = (code: string, item: ItemId) => game.offer(code, { kind: 'item', item })
+const giveEgg = (code: string, id: number) => game.offer(code, { kind: 'egg', id })
 /** Elle va se servir au carton ; absente, le geste se fait sans elle. */
 function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
   const key = own(id)
@@ -686,6 +687,7 @@ onUnmounted(() => {
         :parcels="game.parcels.value"
         :treat="sendTreat"
         :give="giveItem"
+        :give-egg="giveEgg"
         :giving="game.offering.value"
         @open="game.openParcel"
         @act="game.act"

@@ -3,6 +3,7 @@ import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
 import { giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
+import type { ItemId } from './core/items'
 import { drain, localDate, newGame, offerStarters, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
@@ -177,6 +178,8 @@ export function useGame() {
 
   /** Un geste du joueur ; suiveur, il est aussi transmis au meneur. */
   function act(action: Action) {
+    // En route vers un ami, il ne se met plus : il serait gardé et reçu à la fois.
+    if (action.kind === 'wear' && action.accessory && action.accessory === leaving) return
     if (following.value) sync.send(action)
     apply((s) => applyAction(s, action, today()))
   }
@@ -188,6 +191,8 @@ export function useGame() {
   }
   /** Un envoi à la fois, même si le menu se ferme : le même œuf ne part pas deux fois. */
   const offering = ref(false)
+  /** L'objet parti, tant que le serveur n'a pas répondu. */
+  let leaving: ItemId | undefined
   /** Le cadeau ne me quitte qu'une fois reçu par le serveur. */
   async function offer(code: string, choice: Offer, courier?: Visitor) {
     const refused = { ok: false, reason: 'invalid' } as const
@@ -203,12 +208,15 @@ export function useGame() {
       gift = choice
     } else gift = { kind: 'treat', ...(courier && { courier }) }
     offering.value = true
+    leaving = choice.kind === 'item' ? choice.item : undefined
     try {
       const reply = await sync.gift(code, gift)
+      leaving = undefined
       // Une friandise ne change rien à ma partie.
       if (reply.ok && choice.kind !== 'treat') act({ kind: 'give', code, offer: choice })
       return reply
     } finally {
+      leaving = undefined
       offering.value = false
     }
   }

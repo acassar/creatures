@@ -173,6 +173,8 @@ Le bouton **Options** d'un ami propose :
   prochaine visite. Le serveur en garde 5 au plus par ami en attente.
 - **Envoyer un objet** : un exemplaire d'un objet du carton (accessoire non porté ou souvenir)
   change de maison. Ton ami l'ouvre depuis son écran Amis.
+- **Offrir un œuf** pas encore éclos : il part pour de bon (on confirme), avec sa rareté. Il
+  faut qu'une autre créature reste chez toi.
 - **Envoyer ma créature** : un écran pour choisir laquelle, et pour combien de temps.
 
 ## Carton
