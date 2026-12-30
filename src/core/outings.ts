@@ -7,7 +7,6 @@ import { addEgg, localDate, reward, update } from './game'
 import { addItem, type AccessoryId, type ItemId, type SouvenirId } from './items'
 import {
   CELEBRATE_SECONDS,
-  MAX_CREATURES,
   OUTING_EGG_EVERY_MS,
   OUTING_EGG_ODDS,
   OUTING_XP,
@@ -109,7 +108,6 @@ function find(state: GameState, place: Place, random: () => number): ItemId {
 
 /** Un œuf trouvé en route : rare, un par semaine au plus, avec sa propre rareté. */
 function findEgg(state: GameState, place: Place, now: number, random: () => number): GameState {
-  if (state.creatures.length >= MAX_CREATURES) return state
   if (now - state.outingEggAt < OUTING_EGG_EVERY_MS) return state
   if (random() >= OUTING_EGG_ODDS[place]) return state
   return { ...addEgg(state, random), outingEggAt: now }

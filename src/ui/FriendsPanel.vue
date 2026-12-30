@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import { cleanCode, friendRefusal, type FriendRefusal } from '../core/game'
-import { canOpen, type Parcel } from '../core/gifts'
+import type { Parcel } from '../core/gifts'
 import { itemName } from '../core/items'
 import { MAX_FRIENDS, stageFor } from '../core/rules'
 import { title } from '../core/title'
@@ -130,10 +130,6 @@ function label({ gift }: Parcel) {
     ? t('un œuf', 'an egg', 'ein Ei')
     : t('une friandise', 'a treat', 'ein Leckerli')
 }
-const waitingFor = (p: Parcel) =>
-  p.gift.kind === 'egg'
-    ? t('Tes dix places sont prises.', 'Your ten spots are taken.', 'Deine zehn Plätze sind belegt.')
-    : t('Attends qu’une créature éclose.', 'Wait for a creature to hatch.', 'Warte, bis eine Kreatur schlüpft.')
 </script>
 
 <template>
@@ -190,8 +186,7 @@ const waitingFor = (p: Parcel) =>
               `${p.name || 'Ein Freund'} schenkt dir ${label(p)}`,
             )
           }}</span>
-        <button v-if="canOpen(state, p.gift)" @click="emit('open', p)">{{ t('Ouvrir', 'Open', 'Öffnen') }}</button>
-        <span v-else class="note">{{ waitingFor(p) }}</span>
+        <button @click="emit('open', p)">{{ t('Ouvrir', 'Open', 'Öffnen') }}</button>
       </div>
     </template>
     <label>

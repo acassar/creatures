@@ -36,7 +36,7 @@ const FRIEND = /^friend:([0-9a-f]{12})$/
 export const friendOf = (to: string): string | null => FRIEND.exec(to)?.[1] ?? null
 
 export const creatureId = (v: unknown): v is number =>
-  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1000
+  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1_000_000
 
 /** Ajoute les nouveaux écrans au bout de la rangée. */
 export function see(world: World, screen: string, present: Screen[]): boolean {

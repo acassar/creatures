@@ -46,7 +46,6 @@ export const STAGE_XP: Record<Stage, number> = {
 
 /** Un œuf tous les 5 jours en gagnant tout, tous les 12 sans rien faire. */
 export const EGG_EVERY_XP = 1200
-export const MAX_CREATURES = 10
 export const MAX_SHOWN = 3
 
 type Odds = [Variant, number][]

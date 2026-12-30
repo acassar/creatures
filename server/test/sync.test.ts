@@ -124,7 +124,7 @@ test('refuse un code trop court, un appareil inconnu et les espaces en trop', as
 test('une sauvegarde trop grosse est refusée', async () => {
   const desktop = join_('desktop')
   await desktop.next()
-  expect(await desktop.push('x'.repeat(70_000))).toEqual({ ok: false, reason: 'invalid' })
+  expect(await desktop.push('x'.repeat(1_100_000))).toEqual({ ok: false, reason: 'invalid' })
 })
 
 test('un meneur élu pendant une écriture le reste', async () => {

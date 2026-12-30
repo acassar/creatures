@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { t } from '../i18n'
 import { shownCount } from '../core/game'
-import { MAX_CREATURES, MAX_SHOWN, stageFor, xpToNextEgg } from '../core/rules'
+import { MAX_SHOWN, stageFor, xpToNextEgg } from '../core/rules'
 import { SPECIES } from '../core/species'
 import { givenName } from '../core/title'
 import type { Creature, GameState } from '../core/types'
@@ -29,8 +29,8 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
   <Carnet v-if="view === 'carnet'" :creatures="state.creatures" />
   <NextEgg v-else-if="view === 'egg'" :state="state" />
   <template v-else>
-    <h2>{{ t('Mes compagnons', 'My companions', 'Meine Gefährten') }} ({{ state.creatures.length }} / {{ MAX_CREATURES }})</h2>
-    <p v-if="state.creatures.length < MAX_CREATURES" class="note">
+    <h2>{{ t('Mes compagnons', 'My companions', 'Meine Gefährten') }} ({{ state.creatures.length }})</h2>
+    <p class="note">
     {{
       t(
         `Prochain œuf dans ${nextEgg} XP. ${MAX_SHOWN} compagnons au plus sont affichés ; les autres se reposent.`,

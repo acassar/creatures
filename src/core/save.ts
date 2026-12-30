@@ -2,7 +2,7 @@ import { cleanName, newCreature, newGame, shownCount, withUnique } from './game'
 import { MAX_OPENED, MAX_TREATS } from './gifts'
 import { isAccessory, isItem, parseItems } from './items'
 import { parseOuting } from './outings'
-import { MAX_CREATURES, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
+import { MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES } from './species'
 import { TEMPERS } from './temper'
 import type { Creature, GameState, Settings, Species, Variant } from './types'
@@ -70,7 +70,7 @@ function parseState(s: any, today: string): GameState | null {
     state.playerXp = elephant.xp
   } else {
     if (!Array.isArray(s.creatures)) return null
-    state.creatures = s.creatures.slice(0, MAX_CREATURES).map((c: unknown, i: number) =>
+    state.creatures = s.creatures.map((c: unknown, i: number) =>
       parseCreature(c, i + 1),
     )
     state.playerXp = num(s.playerXp, 0)

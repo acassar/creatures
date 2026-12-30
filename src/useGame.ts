@@ -2,7 +2,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { bridge } from './bridge'
 import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
-import { canOpen, giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
+import { giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { drain, localDate, newGame, offerStarters, tick } from './core/game'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
@@ -184,7 +184,7 @@ export function useGame() {
   /** Ce qui est déjà dans la partie (ouvert sans que le serveur le sache) ne se montre plus. */
   const waiting = computed(() => parcels.value.filter((p) => !state.value.opened.includes(p.id)))
   function openParcel(parcel: Parcel) {
-    if (canOpen(state.value, parcel.gift)) act({ kind: 'open', parcel })
+    act({ kind: 'open', parcel })
   }
   /** Un envoi à la fois, même si le menu se ferme : le même œuf ne part pas deux fois. */
   const offering = ref(false)
