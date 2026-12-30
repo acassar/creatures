@@ -14,6 +14,8 @@ export function autoUpdate(host: {
   /** Vrai : on attend pour installer. */
   busy(): boolean
   save(): Promise<void>
+  /** Vrai : le serveur refuse cette version, on cherche sans attendre l'heure. */
+  late?(): boolean
 }): () => void {
   let pending: PendingUpdate | null = null
   let checked = -Infinity
@@ -28,7 +30,7 @@ export function autoUpdate(host: {
     running = true
     try {
       // Même avec une version en attente : une plus récente a pu sortir depuis.
-      if (Date.now() - checked >= CHECK_MS) {
+      if (Date.now() - checked >= CHECK_MS || (!pending && host.late?.())) {
         checked = Date.now()
         await drop()
         pending = await host.find()

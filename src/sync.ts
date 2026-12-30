@@ -16,6 +16,7 @@ import {
 } from './core/actions'
 import { profileOf, type Friend } from './core/friends'
 import { parseParcel, type GiftContent, type Parcel } from './core/gifts'
+import { raise } from './core/merge'
 import type { Activity, GameState } from './core/types'
 import type { World } from './core/world'
 
@@ -47,6 +48,13 @@ export interface MeetReply {
   reason?: 'unknown' | 'slow-down' | 'gone' | 'offline'
 }
 
+/** Réponse du serveur à l'envoi de la partie (voir server/src/protocol.ts). */
+interface PushReply {
+  ok: boolean
+  reason?: 'not-leader' | 'invalid' | 'full' | 'storage' | 'outdated' | 'behind'
+  data?: string
+}
+
 export interface GiftReply {
   ok: boolean
   /** `unconfirmed` : parti, sans réponse ; le renvoyer est sans risque. `pending` : un autre attend. */
@@ -59,6 +67,8 @@ export interface Game {
   /** Quelqu'un vient de taper notre code de rencontre. */
   met?(met: Met): void
   state(): GameState
+  /** Le serveur n'enregistre plus rien venant de cette version. */
+  outdated?(outdated: boolean): void
   /** La première partie de l'espace a été prise en compte. */
   joined?(): void
   replace(state: GameState): void
@@ -104,6 +114,9 @@ function withoutGiven(kept: GameState, other: GameState): GameState {
   return { ...kept, given, creatures, uniques, outingEggAt }
 }
 
+/** La copie `kept` sans les œufs offerts, rehaussée de ce que l'autre a de plus. */
+const reconcile = (kept: GameState, other: GameState) => withoutGiven(raise(kept, other), other)
+
 export function createSync(game: Game, open: typeof io = io) {
   let socket: Socket | undefined
   let status: SyncStatus = 'off'
@@ -132,16 +145,29 @@ export function createSync(game: Game, open: typeof io = io) {
   function push() {
     if (status !== 'leader') return
     const state = game.state()
-    socket?.emit('push', { data: packState(state) }, (reply: { ok: boolean }) => {
+    socket?.emit('push', { data: packState(state) }, (reply: PushReply) => {
       // Plus meneur entre-temps : le suivant n'a pas forcément cette partie.
       if (reply?.ok && status === 'leader') settle(state)
+      if (reply?.reason === 'outdated') game.outdated?.(true)
+      // Le serveur en sait plus : on reprend ce qui manque, envoyé au prochain tour.
+      if (reply?.reason === 'behind' && reply.data) {
+        const remote = unpackState(reply.data, game.today())
+        if (remote) game.replace(reconcile(game.state(), remote))
+      }
     })
     // Le serveur ignore un profil inchangé.
     socket?.emit('profile', profileOf(game.state()))
   }
 
-  function onSpace(message: { data: string | null; leader: boolean; friendCode?: string; once?: boolean }) {
+  function onSpace(message: {
+    data: string | null
+    leader: boolean
+    friendCode?: string
+    once?: boolean
+    outdated?: boolean
+  }) {
     once = !!message.once
+    game.outdated?.(!!message.outdated)
     if (!present) socket?.emit('present', false)
     if (idle) socket?.emit('idle', true)
     if (message.friendCode) game.friendCode?.(message.friendCode)
@@ -157,12 +183,16 @@ export function createSync(game: Game, open: typeof io = io) {
       joining = false
       game.joined?.()
       if (remote && wanted) game.replace(remote)
-      else if (remote && ahead(remote, local) >= 0) game.replace(withoutGiven(remote, local))
-      else if (message.leader) {
-        if (remote) game.replace(withoutGiven(local, remote))
-        push()
+      else {
+        // La copie la plus avancée, sans rien perdre de ce que l'autre a de plus.
+        const theirs = !!remote && ahead(remote, local) >= 0
+        if (remote) game.replace(theirs ? reconcile(remote, local) : reconcile(local, remote))
+        if (message.leader) {
+          if (!theirs) push()
+        } else if (local.creatures.length) {
+          socket?.emit('relay', { kind: 'offer', data: packState(local) })
+        }
       }
-      else if (local.creatures.length) socket?.emit('relay', { kind: 'offer', data: packState(local) })
     } else if (remote && !message.leader) {
       game.replace(remote)
     }
@@ -177,8 +207,12 @@ export function createSync(game: Game, open: typeof io = io) {
     }
     if (body?.kind === 'offer') {
       const offered = typeof body.data === 'string' ? unpackState(body.data, game.today()) : null
-      if (!offered || ahead(offered, game.state()) <= 0) return
-      game.replace(withoutGiven(offered, game.state()))
+      if (!offered) return
+      const current = game.state()
+      const next = ahead(offered, current) > 0 ? reconcile(offered, current) : reconcile(current, offered)
+      // Rien de neuf : rien à renvoyer.
+      if (packState(next) === packState(current)) return
+      game.replace(next)
     } else {
       const action = parseAction(body)
       if (!action) return
@@ -240,6 +274,7 @@ export function createSync(game: Game, open: typeof io = io) {
       socket?.disconnect()
       socket = undefined
       fresh = true
+      game.outdated?.(false)
       activities.clear()
       game.friendCode?.('')
       game.visitors?.((friends = []))

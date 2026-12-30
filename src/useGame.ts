@@ -27,6 +27,8 @@ const AUTO_KEY = 'creatures-auto-key'
 /** Code donné à la main et pas encore rejoint : retenu si la page se ferme avant. */
 const JOIN_KEY = 'creatures-joining'
 const SCREEN_KEY = 'creatures-screen'
+/** La version pour laquelle la page s'est déjà rechargée. */
+const RELOAD_KEY = 'creatures-reloaded'
 /** Propre à cet appareil, hors de la sauvegarde partagée. */
 function screenId(): string {
   let id = localStorage.getItem(SCREEN_KEY)
@@ -49,6 +51,8 @@ export function useGame() {
   const ready = ref(false)
   const syncStatus = ref<SyncStatus>('off')
   const friendCode = ref('')
+  /** Le serveur n'enregistre plus cette version : il faut la mettre à jour. */
+  const outdated = ref(false)
   const friends = shallowRef<Friend[]>([])
   const world = shallowRef<World | null>(null)
   /** Cadeaux reçus, pas encore ouverts. */
@@ -69,6 +73,7 @@ export function useGame() {
     replace: (next) => (state.value = next),
     today,
     joined: () => localStorage.removeItem(JOIN_KEY),
+    outdated: (next) => (outdated.value = next),
     status: (next) => {
       // Après une coupure aussi, on attend le serveur avant de faire vivre.
       if (next === 'connecting' && syncStatus.value !== 'connecting') {
@@ -269,6 +274,14 @@ export function useGame() {
     )
   }
 
+  // La page prend la version du serveur en se rechargeant : une fois suffit.
+  watch(outdated, async (late) => {
+    if (!late || !isHome || sessionStorage.getItem(RELOAD_KEY) === version.value) return
+    sessionStorage.setItem(RELOAD_KEY, version.value)
+    await persist()
+    location.reload()
+  })
+
   onMounted(async () => {
     version.value = await bridge.version()
     // Un antivirus ou une sauvegarde peut verrouiller le fichier un instant.
@@ -321,6 +334,7 @@ export function useGame() {
         // réapparaître des créatures cachées.
         busy: () => held.value || fullscreen.value || floors.value.some((f) => f.covered),
         save: persist,
+        late: () => outdated.value,
       })
     }
   })
@@ -347,6 +361,7 @@ export function useGame() {
     sync,
     friendCode,
     friends,
+    outdated,
     parcels: waiting,
     openParcel,
     offer,

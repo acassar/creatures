@@ -334,14 +334,31 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   (créatures à la maison et visiteurs des amis), et la rend à son retour. Les autres
   affichent et transmettent gestes et activité. Quand un appareil délaissé perd la
   main, les créatures qui s'y trouvaient sans ordre rejoignent le nouveau meneur.
-- **SYNC-02** Tout nouveau geste ou champ de la partie augmente `STATE_LEVEL`.
+- **SYNC-02** Tout nouveau geste ou champ de la partie, ou nouvelle façon de réunir
+  deux copies, augmente `STATE_LEVEL`.
 - **SYNC-03** À la connexion, la partie la plus avancée l'emporte : avoir des
   créatures, puis l'XP gagnée en jouant (hors XP automatique), puis les dons et
   cadeaux, le nombre d'œufs, la dernière trouvaille. Rejoindre par un lien prend la
   partie désignée.
 - **SYNC-04** Sans serveur, chaque appareil continue seul et se réconcilie au retour.
   Au lancement, on attend le serveur jusqu'à 10 s avant de faire vivre la partie.
-- **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer ; il n'écrit jamais
+- **SYNC-05** Réunir deux copies d'une même partie (au moins une créature commune)
+  ne fait rien baisser : la copie retenue garde le plus haut de l'XP du joueur, de
+  l'XP automatique, de l'XP et des aptitudes de chaque créature et des compteurs du
+  même jour, et reprend les créatures que l'autre avait en plus (hors œufs offerts).
+  Cela vaut à la connexion, pour la copie proposée par un autre appareil et après un
+  refus (SYNC-07).
+- **SYNC-06** Le serveur retient la version (`STATE_LEVEL`) la plus haute ayant écrit
+  la sauvegarde. Un appareil plus ancien ne peut plus écrire la sauvegarde, publier
+  son profil ni envoyer de cadeau ; il continue de jouer sur place, et une fois à
+  jour rien de son XP n'est perdu (SYNC-05). Il affiche « Mets l'appli à jour » ; la
+  page se recharge d'elle-même une fois, l'application PC cherche la mise à jour
+  sans attendre l'heure.
+- **SYNC-07** Le serveur refuse et note un envoi où baisse l'XP du joueur ou d'une
+  créature encore présente (une créature offerte peut disparaître). L'appareil
+  reprend alors ce qui lui manque, sans rien demander au joueur.
+- **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer (il la lit pour
+  les notifications et SYNC-07) ; il n'écrit jamais
   le code de synchro, seulement son empreinte. 50 espaces par défaut, 1 Mo par
   sauvegarde.
 - **TEL-01** La page fonctionne seule : dès le premier œuf elle se crée un code. Le

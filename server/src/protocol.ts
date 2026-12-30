@@ -23,9 +23,14 @@ export interface SpaceMessage {
   friendCode: string
   /** Un cadeau renvoyé avec le même `id` n'arrive qu'une fois. */
   once: true
+  /** Une version plus récente a écrit : les envois de cet appareil sont refusés. */
+  outdated?: true
 }
 
-export type PushReply = { ok: true; revision: number } | { ok: false; reason: 'not-leader' | 'invalid' | 'full' | 'storage' }
+export type PushReply =
+  | { ok: true; revision: number; reason?: undefined; data?: undefined }
+  /** `outdated` : version en retard. `behind` : l'envoi ferait baisser l'XP ; `data` la redonne. */
+  | { ok: false; reason: 'not-leader' | 'invalid' | 'full' | 'storage' | 'outdated' | 'behind'; data?: string }
 
 /** Serveur → appareil : la rangée des écrans et la place des créatures. */
 export interface WorldMessage {

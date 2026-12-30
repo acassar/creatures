@@ -15,7 +15,11 @@ const withXp = (playerXp: number): GameState => ({
 function setup(initial: GameState) {
   const handlers: Record<string, (m: any) => void> = {}
   const sent: [string, any][] = []
-  const emit = (event: string, body: unknown) => sent.push([event, body])
+  let answer: ((reply: unknown) => void) | undefined
+  const emit = (event: string, body: unknown, reply?: (r: unknown) => void) => {
+    sent.push([event, body])
+    if (reply) answer = reply
+  }
   const socket = {
     on: (event: string, handler: (m: any) => void) => (handlers[event] = handler),
     emit,
@@ -24,12 +28,14 @@ function setup(initial: GameState) {
   }
   let state = initial
   let status: SyncStatus = 'off'
+  let outdated = false
   const sync = createSync(
     {
       state: () => state,
       replace: (next) => (state = next),
       today: () => today,
       status: (s) => (status = s),
+      outdated: (late) => (outdated = late),
       world: () => {},
     },
     (() => socket) as any,
@@ -45,6 +51,10 @@ function setup(initial: GameState) {
     get status() {
       return status
     },
+    get outdated() {
+      return outdated
+    },
+    reply: (r: unknown) => answer!(r),
   }
 }
 
@@ -123,8 +133,10 @@ describe('XP automatique', () => {
     // Elle n'a fait que vieillir : 300 XP arrivées seules, rien de joué.
     const stale = { ...withXp(400), autoXp: 300 }
     const t = setup(stale)
-    t.receive('space', { data: packState({ ...withXp(160), autoXp: 40 }), leader: true })
-    expect(t.state.playerXp).toBe(160)
+    t.receive('space', { data: packState({ ...withXp(160), autoXp: 40, name: 'Serveur' }), leader: true })
+    // La partie du serveur est retenue ; l'XP ne redescend pas pour autant (SYNC-05).
+    expect(t.state.name).toBe('Serveur')
+    expect(t.state.playerXp).toBe(400)
   })
 })
 
@@ -208,5 +220,60 @@ describe('un envoi sans réponse', () => {
     await outbox.resend()
     expect(checks).toEqual([false, true])
     expect(results).toEqual([answer])
+  })
+})
+
+describe('deux copies d’une même partie', () => {
+  /** Le cas vécu : une copie restée en arrière paraît avoir « plus joué ». */
+  const game = (playerXp: number, autoXp: number, xp: number): GameState => {
+    const base = withXp(playerXp)
+    return { ...base, autoXp, creatures: base.creatures.map((c) => ({ ...c, xp })) }
+  }
+  const old = game(900, 0, 900)
+  const fresh = game(1100, 400, 1100)
+
+  it('[SYNC-05] une vieille copie passée devant ne fait rien baisser', () => {
+    const t = setup(old)
+    t.receive('space', { data: packState(fresh), leader: true })
+    expect(t.state).toMatchObject({ playerXp: 1100, autoXp: 400 })
+    expect(t.state.creatures[0]!.xp).toBe(1100)
+  })
+  it('[SYNC-05] le meneur reprend le plus haut de la copie proposée, même en retard', () => {
+    const t = setup(game(800, 0, 800))
+    t.receive('space', { data: null, leader: true })
+    t.receive('relay', { from: 'a', body: { kind: 'offer', data: packState(game(700, 100, 950)) } })
+    expect(t.state).toMatchObject({ playerXp: 800, autoXp: 100 })
+    expect(t.state.creatures[0]!.xp).toBe(950)
+  })
+  it('[SYNC-05] garde les créatures et les compteurs du jour que l’autre avait en plus', () => {
+    const egg = { ...old.creatures[0]!, id: 2, xp: 0 }
+    const mine = { ...fresh, day: { ...fresh.day, xp: { care: 10, outings: 30, friends: 0 } } }
+    const theirs = {
+      ...old,
+      creatures: [...old.creatures, egg],
+      day: { ...old.day, xp: { care: 40, outings: 0, friends: 20 } },
+    }
+    const t = setup(mine)
+    t.receive('space', { data: packState(theirs), leader: true })
+    expect(t.state.creatures.map((c) => c.id)).toEqual([1, 2])
+    expect(t.state.day.xp).toEqual({ care: 40, outings: 30, friends: 20 })
+  })
+  it('[SYNC-05] deux parties sans créature commune ne se mélangent pas', () => {
+    const other = { ...fresh, creatures: [{ ...fresh.creatures[0]!, species: 'cat' as const }] }
+    const t = setup(old)
+    t.receive('space', { data: packState(other), leader: true })
+    expect(t.state.creatures).toHaveLength(1)
+  })
+  it('[SYNC-06] retient que le serveur refuse cette version', () => {
+    const t = setup(old)
+    t.receive('space', { data: null, leader: true })
+    t.reply({ ok: false, reason: 'outdated' })
+    expect(t.outdated).toBe(true)
+  })
+  it('[SYNC-07] après un refus pour baisse, reprend ce qui lui manquait', () => {
+    const t = setup(old)
+    t.receive('space', { data: null, leader: true })
+    t.reply({ ok: false, reason: 'behind', data: packState(fresh) })
+    expect(t.state.playerXp).toBe(1100)
   })
 })
