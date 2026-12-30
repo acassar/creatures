@@ -85,7 +85,7 @@ l'icône près de l'horloge compris. L'installeur suit la langue de Windows.
 ## Guide
 
 Dans l'onglet Collection, le bouton « Guide » résume l'XP, les œufs, les raretés et l'âge des créatures, sur PC
-comme sur téléphone.
+comme sur téléphone : dans sa propre fenêtre sur PC, en plein écran ailleurs.
 
 ## Sorties
 

@@ -334,6 +334,12 @@ function play(key: string, name: AnimationName, ms: number) {
     window.setTimeout(() => (actions[key]!.name = null), ms),
   )
 }
+/** Dans sa fenêtre sur PC, en plein écran ailleurs. */
+function openGuide() {
+  if (!bridge.openGuide) return void (panel.value = 'guide')
+  closeMenu()
+  void bridge.openGuide(t('Guide de Créature', 'Creature guide', 'Creature-Anleitung'))
+}
 function onCare(need: Need) {
   const id = current.value!.id
   game.care(id, need)
@@ -605,7 +611,7 @@ onUnmounted(() => {
     </section>
     <section
       v-else-if="panel && !fullscreen"
-      class="panel hit"
+      :class="['panel', 'hit', { full: panel === 'guide' }]"
       :style="{ left: `${panelLeft}px`, ...above(monitor?.lift) }"
     >
       <header v-if="panel === 'box'" class="bar">
@@ -668,7 +674,7 @@ onUnmounted(() => {
         <TravelPanel v-if="!current.outing" :key="current.id" :travel="travel" :id="current.id" />
       </template>
       <template v-else-if="panel === 'collection'">
-        <button @click="panel = 'guide'">
+        <button @click="openGuide">
           {{ t('Guide : XP, œufs et raretés', 'Guide: XP, eggs and rarities', 'Anleitung: XP, Eier, Seltenheit') }}
         </button>
         <CollectionPanel :state="state" @show="game.show" />

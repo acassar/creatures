@@ -1446,3 +1446,32 @@ details.day[open] + .track.day {
 .panel .guide h3 {
   margin: 0;
 }
+
+/* Le guide en plein écran (téléphone) ou dans sa fenêtre (PC). */
+.panel.panel.full:not(.starter),
+.panel.sheet {
+  position: fixed;
+  inset: 0 !important;
+  width: auto;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.panel.full {
+  z-index: 10;
+}
+.panel.full > :not(.bar),
+.panel.sheet > * {
+  width: 100%;
+  max-width: 480px;
+  align-self: center;
+}
+.sheet-window body {
+  background: #262145;
+}
+.panel.sheet {
+  overflow-y: auto;
+  user-select: text;
+}

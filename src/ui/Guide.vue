@@ -118,9 +118,9 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
       <p class="note">
         {{
           t(
-            `Au début, tu choisis entre trois œufs. Un œuf affiché éclot tout seul en ${HATCH_MS / 3_600_000} heure (le premier en ${FIRST_HATCH_MS / 60_000} minute). Autant de créatures que tu veux, ${MAX_SHOWN} affichées au plus. Un œuf pas encore éclos peut s'offrir à un ami.`,
-            `At the start you pick one of three eggs. An egg on screen hatches by itself in ${HATCH_MS / 3_600_000} hour (the first one in ${FIRST_HATCH_MS / 60_000} minute). As many creatures as you like, ${MAX_SHOWN} on screen at most. An unhatched egg can be given to a friend.`,
-            `Am Anfang wählst du eines von drei Eiern. Ein sichtbares Ei schlüpft von allein nach ${HATCH_MS / 3_600_000} Stunde (das erste nach ${FIRST_HATCH_MS / 60_000} Minute). So viele Kreaturen wie du willst, höchstens ${MAX_SHOWN} sichtbar. Ein noch nicht geschlüpftes Ei kannst du verschenken.`,
+            `Au début, tu choisis entre trois œufs. Un œuf affiché éclot tout seul en ${HATCH_MS / 3_600_000} heure (le premier en ${FIRST_HATCH_MS / 60_000} minute). Autant de créatures que tu veux, ${MAX_SHOWN} affichées au plus.`,
+            `At the start you pick one of three eggs. An egg on screen hatches by itself in ${HATCH_MS / 3_600_000} hour (the first one in ${FIRST_HATCH_MS / 60_000} minute). As many creatures as you like, ${MAX_SHOWN} on screen at most.`,
+            `Am Anfang wählst du eines von drei Eiern. Ein sichtbares Ei schlüpft von allein nach ${HATCH_MS / 3_600_000} Stunde (das erste nach ${FIRST_HATCH_MS / 60_000} Minute). So viele Kreaturen wie du willst, höchstens ${MAX_SHOWN} sichtbar.`,
           )
         }}
       </p>
@@ -183,9 +183,9 @@ const each = (r: Variant, count: number) => (r === 'common' ? commonBeforeUnique
           <strong>{{ t('Créature mystère', 'Mystery creature', 'Geheimnisvolle Kreatur') }}</strong><br />
           {{
             t(
-              `${pct(UNIQUE_ODDS)}, pris sur les communes. Elle ne sort qu'une fois.`,
-              `${pct(UNIQUE_ODDS)}, taken from the common share. It only comes once.`,
-              `${pct(UNIQUE_ODDS)}, vom Anteil der gewöhnlichen. Sie kommt nur einmal.`,
+              `${pct(UNIQUE_ODDS)} de chance par œuf. Ils sont retirés aux espèces communes : les rares, épiques et légendaire gardent leurs chances. Elle ne sort qu'une fois.`,
+              `${pct(UNIQUE_ODDS)} chance per egg. It is taken away from the common species: rare, epic and legendary keep their odds. It only comes once.`,
+              `${pct(UNIQUE_ODDS)} Chance pro Ei. Sie geht von den gewöhnlichen Arten ab: seltene, epische und legendäre behalten ihre Chancen. Sie kommt nur einmal.`,
             )
           }}
         </p>
