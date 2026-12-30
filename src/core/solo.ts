@@ -16,17 +16,20 @@ export function phoneStandsBy(solo: boolean, hidden: boolean, status: SyncStatus
 
 /** Quand la première créature éclose réclamera, si personne ne revient. */
 export function nextRequest(state: GameState, demand: Demand, now: number): GameState['nextRequest'] {
-  const hatched = state.creatures.filter((x) => x.shown && stageFor(x.xp) !== 'egg')
-  // Toutes en sortie : la demande attend le retour, les jauges baissant entre-temps.
-  const c = hatched.find((x) => !x.outing) ?? hatched[0]
-  if (!c || (!c.outing && requests(c).length)) return null
-  const [first] = NEEDS.map((need) => ({
-    id: c.id,
-    need,
-    at: Math.max(
-      c.outing?.until ?? 0,
-      now + Math.round((Math.max(0, c.gauges[need] - REQUEST_BELOW) / drainPerSecond(need, demand)) * 1000),
-    ),
-  })).sort((a, b) => a.at - b.at)
+  // Toutes comptent : celle en sortie aussi a ses jauges qui baissent, et réclame au
+  // plus tôt à son retour. Celle qui réclame déjà à la maison n'a rien à annoncer.
+  const [first] = state.creatures
+    .filter((c) => c.shown && stageFor(c.xp) !== 'egg' && (c.outing || !requests(c).length))
+    .flatMap((c) =>
+      NEEDS.map((need) => ({
+        id: c.id,
+        need,
+        at: Math.max(
+          c.outing?.until ?? 0,
+          now + Math.round((Math.max(0, c.gauges[need] - REQUEST_BELOW) / drainPerSecond(need, demand)) * 1000),
+        ),
+      })),
+    )
+    .sort((a, b) => a.at - b.at)
   return first ?? null
 }

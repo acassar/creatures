@@ -79,7 +79,23 @@ describe('sorties sans PC', () => {
     expect(during.creatures[1]!.gauges).toEqual({ hunger: 100, play: 100 })
   })
 
-  it('la prochaine demande se compte après le retour', () => {
+  it('[SOIN-04] dehors, elle ne boude pas', () => {
+    const hungry = update(solo(), 1, (c) => ({ ...c, gauges: { hunger: 5, play: 5 } }))
+    const worked = tick(hungry, { idleSeconds: 0, category: 'code', music: false }, {
+      seconds: 7200,
+      today: TODAY,
+    })
+    expect(only(worked).ignoredSeconds).toBe(0)
+  })
+
+  it('[SOIN-04] rentrée affamée, elle est annoncée même si une autre est restée', () => {
+    let state = addEgg(solo(), () => 0, 'common')
+    state = update(state, 2, (c) => ({ ...c, xp: STAGE_XP.baby, shown: true }))
+    state = update(state, 1, (c) => ({ ...c, gauges: { hunger: 32, play: 100 } }))
+    expect(nextRequest(state, 'normal', start)).toEqual({ id: 1, need: 'hunger', at: start + HOUR })
+  })
+
+  it('[SOIN-04] la prochaine demande se compte après le retour', () => {
     const next = nextRequest(solo(), 'normal', start)!
     expect(next.at).toBeGreaterThan(start + 4 * HOUR)
     // Passée sous le seuil dehors, elle réclame dès son retour.

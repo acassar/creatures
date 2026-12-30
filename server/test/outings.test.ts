@@ -13,4 +13,17 @@ describe('résumé pendant une sortie', () => {
     expect(summarize(data, 1000)).toMatchObject({ need: null, count: 1 })
     expect(summarize(data, 9000)).toMatchObject({ need: 'hunger' })
   })
+
+  it('[SOIN-04] annonce la demande d’une autre créature rentrée que la première', () => {
+    const two = JSON.stringify({
+      state: {
+        creatures: [
+          { id: 1, xp: 100, gauges: { hunger: 100, play: 100 } },
+          { id: 2, xp: 100, gauges: { hunger: 60, play: 100 } },
+        ],
+        nextRequest: { id: 2, need: 'hunger', at: 9000 },
+      },
+    })
+    expect(summarize(two, 9000)).toMatchObject({ id: 1, need: 'hunger' })
+  })
 })
