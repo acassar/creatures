@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isGeneral, menuOnRelaunch } from '../src/core/menu'
+import { DISCORD_URL, isGeneral, menuOnRelaunch } from '../src/core/menu'
 
 describe('les deux menus', () => {
   it("[BUR-04] relancer l'appli ouvre le menu général", () => {
@@ -14,5 +14,9 @@ describe('les deux menus', () => {
     expect(isGeneral('status')).toBe(false)
     expect(isGeneral('box')).toBe(false)
     expect(isGeneral('settings')).toBe(true)
+  })
+
+  it('[AFF-05] le bouton Discord ouvre une invitation que le bureau accepte', () => {
+    expect(DISCORD_URL).toMatch(/^https:\/\/discord\.gg\/[A-Za-z0-9]+$/)
   })
 })

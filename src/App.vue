@@ -3,7 +3,7 @@ import { giftMessage } from './ui/giftReply'
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName, type AccessoryId, type ItemId } from './core/items'
-import { isGeneral, menuOnRelaunch, type Panel } from './core/menu'
+import { DISCORD_URL, isGeneral, menuOnRelaunch, type Panel } from './core/menu'
 import { friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import type { Place } from './core/outings'
@@ -771,6 +771,9 @@ onUnmounted(() => {
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />
       </template>
+      <button v-if="isGeneral(panel)" @click="bridge.openLink(DISCORD_URL)">
+        {{ t('Rejoindre le Discord', 'Join the Discord', 'Zum Discord-Server') }}
+      </button>
       <button v-if="canHide && isGeneral(panel) && state.creatures.length" class="hide" @click="toggleBox">
         {{
           !boxHidden
