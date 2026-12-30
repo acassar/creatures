@@ -7,7 +7,7 @@ mod strip;
 pub fn run() {
     tauri::Builder::default()
         // Deux créatures sur la même sauvegarde s'écraseraient : une seule instance.
-        // La relancer fait revenir les créatures cachées ou envoyées ailleurs.
+        // La relancer ouvre le menu général.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             let _ = tauri::Emitter::emit(app, "tray", "show");
         }))

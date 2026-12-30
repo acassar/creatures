@@ -48,8 +48,11 @@ L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le pa
 
 - Au premier lancement, tu choisis ton pseudo et l'un de trois œufs, chacun avec sa
   rareté. Ce qu'il contient reste tiré au sort.
-- Un clic sur une créature ouvre son panneau (soins, collection, réglages) ; on
+- Un clic sur une créature ouvre **son** menu (soins, nom, sortie, voyage) ; on
   peut la faire glisser. Trois au plus sont affichées, les autres se reposent.
+- Le **menu général** (Collection, Amis, Réglages) s'ouvre en relançant
+  l'application, par l'icône près de l'horloge, ou avec le bouton « Menu » sur la
+  page. « Mes compagnons » y ouvre aussi le menu d'une créature partie ailleurs.
 - Une **créature mystère**, unique, se cache parmi les œufs : à toi de la découvrir.
 - L'onglet **Collection** a un **Carnet** : les espèces et les variantes de couleurs
   obtenues, les autres en silhouette. Il se remplit à l'éclosion.
@@ -71,12 +74,11 @@ L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le pa
   jouer avec elle la réveille quelques minutes.
 - Quand le PC est inactif, le téléphone dont tu te sers prend la main : tes créatures
   et celles de tes amis y arrivent.
-- « Cacher les créatures », en bas du panneau, les retire du bureau sans arrêter
+- « Cacher les créatures », en bas du menu général, les retire du bureau sans arrêter
   le jeu. Elles reviennent avec **Afficher / cacher** dans le menu de l'icône près
   de l'horloge, ou en relançant l'application.
-- **Relancer l'application** alors qu'elle tourne déjà rappelle aussi les
-  créatures envoyées ailleurs (autre écran, autre appareil, chez un ami). Celles
-  en sortie la finissent.
+- Relancer l'application ne rappelle personne : une créature envoyée ailleurs se
+  rappelle depuis son menu (« Rappeler ici »).
 - L'icône près de l'horloge donne les réglages et la pause.
 
 ## Langues

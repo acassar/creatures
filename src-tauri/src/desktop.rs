@@ -76,6 +76,8 @@ struct Floor {
     lift: f64,
     /// Un plein écran le recouvre.
     covered: bool,
+    /// L'écran principal : le menu général s'y ouvre.
+    primary: bool,
 }
 
 fn work_area(monitor: &tauri::Monitor) -> strip::Area {
@@ -125,6 +127,11 @@ fn dock(window: &WebviewWindow) -> tauri::Result<()> {
             full == Some((at.x, at.y)) && m.work_area().position.x == wanted.x + f.left
         })
     };
+    let main = |f: &strip::Floor| {
+        monitors.iter().any(|m| {
+            Some(*m.position()) == primary && m.work_area().position.x == wanted.x + f.left
+        })
+    };
     let floors: Vec<Floor> = floors
         .iter()
         .map(|f| Floor {
@@ -132,6 +139,7 @@ fn dock(window: &WebviewWindow) -> tauri::Result<()> {
             width: f64::from(f.width) / scale,
             lift: f64::from(f.lift) / scale,
             covered: covered(f),
+            primary: main(f),
         })
         .collect();
     window.emit("floors", floors)?;

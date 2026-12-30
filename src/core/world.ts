@@ -82,6 +82,7 @@ export interface Floor {
   lift: number
   /** Une application en plein écran le recouvre. */
   covered?: boolean
+  primary?: boolean
 }
 
 /** Le moniteur sous l'abscisse `x`, ou le plus proche. */

@@ -11,8 +11,8 @@ import { EGG_NAMES, RARITIES, STAGES, VARIANTS } from './labels'
 import NextEgg from './NextEgg.vue'
 import Portrait from './Portrait.vue'
 
-const props = defineProps<{ state: GameState }>()
-const emit = defineEmits<{ show: [id: number, shown: boolean] }>()
+const props = defineProps<{ state: GameState; whereabouts: (c: Creature) => string }>()
+const emit = defineEmits<{ show: [id: number, shown: boolean]; open: [id: number] }>()
 
 const view = ref<'mine' | 'egg' | 'carnet'>('mine')
 const count = computed(() => shownCount(props.state))
@@ -39,7 +39,8 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
       )
     }}
     </p>
-    <label v-for="c in state.creatures" :key="c.id" class="check">
+    <div v-for="c in state.creatures" :key="c.id" class="companion">
+    <label class="check">
       <input
         type="checkbox"
         :checked="c.shown"
@@ -54,5 +55,10 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
         <template v-if="givenName(c)">{{ givenName(c) }} · </template>{{ SPECIES[c.species].name }} · {{ STAGES[stageFor(c.xp)] }} · {{ isUnique(c.species) ? RARITIES.unique : VARIANTS[c.variant] }}
       </span>
     </label>
+    <!-- Son menu : le seul accès quand elle n'est pas à l'écran. -->
+    <button v-if="c.shown" @click="emit('open', c.id)">
+      {{ whereabouts(c) }} ›
+    </button>
+    </div>
   </template>
 </template>

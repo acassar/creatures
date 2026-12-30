@@ -3,12 +3,13 @@ import { giftMessage } from './ui/giftReply'
 import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName, type AccessoryId, type ItemId } from './core/items'
+import { isGeneral, menuOnRelaunch, type Panel } from './core/menu'
 import { friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import type { Place } from './core/outings'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
-import { givenName, title } from './core/title'
+import { title } from './core/title'
 import { t } from './i18n'
 import type { Creature as CreatureState, Need } from './core/types'
 import Box from './ui/Box.vue'
@@ -30,8 +31,6 @@ import { sendingRun, useErrands } from './useErrands'
 import { useGame } from './useGame'
 import { useScenes } from './useScenes'
 import { useTravel, type Resident } from './useTravel'
-
-type Panel = 'status' | 'collection' | 'friends' | 'settings' | 'box' | 'guide'
 
 const game = useGame()
 const { state, settings, fullscreen, ready, loadFailed, syncStatus, friendCode, friends } =
@@ -115,7 +114,7 @@ const current = computed<CreatureState | undefined>(
 const allAway = computed(
   () => bridge.device !== 'desktop' && !!world.value && shown.value.length > 0 && !here.value.length,
 )
-/** Toutes parties en sortie : il ne reste personne à toucher pour ouvrir le menu. */
+/** Toutes parties en sortie : il ne reste personne à toucher. */
 const allOut = computed(() => shown.value.length > 0 && shown.value.every((c) => c.outing))
 
 // Le retour d'une sortie s'annonce une fois par appareil, même page rouverte.
@@ -133,6 +132,11 @@ function openNews() {
   localStorage.setItem(FOUND_KEY, String(at))
   if (creature.shown) selected.value = creature.id
   guest.value = null
+  panel.value = 'status'
+}
+/** Depuis la liste du menu général, y compris pour celle qui n'est pas là. */
+function openCreature(id: number) {
+  selected.value = id
   panel.value = 'status'
 }
 function onVisit(id: number, code: string, minutes: number | null) {
@@ -175,6 +179,22 @@ const panelLeft = computed(() => {
   const side = before >= min + 8 ? before : x + 176
   return Math.max(min + 8, Math.min(side, min + width - 348))
 })
+
+/** Le menu général ne suit aucune créature : en bas à droite de l'écran principal. */
+const general = computed(() => {
+  const main = floors.value.find((f) => f.primary)
+  const right = main ? main.left + main.width : width.value
+  return { left: `${Math.max(main?.left ?? 0, right - 348)}px`, ...above(main?.lift) }
+})
+/** Le menu ouvert : celui de la créature suit la sienne. */
+const place = computed(() =>
+  isGeneral(panel.value)
+    ? general.value
+    : { left: `${panelLeft.value}px`, ...above(monitor.value?.lift) },
+)
+/** En sortie ou ailleurs : ce que la liste des compagnons dit de chacune. */
+const whereabouts = (c: CreatureState) =>
+  c.outing ? t('En sortie', 'Out on a trip', 'Unterwegs') : travel.status(c.id).place
 
 const own = (id: number) => `own-${id}`
 
@@ -374,12 +394,11 @@ async function onTray(tray: TrayAction) {
   } else if (!ready.value) return
   else if (tray === 'pause') game.updateSettings({ paused: !settings.value.paused })
   else if (tray === 'toggle') setHidden(!hidden.value)
-  // L'application relancée : elles reviennent, cachées comme envoyées.
+  // L'application relancée : le menu général. Celles envoyées ailleurs y restent.
   else if (tray === 'show') {
     setHidden(false)
-    travel.recallAll()
-  }
-  else if (tray === 'settings') {
+    panel.value = menuOnRelaunch(panel.value, state.value.creatures.length)
+  } else if (tray === 'settings') {
     setHidden(false)
     panel.value = tray
   }
@@ -609,8 +628,16 @@ onUnmounted(() => {
       }}
       <strong v-if="news.egg">{{ t('… et un œuf !', '… and an egg!', '… und ein Ei!') }}</strong>
     </button>
-    <button v-else-if="(allOut || allAway) && !panel" class="hit elsewhere" @click="panel = 'status'">
+    <button v-else-if="(allOut || allAway) && !panel" class="hit elsewhere" @click="panel = 'collection'">
       {{ allOut ? t('En sortie', 'Out on a trip', 'Unterwegs') : t('Elles sont ailleurs', 'They are elsewhere', 'Sie sind woanders') }}
+    </button>
+    <!-- Sur le bureau, c'est en relançant l'application qu'on l'ouvre. -->
+    <button
+      v-if="bridge.device !== 'desktop' && state.creatures.length && !menuOpen"
+      class="hit elsewhere menu"
+      @click="panel = 'collection'"
+    >
+      ☰ {{ t('Menu', 'Menu', 'Menü') }}
     </button>
     <section v-if="!state.creatures.length && !panel && !visited && !fullscreen" class="panel hit starter" :style="atRight">
       <StarterPanel
@@ -624,19 +651,18 @@ onUnmounted(() => {
     <section
       v-else-if="panel && !fullscreen"
       :class="['panel', 'hit', { full: panel === 'guide' }]"
-      :style="{ left: `${panelLeft}px`, ...above(monitor?.lift) }"
+      :style="place"
     >
-      <header v-if="panel === 'box'" class="bar">
-        <strong class="title">{{ t('Le carton', 'The box', 'Der Karton') }}</strong>
+      <header v-if="!isGeneral(panel)" class="bar">
+        <strong class="title">{{
+          panel === 'box' ? t('Le carton', 'The box', 'Der Karton') : t('Compagnon', 'Companion', 'Gefährte')
+        }}</strong>
         <button class="close" :aria-label="t('Fermer le menu', 'Close menu', 'Menü schließen')" :title="t('Fermer', 'Close', 'Schließen')" @click="panel = null">
           ×
         </button>
       </header>
       <header v-else class="bar">
         <nav class="tabs">
-          <button :aria-pressed="panel === 'status'" @click="panel = 'status'">
-            {{ t('Compagnon', 'Companion', 'Gefährte') }}
-          </button>
           <button :aria-pressed="panel === 'collection' || panel === 'guide'" @click="panel = 'collection'">
             {{ t('Collection', 'Collection', 'Sammlung') }}
           </button>
@@ -671,18 +697,6 @@ onUnmounted(() => {
           @rename="(id, nickname) => game.act({ kind: 'rename', id, nickname })"
           @pet="play(own(current.id), 'joy', 2000)"
         />
-        <label v-if="shown.length > 1">
-          {{ t('Compagnon choisi', 'Selected companion', 'Gewählter Gefährte') }}
-          <select
-            :value="current.id"
-            @change="selected = Number(($event.target as HTMLSelectElement).value)"
-          >
-            <option v-for="c in shown" :key="c.id" :value="c.id">
-              {{ givenName(c) || `${stageFor(c.xp) === 'egg' ? t('Œuf', 'Egg', 'Ei') : title(c)} ${t('n°', 'no.', 'Nr.')} ${c.id}` }} ·
-              {{ c.outing ? t('En sortie', 'Out on a trip', 'Unterwegs') : travel.status(c.id).place }}
-            </option>
-          </select>
-        </label>
         <OutingSection
           :state="state"
           :creature="current"
@@ -696,7 +710,7 @@ onUnmounted(() => {
         <button @click="openGuide">
           {{ t('Guide : XP, œufs et raretés', 'Guide: XP, eggs and rarities', 'Anleitung: XP, Eier, Seltenheit') }}
         </button>
-        <CollectionPanel :state="state" @show="game.show" />
+        <CollectionPanel :state="state" :whereabouts="whereabouts" @show="game.show" @open="openCreature" />
       </template>
       <FriendsPanel
         v-else-if="panel === 'friends'"
@@ -722,7 +736,7 @@ onUnmounted(() => {
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />
       </template>
-      <button v-if="canHide" class="hide" @click="setHidden(true)">
+      <button v-if="canHide && isGeneral(panel)" class="hide" @click="setHidden(true)">
         {{ t('Cacher les créatures', 'Hide the creatures', 'Kreaturen ausblenden') }}
       </button>
     </section>
