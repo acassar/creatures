@@ -21,6 +21,8 @@ export interface SpaceMessage {
   leader: boolean
   /** Code à donner à un ami. */
   friendCode: string
+  /** Un cadeau renvoyé avec le même `id` n'arrive qu'une fois. */
+  once: true
 }
 
 export type PushReply = { ok: true; revision: number } | { ok: false; reason: 'not-leader' | 'invalid' | 'full' | 'storage' }

@@ -49,7 +49,8 @@ export interface MeetReply {
 
 export interface GiftReply {
   ok: boolean
-  reason?: 'not-friend' | 'full' | 'invalid' | 'storage' | 'offline'
+  /** `unconfirmed` : parti, sans réponse ; le renvoyer est sans risque. `pending` : un autre attend. */
+  reason?: 'not-friend' | 'full' | 'invalid' | 'storage' | 'offline' | 'unconfirmed' | 'pending'
 }
 
 export interface Game {
@@ -118,6 +119,8 @@ export function createSync(game: Game, open: typeof io = io) {
     game.status(next)
   }
 
+  /** Le serveur reconnaît un cadeau renvoyé. */
+  let once = false
   let parcels: Parcel[] = []
   let friends: Friend[] = []
   /** Cadeaux que la partie enregistrée contient : le serveur peut les oublier. */
@@ -136,7 +139,8 @@ export function createSync(game: Game, open: typeof io = io) {
     socket?.emit('profile', profileOf(game.state()))
   }
 
-  function onSpace(message: { data: string | null; leader: boolean; friendCode?: string }) {
+  function onSpace(message: { data: string | null; leader: boolean; friendCode?: string; once?: boolean }) {
+    once = !!message.once
     if (!present) socket?.emit('present', false)
     if (message.friendCode) game.friendCode?.(message.friendCode)
     const remote = message.data ? unpackState(message.data, game.today()) : null
@@ -212,6 +216,8 @@ export function createSync(game: Game, open: typeof io = io) {
       // Coupure : chacun continue seul, puis on se réconcilie au retour.
       socket.on('disconnect', () => {
         fresh = true
+        // Pas de renvoi avant d'avoir retrouvé la partie du serveur.
+        once = false
         set('connecting')
         parcels = []
         game.parcels?.([])
@@ -229,6 +235,7 @@ export function createSync(game: Game, open: typeof io = io) {
       })
     },
     disconnect() {
+      once = false
       clearTimeout(retry)
       socket?.disconnect()
       socket = undefined
@@ -242,12 +249,16 @@ export function createSync(game: Game, open: typeof io = io) {
       set('off')
     },
     push,
-    async gift(to: string, gift: GiftContent): Promise<GiftReply> {
+    /** Vrai quand un envoi sans réponse peut être renvoyé. */
+    resends: () => once && !!socket?.connected,
+    /** `id` : le même à chaque essai d'un envoi qui ne doit arriver qu'une fois. */
+    async gift(to: string, gift: GiftContent, id?: string): Promise<GiftReply> {
       if (!socket?.connected) return { ok: false, reason: 'offline' }
+      const resendable = !!id && once
       try {
-        return await socket.timeout(5000).emitWithAck('gift', { to, gift })
+        return await socket.timeout(5000).emitWithAck('gift', { to, gift, ...(id && { id }) })
       } catch {
-        return { ok: false, reason: 'offline' }
+        return { ok: false, reason: resendable ? 'unconfirmed' : 'offline' }
       }
     },
     /** La créature passe le bord de cet écran. */

@@ -50,8 +50,7 @@ L'extension n'existe plus et le serveur la refuse : désinstalle-la depuis le pa
   rareté. Ce qu'il contient reste tiré au sort.
 - Un clic sur une créature ouvre son panneau (soins, collection, réglages) ; on
   peut la faire glisser. Trois au plus sont affichées, les autres se reposent.
-- Le **chien** est unique : il ne sort qu'une fois. Il pue souvent, attire les
-  mouches et fait des crottes, qu'on ramasse d'un clic.
+- Une **créature mystère**, unique, se cache parmi les œufs : à toi de la découvrir.
 - L'onglet **Collection** a un **Carnet** : les espèces et les variantes de couleurs
   obtenues, les autres en silhouette. Il se remplit à l'éclosion.
 - **Prochain œuf**, au même endroit, montre où on en est, les gains du jour et les
@@ -122,8 +121,8 @@ C'est pareil sur PC et sur téléphone, et compté une seule fois pour la partie
   (jardin 10, forêt 20, plage 30), amis 40 (rencontre 20, friandise mangée 10) ;
 - un **œuf tous les 1 200 XP**, soit 5 jours en prenant tout et 12 sans rien faire.
 
-Chaque créature affichée gagne la même XP. Un œuf éclot tout seul en une heure (le
-tout premier en une minute).
+Chaque créature affichée gagne la même XP. Un œuf affiché éclot tout seul en une heure
+(le tout premier en une minute) ; au repos, il attend.
 
 Chaque œuf a sa rareté, qui règle les chances de l'espèce comme de la variante de
 couleurs (en %) :
@@ -154,8 +153,8 @@ L'activité au PC ne donne pas d'XP : elle fait les accessoires et les humeurs.
 Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
 Safari : colle le lien de ta partie dans ses réglages.
 
-La page a aussi les rencontres côte à côte (onglet **Amis**) et les notifications
-(**Réglages**, aucune par défaut) : au plus 1 ou 3 par jour, entre 9 h et 21 h.
+La page a aussi les notifications (**Réglages**, aucune par défaut) : au plus 1 ou 3
+par jour, entre 9 h et 21 h.
 
 ## Amis
 

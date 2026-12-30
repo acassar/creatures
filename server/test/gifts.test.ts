@@ -85,6 +85,17 @@ test('[CAD-03] un cadeau attend l’ami absent, entre amis seulement', async () 
   back.socket.emit('gift-done', { id: back.parcels[0]![0].id })
   await wait()
   expect(back.parcels.at(-1)).toEqual([])
+  // Renvoyé faute de réponse : une seule livraison, même après ouverture.
+  const item = { to: b.friendCode, gift: { kind: 'item', item: 'bow' }, id: 'essai-1' }
+  const replies = await Promise.all([1, 2].map(() => a.socket.emitWithAck('gift', item)))
+  expect(replies).toEqual([{ ok: true }, { ok: true }])
+  await wait()
+  expect(back.parcels.at(-1)).toHaveLength(1)
+  back.socket.emit('gift-done', { id: back.parcels.at(-1)![0].id })
+  await wait()
+  expect(await a.socket.emitWithAck('gift', item)).toEqual({ ok: true })
+  await wait()
+  expect(back.parcels.at(-1)).toEqual([])
 })
 
 test('[AMI-03] en ligne ou absent : rien ne part chez un ami absent', async () => {
