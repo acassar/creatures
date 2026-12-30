@@ -279,7 +279,7 @@ def main():
             for aptitude in [*APTITUDES, *WORN]:
                 left = iter(anchors)
                 sheet([
-                    [accessories.draw(aptitude, N, name, next(left)) for _ in frames]
+                    [accessories.draw(aptitude, N, next(left)) for _ in frames]
                     for frames in ANIMATIONS.values()
                 ]).save(OUT / f'acc-{name}-{stage}-{aptitude}.png')
     for name, rows in items.ICONS.items():
