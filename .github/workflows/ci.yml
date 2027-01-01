@@ -173,6 +173,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node tools/version.mjs)
+          # Deux poussées rapprochées peuvent construire la même version : la première publie.
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then exit 0; fi
           setup=$(ls publication/*-setup.exe)
           jq -n --arg version "$version" --rawfile signature "$setup.sig" \
             --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$(basename "$setup")" \
