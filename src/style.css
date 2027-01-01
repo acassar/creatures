@@ -1106,7 +1106,8 @@ button.toast {
   filter: brightness(0) invert(1);
   opacity: 0.22;
 }
-.carnet .rarity-common {
+.carnet .rarity-common,
+.carnet-soon {
   --tint: #8d96bd;
 }
 

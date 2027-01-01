@@ -281,6 +281,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
   avancé ; le reste est en silhouette, et la créature mystère non obtenue n'est qu'un
   « ? » (MYS-03).
+- **AFF-06** Après les espèces, le carnet a une case « ? » marquée « Bientôt » :
+  d'autres créatures se préparent. Elle ne compte pas dans les totaux.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
   page : il ouvre l'invitation au serveur du jeu dans le navigateur.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
