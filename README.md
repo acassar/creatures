@@ -14,7 +14,8 @@ premier lancement (« Informations complémentaires » puis « Exécuter quand m
 ## Mises à jour
 
 Les nouveautés sortent par versions, décrites dans le [changelog](CHANGELOG.md) ;
-entre deux, `main` ne reçoit que des corrections. L'application la cherche au
+entre deux, `main` ne reçoit que des corrections. L'application PC n'est publiée
+qu'à la sortie d'une version, correctif compris. Elle la cherche au
 lancement puis toutes les heures, l'installe et se relance (jamais par-dessus un
 plein écran, menu ouvert ou créatures cachées). La sauvegarde est conservée. Le numéro est en bas des **Réglages**.
 
@@ -36,7 +37,8 @@ Actions** :
 | Secrets | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | le mot de passe |
 | Variables | `TAURI_UPDATER_PUBKEY` | tout le fichier `creature.key.pub` |
 
-Puis **Actions → CI → Run workflow** sur `main`. Garde une copie de la clé privée et
+Puis **Actions → CI → Run workflow** sur `main` (ne publie que si le numéro de
+version n'a pas encore de publication). Garde une copie de la clé privée et
 du mot de passe hors du dépôt : sans eux, les applications installées ne peuvent
 plus être mises à jour et il faut réinstaller à la main.
 
