@@ -36,7 +36,8 @@ const courier = computed(() => props.couriers.find((c) => c.id === picked.value)
 
 /** Le même numéro tant que rien ne change : un renvoi n'arrive pas deux fois. */
 let id = ''
-watch([text, stamp, () => courier.value?.id], () => (id = ''))
+// La porteuse ne compte pas : elle peut changer seule, et c'est la même lettre.
+watch([text, stamp], () => (id = ''))
 function newId() {
   const bytes = crypto.getRandomValues(new Uint8Array(12))
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')

@@ -114,11 +114,10 @@ export function parseWatcher(raw: any): Watcher | null {
   }
 }
 
-function news(seen: Summary, now: Summary): keyof typeof MESSAGES | null {
+/** Œuf, éclosion ou nouvel âge. */
+function bigNews(seen: Summary, now: Summary): 'egg' | 'hatched' | 'grown' | null {
   if (now.count > seen.count) return 'egg'
-  if (now.id !== seen.id) return null
-  if (now.stage > seen.stage) return now.stage === 1 ? 'hatched' : 'grown'
-  if (now.need && !seen.need) return now.need
+  if (now.id === seen.id && now.stage > seen.stage) return now.stage === 1 ? 'hatched' : 'grown'
   return null
 }
 
@@ -153,7 +152,7 @@ export function decide(
   at: Date,
   visible: boolean,
   waiting: Waiting[] = [],
-): { watcher: Watcher; message?: string } {
+): { watcher: Watcher; message?: string; topic?: Kind } {
   const limits = watcher.limits ?? oldLimits(watcher.max ?? 0)
   const { day, hour } = local(watcher.zone, at)
   const today = watcher.day === day ? watcher.sent : undefined
@@ -161,9 +160,11 @@ export function decide(
   const can = (kind: Kind) => hour >= 9 && hour < 21 && (sent[kind] ?? 0) < limits[kind]
   let next = watcher
   let message: string | undefined
+  let topic: Kind | undefined
   const say = (kind: Kind, key: keyof typeof MESSAGES) => {
     next = { ...next, day, sent: { ...sent, [kind]: (sent[kind] ?? 0) + 1 } }
     message = MESSAGES[key][watcher.lang ?? 'fr']
+    topic = kind
   }
 
   const kindOf = (p: Waiting): Kind => (p.gift.kind === 'letter' ? 'letters' : 'friends')
@@ -181,17 +182,20 @@ export function decide(
   if (!isDeepStrictEqual(known, before)) next = { ...next, parcels: known }
 
   if (now) {
-    const event = watcher.seen && !visible ? news(watcher.seen, now) : null
-    const topic: Kind = event === 'hunger' || event === 'play' ? 'attention' : 'news'
-    const keep = () => {
-      if (!isDeepStrictEqual(watcher.seen, now)) next = { ...next, seen: now }
+    const old = watcher.seen
+    const event = old && !visible ? bigNews(old, now) : null
+    const need = old && !visible && now.id === old.id && !old.need ? now.need : null
+    // Chaque sujet à part : en attente, il garde son ancien état sans retenir l'autre.
+    let seen = now
+    if (event && limits.news) {
+      if (!message && can('news')) say('news', event)
+      else seen = { ...seen, id: old!.id, stage: old!.stage, count: old!.count }
     }
-    if (!event || !limits[topic]) keep()
-    // Déjà une annonce à ce passage : celle-ci attend le suivant.
-    else if (!message && can(topic)) {
-      say(topic, event)
-      next = { ...next, seen: now }
+    if (need && limits.attention) {
+      if (!message && can('attention')) say('attention', need)
+      else seen = { ...seen, need: old!.need }
     }
+    if (!isDeepStrictEqual(old, seen)) next = { ...next, seen }
   }
-  return { watcher: next, ...(message && { message }) }
+  return { watcher: next, ...(message && { message, topic }) }
 }

@@ -405,6 +405,12 @@ function read() {
   p.leaving = true
   run(POSTMAN, [{ to: offEdge, done: () => (postman.value = null) }])
 }
+const canReply = computed(
+  () =>
+    !!reading.value &&
+    state.value.friends.includes(reading.value.from) &&
+    friends.value.some((f) => f.code === reading.value!.from),
+)
 function reply() {
   replyTo.value = reading.value!.from
   reading.value = null
@@ -868,7 +874,7 @@ onUnmounted(() => {
     >
       <p>{{ t(`Lettre de ${reading.name || 'un ami'}`, `Letter from ${reading.name || 'a friend'}`, `Brief von ${reading.name || 'einem Freund'}`) }}</p>
       <div class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${reading.stamp}`)" alt="" />{{ reading.text }}</div>
-      <button @click="reply">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
+      <button v-if="canReply" @click="reply">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
       <button @click="reading = null">{{ t('Fermer', 'Close', 'Schließen') }}</button>
     </section>
     <img

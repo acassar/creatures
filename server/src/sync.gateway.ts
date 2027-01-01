@@ -139,19 +139,19 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const now = summarize(space.stored.data)
     const parcels = space.stored.parcels ?? []
     if (!now && !parcels.length) return
-    const due: { before: Watcher; watcher: Watcher; message: string }[] = []
+    const due: { before: Watcher; watcher: Watcher; message: string; topic?: string }[] = []
     try {
       await this.editWatchers(space, (list) =>
         list.map((w) => {
           if ((this.retryAt.get(w.endpoint) ?? 0) > Date.now()) return w
           const visible = [...space.members.values()].some((m) => m.present && !!w.screen && m.screen === w.screen)
-          const { watcher, message } = decide(w, now, new Date(), visible, parcels)
-          if (message) due.push({ before: w, watcher, message })
+          const { watcher, message, topic } = decide(w, now, new Date(), visible, parcels)
+          if (message) due.push({ before: w, watcher, message, topic })
           return watcher
         }),
       )
-      for (const { before, watcher, message } of due) {
-        const result = await this.pusher.send(watcher, message)
+      for (const { before, watcher, message, topic } of due) {
+        const result = await this.pusher.send(watcher, message, topic)
         if (result === 'gone') {
           await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== watcher.endpoint))
         } else if (result === 'failed') {

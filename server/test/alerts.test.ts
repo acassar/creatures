@@ -84,3 +84,13 @@ describe('notifications par sujet', () => {
 it('[NOTIF-02] a les mêmes bornes que le jeu', () => {
   expect([ALERT_MAX, LETTER_MAX]).toEqual([rules.ALERT_MAX, rules.LETTER_MAX])
 })
+
+it('[NOTIF-02] un sujet éteint ou au quota ne retient pas l’autre', () => {
+  const grownHungry = { ...hungry, stage: 2 }
+  const only = (limits: object): Watcher => ({ ...parseWatcher({ ...raw, limits })!, seen: calm })
+  const muted = decide(only({ letters: 0, attention: 3, friends: 0, news: 0 }), grownHungry, noon, false)
+  expect(muted.message).toBe('Ta créature a faim.')
+  const full = decide(only({ letters: 0, attention: 3, friends: 0, news: 1 }), { ...calm, count: 2 }, noon, false)
+  const next = decide(full.watcher, { ...hungry, count: 3 }, noon, false)
+  expect(next.message).toBe('Ta créature a faim.')
+})
