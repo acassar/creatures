@@ -230,6 +230,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
   la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
   rapporté jusqu'à sa fermeture.
+- **SORT-06** Après les trois lieux, une case « ? » marquée « Bientôt » annonce que
+  d'autres se préparent. Elle ne se touche pas.
 - **OBJ-01** Accessoire avec 15 % (jardin), 35 % (forêt) ou 60 % (plage) de chance,
   sinon un souvenir du lieu. Un accessoire déjà possédé (rangé ou porté) n'est
   jamais rapporté de nouveau.

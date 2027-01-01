@@ -80,6 +80,8 @@ const owned = computed(() =>
         <button v-for="[id, p] in places" :key="id" @click="emit('leave', id)">
           {{ p.name }}<small>{{ p.hours }} h · {{ OUTING_XP[id] }} XP</small>
         </button>
+        <!-- D'autres lieux se préparent : rien à toucher encore. -->
+        <button disabled>?<small>{{ t('Bientôt', 'Soon', 'Bald') }}</small></button>
       </div>
     </template>
     <label v-if="owned.length">

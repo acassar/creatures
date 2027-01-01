@@ -159,3 +159,10 @@ describe('XP et œufs des sorties', () => {
     expect(parseSave(JSON.stringify({ state: nextWeek }), TODAY)!.state.outingEggAt).toBe(now + 7 * 86_400_000)
   })
 })
+
+it('[SORT-06] une case « ? » annonce un lieu à venir, sans se toucher', () => {
+  const source = Object.values(
+    import.meta.glob<string>('../src/ui/OutingSection.vue', { query: '?raw', import: 'default', eager: true }),
+  )[0]!
+  expect(source).toContain("<button disabled>?<small>{{ t('Bientôt', 'Soon', 'Bald') }}</small></button>")
+})
