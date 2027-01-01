@@ -11,7 +11,12 @@ import { EGG_NAMES, RARITIES, STAGES, VARIANTS } from './labels'
 import NextEgg from './NextEgg.vue'
 import Portrait from './Portrait.vue'
 
-const props = defineProps<{ state: GameState; whereabouts: (c: Creature) => string }>()
+const props = defineProps<{
+  state: GameState
+  whereabouts: (c: Creature) => string
+  /** Son éclosion se joue à l'écran : son menu attend. */
+  waiting?: (id: number) => boolean
+}>()
 const emit = defineEmits<{ show: [id: number, shown: boolean]; open: [id: number] }>()
 
 const view = ref<'mine' | 'egg' | 'carnet'>('mine')
@@ -56,7 +61,7 @@ const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX
       </span>
     </label>
     <!-- Son menu : le seul accès quand elle n'est pas à l'écran. -->
-    <button v-if="c.shown" @click="emit('open', c.id)">
+    <button v-if="c.shown" :disabled="waiting?.(c.id)" @click="emit('open', c.id)">
       {{ whereabouts(c) }} ›
     </button>
     </div>

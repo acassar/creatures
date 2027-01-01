@@ -52,6 +52,8 @@ const props = defineProps<{
   errand?: { x: number; carry: string | null }
   /** Position d'apparition, pour une créature qui n'arrive que porter une friandise. */
   from?: number
+  /** Son éclosion reste à montrer : jusque-là, c'est un œuf. */
+  sealed?: boolean
   /** Elle tient une lettre dans la bouche, qu'on n'a pas encore prise. */
   letter?: boolean
   /** Son éclosion reste à montrer, et on peut la voir. */
@@ -114,7 +116,6 @@ const dragging = ref(false)
 /** En route vers sa place dans une scène. */
 const moving = ref(false)
 
-const stage = computed(() => stageFor(props.creature.xp))
 // Une visiteuse ne dort pas la nuit (son maître ne pourrait pas la réveiller), et une
 // course tient éveillée.
 const currentMood = computed(() =>
@@ -144,6 +145,11 @@ watch(
     }, shake)
   },
   { immediate: true },
+)
+
+/** Avant d'éclater, on ne voit que la coquille. */
+const stage = computed(() =>
+  props.sealed && hatch.value !== 'burst' ? 'egg' : stageFor(props.creature.xp),
 )
 
 const walking = computed(
@@ -280,10 +286,8 @@ const envelope = computed(() => {
 // Les accessoires des aptitudes apparaissent à partir de l'enfance.
 const layers = computed(() => {
   const { species, variant, shell, egg } = props.creature
-  // Tant que l'œuf tremble, c'est encore la coquille qu'on voit.
-  const shownStage = hatch.value === 'shake' ? 'egg' : stage.value
-  const base = sheetUrl(species, shownStage, variant, shell, egg)
-  if (shownStage === 'egg' || stage.value === 'egg') return [base]
+  const base = sheetUrl(species, stage.value, variant, shell, egg)
+  if (stage.value === 'egg') return [base]
   const { wearing } = props.creature
   // Ce qu'on lui met prend la place de l'accessoire d'aptitude au même endroit.
   const hidden = wearing === 'glasses' ? 'code' : wearing && HATS.includes(wearing) ? 'creative' : null
@@ -516,7 +520,7 @@ function up() {
         class="body"
         :class="[
           `body-${scene}`,
-          `aura-${stage === 'egg' || hatch === 'shake' ? creature.egg : creature.variant}`,
+          `aura-${stage === 'egg' ? creature.egg : creature.variant}`,
           (hatch || trick) && `flair-body-${tier}`,
           trick && 'trick',
           cue?.leap && `leap-${cue.leap}`,
@@ -539,7 +543,7 @@ function up() {
       <div v-if="effect && !paused && !(errand && walking)" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
         <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
       </div>
-      <div v-if="stage !== 'egg' && hatch !== 'shake' && glints" class="effects glints">
+      <div v-if="stage !== 'egg' && glints" class="effects glints">
         <img v-for="n in glints" :key="n" :src="iconUrl('spark')" :class="`fx fx-${n}`" alt="" />
       </div>
     </div>

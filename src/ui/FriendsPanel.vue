@@ -19,6 +19,8 @@ import { iconUrl, itemUrl } from './sprites'
 import type { GiftReply } from '../sync'
 
 const props = defineProps<{
+  /** Son éclosion reste à voir : elle ne part pas en visite. */
+  pending?: (c: Creature) => boolean
   state: GameState
   code: string
   friends: Friend[]
@@ -173,7 +175,9 @@ async function sendEgg() {
 }
 /** L'ami pour qui on choisit la créature à envoyer. */
 const visiting = ref('')
-const ownCreatures = computed(() => props.state.creatures.filter((c) => c.shown && !c.outing))
+const ownCreatures = computed(() =>
+  props.state.creatures.filter((c) => c.shown && !c.outing && !props.pending?.(c)),
+)
 const picked = ref(0)
 const pick = computed(() => ownCreatures.value.find((c) => c.id === picked.value) ?? ownCreatures.value[0])
 const minutes = ref<number | ''>('')
