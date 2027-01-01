@@ -267,9 +267,13 @@ watch(scene, (now) => {
 watch(hatch, (now) => {
   if (now) sound(now === 'shake' ? 'crack' : `hatch-${tier.value}`)
 })
-watch(bubble, (now, was) => {
-  if (now && !was) sound('request')
-})
+// L'humeur et non la bulle : une caresse cache la bulle un instant, sans nouvelle demande.
+watch(
+  () => ['request', 'bored', 'sulk', 'angry'].includes(currentMood.value),
+  (asking) => {
+    if (asking) sound('request')
+  },
+)
 
 // Symboles animés autour d'elle : [image, nombre].
 const EFFECTS: Partial<Record<string, [Icon, number]>> = {
