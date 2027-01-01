@@ -352,6 +352,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
   page : il ouvre l'invitation au serveur du jeu dans le navigateur. L'accueil de la
   première connexion (OEUF-01) présente aussi le serveur, avec le même bouton.
+- **AFF-07** Petits sons, **coupés par défaut** : « Sons » dans les réglages, choix
+  propre à l'appareil. Caresse et autres joies, repas, jeu, fête, demande, éclosion
+  (plus riche avec la rareté ; la créature mystère a le sien), retour de sortie,
+  cadeau ou lettre qui arrive. Rien pour des créatures cachées, sous un plein écran ou
+  page masquée. Le navigateur n'ouvre le son qu'après un premier toucher ou clic.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.

@@ -5,6 +5,7 @@ import { bridge } from '../bridge'
 import { newSyncKey, splitSyncLink } from '../core/link'
 import { choice, setLang, t, words } from '../i18n'
 import type { Alerts, Demand, Settings } from '../core/types'
+import { setSound, soundOn } from '../sound'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 import AccountSection from './AccountSection.vue'
 import AlertsSection from './AlertsSection.vue'
@@ -119,6 +120,10 @@ function saveSync() {
       <option value="normal">{{ t('Normal (environ 6)', 'Normal (about 6)', 'Normal (etwa 6)') }}</option>
       <option value="demanding">{{ t('Exigeant (environ 11)', 'Demanding (about 11)', 'Anspruchsvoll (etwa 11)') }}</option>
     </select>
+  </label>
+  <label class="check">
+    <input type="checkbox" :checked="soundOn" @change="setSound(($event.target as HTMLInputElement).checked)" />
+    {{ t('Sons', 'Sounds', 'Töne') }}
   </label>
   <label v-if="!phoneOnly" class="check">
     <input
