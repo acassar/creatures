@@ -1,11 +1,12 @@
 /**
  * Cadeaux entre amis : une friandise (à volonté, portée par une créature jusqu'au
- * carton de l'ami), un objet, ou un de ses œufs pas encore éclos. Objets et œufs
+ * carton de l'ami), une lettre, un objet, ou un de ses œufs pas encore éclos. Objets et œufs
  * changent de maison. Le serveur les garde jusqu'à l'ouverture.
  */
 import { visitorCreature, type Visitor } from './friends'
 import { addEgg, newCreature, nextId, reward, shownCount, update, withUnique } from './game'
 import { addItem, isItem, type ItemId } from './items'
+import { isStamp, keepLetters, letterText, type Stamp } from './letters'
 import { MAX_SHOWN, stageFor, AWAKE_SECONDS, TREAT_XP } from './rules'
 import { SPECIES, colorOf } from './species'
 import type { Creature, GameState, Shell, Species, Variant } from './types'
@@ -18,6 +19,8 @@ export type GiftContent =
   | { kind: 'item'; item: ItemId }
   /** L'œuf rare offert pour le Discord, envoyé par le serveur. */
   | { kind: 'welcome' }
+  /** `courier` absent : une porteuse inconnue de cette version. */
+  | { kind: 'letter'; text: string; stamp: Stamp; courier?: Visitor }
 
 /** Ce qu'on choisit d'offrir : la friandise, un de ses œufs ou un de ses objets. */
 export type Offer = { kind: 'treat' } | { kind: 'egg'; id: number } | { kind: 'item'; item: ItemId }
@@ -36,10 +39,13 @@ const VARIANTS = ['common', 'rare', 'epic', 'legendary']
 
 /** `null` si le cadeau n'est pas connu de cette version. */
 export function parseGift(raw: any): GiftContent | null {
-  if (raw?.kind === 'treat') {
-    const courier = raw.courier
-    const known = Array.isArray(courier?.aptitudes) && visitorCreature(-1, courier)
-    return { kind: 'treat', ...(known && { courier: courier as Visitor }) }
+  const courier = Array.isArray(raw?.courier?.aptitudes) && visitorCreature(-1, raw.courier)
+  const carried = courier ? { courier: raw.courier as Visitor } : {}
+  if (raw?.kind === 'treat') return { kind: 'treat', ...carried }
+  if (raw?.kind === 'letter') {
+    const text = letterText(raw.text)
+    if (!text) return null
+    return { kind: 'letter', text, stamp: isStamp(raw.stamp) ? raw.stamp : 'heart', ...carried }
   }
   if (raw?.kind === 'egg' && Object.hasOwn(SPECIES, raw.species) && VARIANTS.includes(raw.variant)) {
     const shell = [1, 2, 3].includes(raw.shell) && { shell: raw.shell as Shell }
@@ -104,8 +110,8 @@ export function give(state: GameState, offer: Offer): GameState {
   return { ...kept, creatures, given: [...state.given, offer.id], trades }
 }
 
-export function openGift(state: GameState, parcel: Parcel): GameState {
-  if (state.opened.includes(parcel.id)) return state
+export function openGift(state: GameState, parcel: Parcel, now: number = Date.now()): GameState {
+  if (state.opened.includes(parcel.id) || state.letters.some((l) => l.id === parcel.id)) return state
   const opened = [...state.opened, parcel.id].slice(-MAX_OPENED)
   const next = { ...state, opened, trades: state.trades + 1 }
   const gift = parcel.gift
@@ -123,6 +129,11 @@ export function openGift(state: GameState, parcel: Parcel): GameState {
     egg.shell = gift.shell ?? 0
     egg.shown = shownCount(state) < MAX_SHOWN
     return { ...next, creatures: [...state.creatures, egg], uniques: withUnique(state.uniques, egg.species) }
+  }
+  if (gift.kind === 'letter') {
+    const { text, stamp } = gift
+    const letter = { id: parcel.id, from: parcel.from, name: parcel.name, text, stamp, at: now }
+    return { ...next, letters: keepLetters([...state.letters, letter]) }
   }
   const treat = { id: parcel.id, from: parcel.name }
   return { ...next, treats: [...state.treats, treat].slice(-MAX_TREATS) }

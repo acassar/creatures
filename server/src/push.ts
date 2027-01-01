@@ -22,11 +22,12 @@ export class Push {
   }
 
   /** `gone` : le téléphone n'est plus abonné. */
-  async send(to: Watcher, body: string): Promise<'sent' | 'gone' | 'failed'> {
+  async send(to: Watcher, body: string, topic?: string): Promise<'sent' | 'gone' | 'failed'> {
     try {
       await sendNotification(
         { endpoint: to.endpoint, keys: to.keys },
-        JSON.stringify({ title: 'Créature', body }),
+        // Un sujet n'efface pas l'annonce d'un autre sur l'écran verrouillé.
+        JSON.stringify({ title: 'Créature', body, tag: topic }),
         {
           vapidDetails: { subject: this.subject, ...(await this.load()) },
           TTL: 12 * 3600,

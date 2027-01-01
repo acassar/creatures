@@ -1869,3 +1869,67 @@ details.day[open] + .track.day {
   .body-hatch-burst,
   .body-hatch-shake .sprite { animation: none !important; }
 }
+
+/* Les notifications : un réglage par sujet. */
+.panel .alert-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.alert-row > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.panel .alert-row input[type='number'] {
+  width: 58px;
+}
+
+/* La lettre dans la bouche. */
+.mouth {
+  position: absolute;
+  width: 33px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.body .mouth {
+  z-index: 1;
+}
+
+/* Écrire et relire des lettres. */
+.panel textarea.letter {
+  width: 100%;
+  resize: vertical;
+}
+.panel .stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.panel .stamps button {
+  padding: 2px;
+}
+.panel .stamps button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.stamp {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+}
+.letter-paper {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 2px solid #beaa8c;
+  border-radius: 8px;
+  background: #fff8e6;
+  color: #211c38;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.letter-paper .stamp {
+  float: right;
+  margin: 0 0 4px 8px;
+}

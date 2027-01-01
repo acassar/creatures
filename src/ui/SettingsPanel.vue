@@ -7,6 +7,7 @@ import { choice, setLang, t, words } from '../i18n'
 import type { Alerts, Demand, Settings } from '../core/types'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 import AccountSection from './AccountSection.vue'
+import AlertsSection from './AlertsSection.vue'
 import CopyField from './CopyField.vue'
 
 const props = defineProps<{
@@ -39,8 +40,9 @@ const STATUS = words<SyncStatus>({
   ],
 })
 
+const alerting = computed(() => Object.values(props.settings.alerts).some((n) => n > 0))
 function setAlerts(alerts: Alerts) {
-  if (alerts !== 'off') bridge.askAlerts?.()
+  if (Object.values(alerts).some((n) => n > 0)) bridge.askAlerts?.()
   emit('update', { alerts })
 }
 
@@ -135,21 +137,11 @@ function saveSync() {
   </label>
 
   <template v-if="bridge.alerts">
-    <label>
-      {{ t('Notifications', 'Notifications', 'Benachrichtigungen') }}
-      <select
-        :value="settings.alerts"
-        @change="setAlerts(($event.target as HTMLSelectElement).value as Alerts)"
-      >
-        <option value="off">{{ t('Aucune', 'None', 'Keine') }}</option>
-        <option value="rare">{{ t('Au plus 1 par jour', 'At most 1 a day', 'Höchstens 1 am Tag') }}</option>
-        <option value="often">{{ t('Au plus 3 par jour', 'At most 3 a day', 'Höchstens 3 am Tag') }}</option>
-      </select>
-    </label>
+    <AlertsSection :alerts="settings.alerts" @update="setAlerts" />
     <p v-if="alertsRefused" class="note">
       {{ t('Le téléphone les bloque : autorise-les dans les réglages du site.', 'The phone blocks them: allow them in the site settings.', 'Das Handy blockiert sie: Erlaube sie in den Website-Einstellungen.') }}
     </p>
-    <p v-else-if="settings.alerts !== 'off' && !settings.sync.key" class="note">
+    <p v-else-if="alerting && !settings.sync.key" class="note">
       {{ t('Elles ont besoin de la synchro (le serveur).', 'They need sync (the server).', 'Sie brauchen die Synchronisierung (den Server).') }}
     </p>
   </template>

@@ -5,15 +5,17 @@ import type { Friend } from '../core/friends'
 import { cleanCode, friendRefusal, type FriendRefusal } from '../core/game'
 import { giftableEggs, type Parcel } from '../core/gifts'
 import { itemName, type ItemId } from '../core/items'
+import type { Stamp } from '../core/letters'
 import { MAX_FRIENDS, stageFor } from '../core/rules'
 import { title } from '../core/title'
-import type { GameState } from '../core/types'
-import { t, words } from '../i18n'
+import type { Creature, GameState } from '../core/types'
+import { lang, t, words } from '../i18n'
 import CopyField from './CopyField.vue'
 import { giftMessage } from './giftReply'
+import LetterForm from './LetterForm.vue'
 import { EGG_NAMES } from './labels'
 import Portrait from './Portrait.vue'
-import { itemUrl } from './sprites'
+import { iconUrl, itemUrl } from './sprites'
 import type { GiftReply } from '../sync'
 
 const props = defineProps<{
@@ -29,6 +31,12 @@ const props = defineProps<{
   giveEgg: (code: string, id: number) => Promise<GiftReply>
   /** Un envoi est en cours. */
   giving: boolean
+  /** Les créatures libres de porter une lettre. */
+  couriers: Creature[]
+  /** Envoie la lettre, portée par cette créature. */
+  write: (code: string, text: string, stamp: Stamp, courier: number, id: string) => Promise<GiftReply>
+  /** « Répondre » sur une lettre qu'on vient de lire : à qui. */
+  replyTo?: string
 }>()
 const emit = defineEmits<{
   act: [action: Action]
@@ -36,8 +44,24 @@ const emit = defineEmits<{
   visit: [id: number, code: string, minutes: number | null]
 }>()
 
-/** Les friandises arrivent toutes seules : il n'y a rien à ouvrir. */
-const gifts = computed(() => props.parcels.filter((p) => p.gift.kind !== 'treat'))
+/**
+ * Friandises et lettres arrivent toutes seules, portées par une créature. Une lettre
+ * dont la porteuse est inconnue ici s'ouvre comme un cadeau.
+ */
+const gifts = computed(() =>
+  props.parcels.filter((p) => p.gift.kind !== 'treat' && !(p.gift.kind === 'letter' && p.gift.courier)),
+)
+/** L'ami à qui l'on écrit. */
+const writing = ref('')
+watch(
+  () => props.replyTo,
+  (code) => code && (writing.value = code),
+  { immediate: true },
+)
+/** Les plus récentes d'abord. */
+const letters = computed(() => [...props.state.letters].reverse())
+const canReply = (code: string) => props.state.friends.includes(code) && !!nameOf(code)
+const day = (at: number) => new Date(at).toLocaleDateString(lang(), { day: 'numeric', month: 'short' })
 
 // Un brouillon local : lié à `state.name`, le champ serait réécrit à chaque
 // battement du jeu, pendant qu'on tape.
@@ -184,6 +208,7 @@ function label({ gift }: Parcel) {
     return t(`un objet : ${name}`, `an item: ${name}`, `einen Gegenstand: ${name}`)
   }
   if (gift.kind === 'welcome') return t('un œuf rare', 'a rare egg', 'ein seltenes Ei')
+  if (gift.kind === 'letter') return t('une lettre', 'a letter', 'einen Brief')
   return gift.kind === 'egg'
     ? t('un œuf', 'an egg', 'ein Ei')
     : t('une friandise', 'a treat', 'ein Leckerli')
@@ -201,6 +226,15 @@ function label({ gift }: Parcel) {
       )
     }}
   </p>
+  <LetterForm
+    v-else-if="writing"
+    :key="writing"
+    :to="nameFor(writing)"
+    :couriers="couriers"
+    :send="(text, stamp, courier, id) => write(writing, text, stamp, courier, id)"
+    :sending="giving"
+    @close="writing = ''"
+  />
   <template v-else-if="gifting">
     <h3>{{ t(`Objet pour ${nameFor(gifting)}`, `Item for ${nameFor(gifting)}`, `Gegenstand für ${nameFor(gifting)}`) }}</h3>
     <fieldset v-if="items.length" class="destinations">
@@ -328,6 +362,9 @@ function label({ gift }: Parcel) {
       </div>
       <div v-if="options === f" class="row actions">
         <template v-if="nameOf(f)">
+          <button @click="writing = f">
+            {{ t('Écrire une lettre', 'Write a letter', 'Brief schreiben') }}
+          </button>
           <button :disabled="sending || giving" @click="sendTreat(f)">
             {{ t('Envoyer une friandise', 'Send a treat', 'Leckerli schicken') }}
           </button>
@@ -346,6 +383,14 @@ function label({ gift }: Parcel) {
       <p v-if="options === f && failed" class="note" role="alert">{{ failed }}</p>
       <p v-if="options === f && given" class="note" role="status">{{ given }}</p>
     </template>
+    <details v-if="letters.length" class="group">
+      <summary>{{ t('Boîte à lettres', 'Mailbox', 'Briefkasten') }} ({{ letters.length }})</summary>
+      <div v-for="l in letters" :key="l.id">
+        <p class="note">{{ l.name || t('Ami', 'Friend', 'Freund') }} · {{ day(l.at) }}</p>
+        <p class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${l.stamp}`)" alt="" />{{ l.text }}</p>
+        <button v-if="canReply(l.from)" @click="writing = l.from">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
+      </div>
+    </details>
     <button :aria-expanded="adding" @click="adding = !adding">{{ t('Ajouter un ami', 'Add a friend', 'Freund hinzufügen') }}</button>
     <template v-if="adding">
       <p>
@@ -364,9 +409,9 @@ function label({ gift }: Parcel) {
       <p class="note">
         {{
           t(
-            "Une fois amis, envoyez-vous des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
-            'Once you are friends, send each other treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
-            'Sobald ihr befreundet seid, schickt euch Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
+            "Une fois amis, envoyez-vous des lettres, des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
+            'Once you are friends, send each other letters, treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
+            'Sobald ihr befreundet seid, schickt euch Briefe, Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
           )
         }}
       </p>
