@@ -7,6 +7,7 @@ import { mouthOf } from '../core/mouths'
 import type { Cue } from '../core/scenes'
 import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
 import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
+import { playSound } from '../sound'
 import { SPECIES } from '../core/species'
 import type { Creature, Mood } from '../core/types'
 import {
@@ -59,6 +60,8 @@ const props = defineProps<{
   letter?: boolean
   /** Son éclosion reste à montrer, et on peut la voir. */
   hatching?: boolean
+  /** Hors de vue (cachée, plein écran) : elle se tait. */
+  muted?: boolean
 }>()
 const emit = defineEmits<{
   select: []
@@ -247,6 +250,26 @@ const bubble = computed<Icon | null>(() =>
     ? need.value
     : null,
 )
+
+/** Elle ne fait du bruit que si on peut la voir (AFF-07). */
+const sound: typeof playSound = (name) => {
+  if (!props.muted) playSound(name)
+}
+watch(
+  () => [props.action, props.turn] as const,
+  ([action]) => {
+    if (action === 'joy' || action === 'eat' || action === 'play') sound(action)
+  },
+)
+watch(scene, (now) => {
+  if (now === 'celebrate') sound('celebrate')
+})
+watch(hatch, (now) => {
+  if (now) sound(now === 'shake' ? 'crack' : `hatch-${tier.value}`)
+})
+watch(bubble, (now, was) => {
+  if (now && !was) sound('request')
+})
 
 // Symboles animés autour d'elle : [image, nombre].
 const EFFECTS: Partial<Record<string, [Icon, number]>> = {
