@@ -4,6 +4,12 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.5 — à venir
 
+- Quatre emplacements pour habiller tes créatures : chapeau, visage, cou et corps.
+- 27 cosmétiques et 21 objets, de commun à légendaire.
+- Fusionne trois objets identiques pour en trouver un plus rare.
+- Réunis les trois souvenirs d'un lieu pour gagner son cosmétique ★.
+- Deux nouveaux carnets : les objets et les cosmétiques.
+
 ## 0.4 (1er janvier 2027)
 
 - Lance des objets à tes créatures : elles courent jouer avec.

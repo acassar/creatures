@@ -13,6 +13,8 @@ export interface Visitor {
   variant: string
   aptitudes: string[]
   wearing?: string
+  /** Les cosmétiques portés, un par emplacement. */
+  worn?: string[]
   /** Allure d'un œuf choisi à l'accueil, de 1 à 3. */
   shell?: number
   /** Rareté de l'œuf. */
@@ -51,6 +53,7 @@ export function parseVisitor(c: any): Visitor | null {
     variant: c.variant,
     aptitudes: c.aptitudes.filter(word).slice(0, 4),
     ...(word(c.wearing) && { wearing: c.wearing }),
+    ...(Array.isArray(c.worn) && { worn: c.worn.filter(word).slice(0, 4) }),
     ...([1, 2, 3].includes(c.shell) && { shell: c.shell as number }),
     ...(word(c.egg) && { egg: c.egg }),
   }

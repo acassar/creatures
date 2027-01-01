@@ -4,6 +4,7 @@ import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
 import { giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { drain, isActive, localDate, newGame, offerStarters, tick } from './core/game'
+import { worn } from './core/items'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
@@ -213,7 +214,7 @@ export function useGame() {
       if (offer.kind === 'egg') return giftableEggs(state.value).some((c) => c.id === offer.id)
       if (offer.kind !== 'item') return true
       const { items, creatures } = state.value
-      return !!items[offer.item] || creatures.some((c) => c.wearing === offer.item)
+      return !!items[offer.item] || creatures.some((c) => worn(c.outfit).some((id) => id === offer.item))
     },
     settled: (reply, offer) => (late.value = { reply, egg: offer.kind === 'egg' }),
   })

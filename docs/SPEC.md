@@ -58,6 +58,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `STAGE_XP.adult` | 9000 |
 | `STAGE_XP.senior` | 18000 |
 | `APTITUDE_MINUTES` | 300 |
+| `FUSION_COUNT` | 3 |
+| `FUSION_COSMETIC_ODDS` | 0.6 |
+| `TRIO_FUSION_ODDS` | 0.05 |
+| `RARE_SOUVENIR_ODDS` | 0.1 |
 | `APTITUDE_SHARE` | 0.2 |
 | `BORED_AFTER` | 900 |
 | `SULK_AFTER` | 1800 |
@@ -214,8 +218,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **APT-02** Une aptitude se voit à partir de 300 min et de 20 % du total ; elles se
   mélangent. Accessoires à partir de l'enfance : lunettes (code), casque (jeu), béret
   (création), notes (musique).
-- **APT-03** Un accessoire porté prend la place de celui d'aptitude au même endroit
-  (lunettes de soleil sur les lunettes ; casquette, fleur ou couronne sur le béret).
+- **APT-03** Un cosmétique porté prend la place de l'accessoire d'aptitude au même
+  endroit : au visage, sur les lunettes ; casquette, fleur, couronne ou chapeau (de
+  paille, à pompon, de fête, de magicien, de pirate, auréole) sur le béret.
 
 ## 8. Sorties, objets et carton
 
@@ -226,28 +231,62 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SORT-03** Dehors : absente de l'écran et de chez les amis, pas de soin ni de
   friandise. Ses jauges baissent (SOIN-04).
 - **SORT-04** Rappelée avant l'heure, elle rentre les mains vides et sans XP.
-- **SORT-05** Au retour : un objet, l'XP, une fête, une annonce, et la trouvaille
+- **SORT-05** Au retour : un objet (et le cosmétique du trio, OBJ-05), l'XP, une fête, une annonce, et la trouvaille
   posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
   la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
   rapporté jusqu'à sa fermeture.
 - **OBJ-01** Accessoire avec 15 % (jardin), 35 % (forêt) ou 60 % (plage) de chance,
-  sinon un souvenir du lieu. Un accessoire déjà possédé (rangé ou porté) n'est
-  jamais rapporté de nouveau.
+  sinon un souvenir du lieu : 45 % pour chacun des deux communs, 10 % pour le rare. Un
+  accessoire déjà possédé (rangé ou porté) n'est jamais rapporté de nouveau.
 
-  | Lieu | Souvenirs | Accessoires |
-  |---|---|---|
-  | Jardin | trèfle, plume, bille | nœud, fleur |
-  | Forêt | gland, champignon, pomme de pin | fleur, écharpe, casquette |
-  | Plage | coquillage, étoile de mer, verre poli | casquette, lunettes, couronne |
+  | Lieu | Souvenirs (le dernier est rare) | Accessoires | Cosmétique ★ du trio |
+  |---|---|---|---|
+  | Jardin | trèfle, plume, bille | nœud, fleur | chapeau de paille |
+  | Forêt | gland, champignon, pomme de pin | fleur, écharpe, casquette | cape de feuilles |
+  | Plage | coquillage, étoile de mer, verre poli | casquette, lunettes, couronne | bouée |
 
-- **OBJ-02** Une créature porte au plus un accessoire ; l'ancien retourne au carton.
-  Les souvenirs ne se portent pas. 999 exemplaires au plus par objet.
+- **OBJ-02** Quatre emplacements : chapeau, visage, cou, corps. Une créature porte au
+  plus un cosmétique par emplacement ; l'ancien retourne au carton. Toutes les espèces
+  portent tout. Les objets ne se portent pas. 999 exemplaires au plus par objet.
+- **OBJ-04** Objets et cosmétiques ont une rareté : commun, rare, épique, légendaire.
+
+  | Emplacement | Commun | Rare | Épique | Légendaire |
+  |---|---|---|---|---|
+  | Chapeau | nœud, fleur, casquette | couronne, bonnet à pompon, chapeau de fête | chapeau de paille ★, chapeau de magicien, chapeau de pirate | auréole |
+  | Visage | | lunettes de soleil, lunettes rondes, moustache | masque de héros | lunettes étoilées |
+  | Cou | écharpe | nœud papillon, grelot | collier de perles | médaille d'or |
+  | Corps | | sac à dos, pull rayé | cape de feuilles ★, bouée ★, cape de héros, petite armure | ailes de fée |
+  | Objets | souvenirs communs | bille, pomme de pin, verre poli, toupie, cerf-volant, petit bateau, message en bouteille, lanterne, clochette | boule à neige, boîte à musique, carte au trésor, perle géante | étoile en bocal, lampe magique |
+
+- **OBJ-05** Trio : les trois souvenirs d'un lieu une fois au carnet (même donnés ou
+  fusionnés depuis, ou reçus d'un ami), la sortie suivante qui rentre de ce lieu
+  rapporte son cosmétique ★, en plus de sa trouvaille. Une seule fois par partie. Ce
+  cosmétique et son nom se marquent « ★ », avec un cadre en pointillés au carnet.
+- **OBJ-06** Deux carnets dans Collection, « Objets » (21) et « Cosmétiques » (27) :
+  ce qu'on a eu au moins une fois reste coché, même donné ou fusionné ; le reste est
+  une silhouette sans nom, avec sa rareté et comment l'avoir.
+- **FUS-01** Trois objets identiques du carton (hors légendaires ; jamais un
+  cosmétique) se fusionnent en une trouvaille. Aucune garantie contre la malchance.
+- **FUS-02** La rareté obtenue, jamais plus basse que celle fusionnée :
+
+  | Fusion | Rare | Épique | Légendaire |
+  |---|---|---|---|
+  | Souvenir commun du jardin | 90 | 9 | 1 |
+  | Souvenir commun de la forêt | 85 | 13 | 2 |
+  | Souvenir commun de la plage | 78 | 18 | 4 |
+  | Objet rare | | 85 | 15 |
+  | Objet épique | | 65 | 35 |
+
+- **FUS-03** Puis 60 % de cosmétique, 40 % d'objet, à chances égales dans la rareté :
+  seulement ceux qui ne viennent ni des lieux ni des trios, et jamais l'objet fusionné.
+  Avec des objets rares, 5 % des fusions donnent d'abord le cosmétique ★ d'un trio
+  déjà débloqué.
 - **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
   l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir. Sur
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
   propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
-- **JEU-01** Tout objet du carton (accessoire ou souvenir) se lance : on le glisse
+- **JEU-01** Tout ce que contient le carton (objet ou cosmétique) se lance : on le glisse
   hors de la liste du carton ouvert, au doigt ou à la souris, et l'élan du geste
   l'envoie. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
   relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
@@ -266,7 +305,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   figées (ni XP, ni jauges, ni éclosion, ni aptitudes).
 - **AFF-02** Deux menus distincts. Toucher une créature ouvre **son** menu (soins,
   nom, sortie, voyage). Le **menu général** a Collection (mes compagnons, prochain
-  œuf, carnet), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
+  œuf, carnet, objets, cosmétiques), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
   près de l'horloge sur PC, par le bouton « Menu » sur la page. « Mes compagnons »
   ouvre aussi le menu de chaque créature affichée, même absente de l'écran, et dit
   où elle est. Toucher à côté, Échap ou « retour » ferme. Une créature se fait
@@ -334,16 +373,18 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   plus à offrir (œuf éclos), il ne part plus : on demande seulement s'il était
   arrivé. Pendant ce temps, aucun autre objet ni œuf ne
   part de cet appareil.
-- **CAD-04** Objet offert (un accessoire non porté ou un souvenir) : un exemplaire par
+- **CAD-04** Objet offert (un cosmétique non porté ou un objet) : un exemplaire par
   envoi, depuis « Options » d'un ami ou en touchant l'objet dans le carton, même vers
   un ami absent. Une créature libre, s'il y en a une, va le prendre au carton et sort
   de l'écran avec, puis revient. Mis sur une créature pendant l'envoi, il lui est
   retiré.
+- **CAD-07** Tout objet et cosmétique se donne. Un dernier exemplaire, un épique ou un
+  légendaire demande une confirmation.
 - **CAD-05** Les cadeaux reçus se voient dans Amis, avec « Ouvrir » ; les friandises
   arrivent seules.
 - **CAD-06** Œuf offert, après confirmation : seulement un œuf pas éclos, jamais sa
-  dernière créature. Il part avec espèce, couleur, rareté et allure, rend son
-  accessoire s'il en a un, et ne revient pas avec une vieille copie de la partie.
+  dernière créature. Il part avec espèce, couleur, rareté et allure, rend ses
+  cosmétiques, et ne revient pas avec une vieille copie de la partie.
 
 ## 11. Synchro, serveur, téléphone et notifications
 
@@ -436,14 +477,16 @@ Rien ici n'est un comportement actuel ni un accord pour le coder.
   posée : un palier ne redonne jamais un œuf.
 - **INT-02** Reproduction : mise de côté. Contrainte posée : elle ne contourne pas le
   tirage de rareté (GEN-04).
-- **INT-03** Objets en double : les échanger contre de l'XP et les fusionner en
-  objets rares, avec des échanges entre amis. Règles à fixer.
+- **INT-03** Échanger les doubles contre de l'XP : laissé de côté pour l'instant.
 - **INT-05** Refaire le système d'envoi de cadeaux : noté, pas lancé.
 - **INT-06** Remplacer les apparences d'aptitude par des cosmétiques rapportés au
   hasard, pour égaliser mobile et PC : noté, pas lancé.
 - **INT-07** Rythme des œufs : « peut-être à revoir ».
 - **INT-08** Téléphone posé en « hub » pour plusieurs usages ; sources en ligne
   (GitHub, Steam) ; IA locale (hors périmètre) : idées, rien de lancé.
+- **INT-09** Plusieurs trouvailles par sortie (une seule pour l'instant, à revoir
+  selon le nombre d'objets) ; liste d'envies visible des amis ; récompense quand une
+  page de carnet est complète.
 
 ## Écarts connus
 

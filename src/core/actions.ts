@@ -11,7 +11,8 @@ import {
   type Gift,
 } from './game'
 import { give, openGift, parseOffer, parseParcel, snack, type Offer, type Parcel } from './gifts'
-import { isAccessory, wear, type AccessoryId } from './items'
+import { fuse } from './fusion'
+import { isAccessory, isObject, isSlot, wear, type AccessoryId, type ObjectId, type Slot } from './items'
 import { isPlace, leave, recall, type Place } from './outings'
 import { parseSave } from './save'
 import type { Activity, GameState, Need, Shell } from './types'
@@ -22,13 +23,15 @@ import type { Activity, GameState, Need, Shell } from './types'
  * partie ce qu'il ne connaît pas (cadeau qui revient, sortie aussitôt annulée).
  * À augmenter avec chaque nouveau geste ou champ de la partie.
  */
-export const STATE_LEVEL = 8
+export const STATE_LEVEL = 9
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }
   | { kind: 'starter'; shell?: Shell; name?: string }
   | { kind: 'shown'; id: number; shown: boolean }
-  | { kind: 'wear'; id: number; accessory: AccessoryId | null }
+  /** `accessory: null` vide l'emplacement `slot`. */
+  | { kind: 'wear'; id: number; accessory: AccessoryId | null; slot?: Slot }
+  | { kind: 'fuse'; item: ObjectId }
   | { kind: 'outing'; id: number; place: Place }
   | { kind: 'comeback'; id: number }
   | { kind: 'name'; name: string }
@@ -49,7 +52,9 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
     case 'shown':
       return setShown(state, action.id, action.shown)
     case 'wear':
-      return wear(state, action.id, action.accessory)
+      return wear(state, action.id, action.accessory, action.slot)
+    case 'fuse':
+      return fuse(state, action.item)
     case 'outing':
       return leave(state, action.id, action.place, Date.now())
     case 'comeback':
@@ -92,9 +97,13 @@ export function parseAction(raw: any): Action | null {
         ? { kind: 'shown', id, shown: raw.shown }
         : null
     case 'wear':
-      return id !== null && (raw.accessory === null || isAccessory(raw.accessory))
-        ? { kind: 'wear', id, accessory: raw.accessory }
+      if (id === null) return null
+      if (isAccessory(raw.accessory)) return { kind: 'wear', id, accessory: raw.accessory }
+      return raw.accessory === null && isSlot(raw.slot)
+        ? { kind: 'wear', id, accessory: null, slot: raw.slot }
         : null
+    case 'fuse':
+      return isObject(raw.item) ? { kind: 'fuse', item: raw.item } : null
     case 'outing':
       return id !== null && isPlace(raw.place) ? { kind: 'outing', id, place: raw.place } : null
     case 'comeback':

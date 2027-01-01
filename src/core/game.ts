@@ -53,6 +53,9 @@ export function newGame(today: string): GameState {
     items: {},
     treats: [],
     found: null,
+    fused: null,
+    seen: [],
+    trios: [],
     outingEggAt: 0,
     day: newDay(today),
     away: false,
@@ -90,7 +93,7 @@ export function newCreature(
     temper: null,
     temperSeconds: 0,
     shown: true,
-    wearing: null,
+    outfit: {},
     outing: null,
   }
 }

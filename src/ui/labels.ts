@@ -1,5 +1,6 @@
 import { t, words } from '../i18n'
 import { isUnique } from '../core/species'
+import { isSpecial, itemRarity, type ItemId, type Slot } from '../core/items'
 import type { Aptitude, Mood, Rarity, Species, Stage, Variant } from '../core/types'
 
 export const MOODS = words<Mood>({
@@ -40,7 +41,7 @@ export const EGG_NAMES = words<Variant>({
   epic: ['Œuf épique', 'Epic egg', 'Episches Ei'],
   legendary: ['Œuf légendaire', 'Legendary egg', 'Legendäres Ei'],
 })
-/** La rareté seule, accordée à « œuf ». */
+/** La rareté seule, accordée à « œuf », « objet » ou « cosmétique ». */
 export const EGG_TIERS = words<Variant>({
   common: ['commun', 'common', 'gewöhnlich'],
   rare: ['rare', 'rare', 'selten'],
@@ -67,3 +68,12 @@ export const APTITUDES = words<Aptitude>({
   creative: ['Créatif', 'Creative', 'Kreativ'],
   music: ['Mélomane', 'Music lover', 'Musikfan'],
 })
+
+export const SLOT_NAMES = words<Slot>({
+  head: ['Chapeau', 'Hat', 'Hut'],
+  face: ['Visage', 'Face', 'Gesicht'],
+  neck: ['Cou', 'Neck', 'Hals'],
+  body: ['Corps', 'Body', 'Körper'],
+})
+/** La rareté d'un objet ou cosmétique ; « ★ » pour celui d'un trio. */
+export const itemTier = (id: ItemId) => `${EGG_TIERS[itemRarity(id)]}${isSpecial(id) ? ' ★' : ''}`

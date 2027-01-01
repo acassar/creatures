@@ -140,9 +140,12 @@ const news = computed(() => {
   const found = state.value.found
   if (!found || found.at === seenFound.value) return null
   const creature = state.value.creatures.find((c) => c.id === found.id)
-  return creature ? { creature, item: found.item, at: found.at, egg: found.egg } : null
+  if (!creature) return null
+  const { item, at, egg, also } = found
+  const names = also ? `${itemName(item)} + ${itemName(also)} ★` : itemName(item)
+  return { creature, item, at, egg, also, names }
 })
-const brought = ref<(Brought & { item: ItemId; egg?: boolean }) | null>(null)
+const brought = ref<(Brought & { item: ItemId; names: string; egg?: boolean }) | null>(null)
 /** Relue à chaque fois : renommée, l'annonce suit. */
 const broughtBy = computed(() => state.value.creatures.find((c) => c.id === brought.value?.id))
 const showBrought = computed(
@@ -151,7 +154,8 @@ const showBrought = computed(
 function openNews() {
   const { creature, at } = news.value!
   // L'annonce disparaît : le menu qu'elle ouvre redit ce qui a été rapporté.
-  brought.value = { id: creature.id, item: news.value!.item, egg: news.value!.egg, list: !creature.shown }
+  const { item, egg, names } = news.value!
+  brought.value = { id: creature.id, item, egg, names, list: !creature.shown }
   seenFound.value = at
   localStorage.setItem(FOUND_KEY, String(at))
   guest.value = null
@@ -795,9 +799,9 @@ onUnmounted(() => {
     <button v-if="news && !panel" class="hit toast" :style="atRight" @click="openNews">
       {{
         t(
-          `${title(news.creature)} est de retour avec : ${itemName(news.item)}`,
-          `${title(news.creature)} is back with: ${itemName(news.item)}`,
-          `${title(news.creature)} ist zurück mit: ${itemName(news.item)}`,
+          `${title(news.creature)} est de retour avec : ${news.names}`,
+          `${title(news.creature)} is back with: ${news.names}`,
+          `${title(news.creature)} ist zurück mit: ${news.names}`,
         )
       }}
       <strong v-if="news.egg">{{ t('… et un œuf !', '… and an egg!', '… und ein Ei!') }}</strong>
@@ -866,9 +870,9 @@ onUnmounted(() => {
         <span>
           {{
             t(
-              `${title(broughtBy)} est de retour avec : ${itemName(brought.item)}. C'est rangé dans le carton.`,
-              `${title(broughtBy)} is back with: ${itemName(brought.item)}. It is in the box.`,
-              `${title(broughtBy)} ist zurück mit: ${itemName(brought.item)}. Es liegt im Karton.`,
+              `${title(broughtBy)} est de retour avec : ${brought.names}. C'est rangé dans le carton.`,
+              `${title(broughtBy)} is back with: ${brought.names}. It is in the box.`,
+              `${title(broughtBy)} ist zurück mit: ${brought.names}. Es liegt im Karton.`,
             )
           }}
           <strong v-if="brought.egg">{{ t('… et un œuf !', '… and an egg!', '… und ein Ei!') }}</strong>
@@ -881,6 +885,7 @@ onUnmounted(() => {
         :give="giveItem"
         :sending="game.offering.value"
         @wear="onTake"
+        @fuse="(item) => game.act({ kind: 'fuse', item })"
         @toss="onToss"
       />
       <Guide v-else-if="panel === 'guide'" />
@@ -900,7 +905,7 @@ onUnmounted(() => {
           :creature="current"
           @leave="onLeave"
           @recall="game.act({ kind: 'comeback', id: current.id })"
-          @wear="(accessory) => game.act({ kind: 'wear', id: current!.id, accessory })"
+          @wear="(accessory, slot) => game.act({ kind: 'wear', id: current!.id, accessory, slot })"
         />
         <TravelPanel v-if="!current.outing" :key="current.id" :travel="travel" :id="current.id" />
       </template>

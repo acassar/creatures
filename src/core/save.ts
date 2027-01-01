@@ -1,7 +1,7 @@
 import { cleanName, newCreature, newGame, shownCount, withUnique } from './game'
 import { MAX_OPENED, MAX_TREATS } from './gifts'
-import { isAccessory, isItem, parseItems } from './items'
-import { parseOuting } from './outings'
+import { isItem, outfitOf, parseItems, worn, type ItemId } from './items'
+import { isPlace, parseOuting } from './outings'
 import { MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES, colorOf } from './species'
 import { TEMPERS } from './temper'
@@ -52,7 +52,8 @@ function parseCreature(raw: any, id: number): Creature {
     temper: TEMPERS.includes(raw?.temper) ? raw.temper : null,
     temperSeconds: num(raw?.temperSeconds, 0),
     shown: raw?.shown !== false,
-    wearing: isAccessory(raw?.wearing) ? raw.wearing : null,
+    // Avant les quatre emplacements, un seul cosmétique : `wearing`.
+    outfit: outfitOf([raw?.wearing, ...Object.values(raw?.outfit ?? {})]),
     outing: parseOuting(raw?.outing),
   }
 }
@@ -91,8 +92,17 @@ function parseState(s: any, today: string): GameState | null {
     .slice(-MAX_TREATS)
   state.found =
     isItem(s.found?.item) && typeof s.found.id === 'number' && typeof s.found.at === 'number'
-      ? { id: s.found.id, item: s.found.item, at: s.found.at, ...(s.found.egg === true && { egg: true }) }
+      ? {
+          id: s.found.id,
+          item: s.found.item,
+          at: s.found.at,
+          ...(s.found.egg === true && { egg: true }),
+          ...(isItem(s.found.also) && { also: s.found.also }),
+        }
       : null
+  state.fused =
+    isItem(s.fused?.item) && typeof s.fused.at === 'number' ? { item: s.fused.item, at: s.fused.at } : null
+  state.trios = [...new Set(strings(s.trios))].filter(isPlace)
   state.day = {
     date: typeof s.day?.date === 'string' ? s.day.date : today,
     xp: {
@@ -125,6 +135,14 @@ function parseState(s: any, today: string): GameState | null {
     .reduce(withUnique, [] as Species[])
   // Un œuf offert ne revient pas avec une vieille copie.
   state.creatures = state.creatures.filter((c) => !state.given.includes(c.id))
+  // Ce qu'on a déjà est au carnet, même venu d'avant les carnets.
+  state.seen = [
+    ...new Set<ItemId>([
+      ...strings(s.seen).filter(isItem),
+      ...(Object.keys(state.items) as ItemId[]),
+      ...state.creatures.flatMap((c) => worn(c.outfit)),
+    ]),
+  ]
   // Au lancement on repart éveillé : pas de fête à chaque démarrage.
   return state
 }

@@ -8,25 +8,30 @@ import { givenName } from '../core/title'
 import type { Creature, GameState } from '../core/types'
 import Carnet from './Carnet.vue'
 import { EGG_NAMES, RARITIES, STAGES, VARIANTS } from './labels'
+import ItemBook from './ItemBook.vue'
 import NextEgg from './NextEgg.vue'
 import Portrait from './Portrait.vue'
 
 const props = defineProps<{ state: GameState; whereabouts: (c: Creature) => string }>()
 const emit = defineEmits<{ show: [id: number, shown: boolean]; open: [id: number] }>()
 
-const view = ref<'mine' | 'egg' | 'carnet'>('mine')
+const view = ref<'mine' | 'egg' | 'carnet' | 'objects' | 'cosmetics'>('mine')
 const count = computed(() => shownCount(props.state))
 const nextEgg = computed(() => xpToNextEgg(props.state.playerXp))
 const locked = (c: Creature) => (c.shown ? count.value <= 1 : count.value >= MAX_SHOWN)
 </script>
 
 <template>
-  <nav class="tabs">
+  <nav class="tabs wrap">
     <button :aria-pressed="view === 'mine'" @click="view = 'mine'">{{ t('Mes compagnons', 'My companions', 'Meine Gefährten') }}</button>
     <button :aria-pressed="view === 'egg'" @click="view = 'egg'">{{ t('Prochain œuf', 'Next egg', 'Nächstes Ei') }}</button>
     <button :aria-pressed="view === 'carnet'" @click="view = 'carnet'">{{ t('Carnet', 'Album', 'Album') }}</button>
+    <button :aria-pressed="view === 'objects'" @click="view = 'objects'">{{ t('Objets', 'Items', 'Gegenstände') }}</button>
+    <button :aria-pressed="view === 'cosmetics'" @click="view = 'cosmetics'">{{ t('Cosmétiques', 'Cosmetics', 'Kosmetik') }}</button>
   </nav>
   <Carnet v-if="view === 'carnet'" :creatures="state.creatures" />
+  <ItemBook v-else-if="view === 'objects'" :state="state" kind="objects" />
+  <ItemBook v-else-if="view === 'cosmetics'" :state="state" kind="cosmetics" />
   <NextEgg v-else-if="view === 'egg'" :state="state" />
   <template v-else>
     <h2>{{ t('Mes compagnons', 'My companions', 'Meine Gefährten') }} ({{ state.creatures.length }})</h2>

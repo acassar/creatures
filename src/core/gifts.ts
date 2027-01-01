@@ -5,7 +5,7 @@
  */
 import { visitorCreature, type Visitor } from './friends'
 import { newCreature, nextId, reward, shownCount, update, withUnique } from './game'
-import { addItem, isItem, type ItemId } from './items'
+import { ACCESSORIES, addItem, isAccessory, isItem, wear, worn, type ItemId } from './items'
 import { MAX_SHOWN, stageFor, AWAKE_SECONDS, TREAT_XP } from './rules'
 import { SPECIES, colorOf } from './species'
 import type { Creature, GameState, Shell, Species, Variant } from './types'
@@ -75,17 +75,21 @@ export function give(state: GameState, offer: Offer): GameState {
   if (offer.kind === 'item') {
     if (state.items[offer.item]) return { ...addItem(state, offer.item, -1), trades }
     // Mis pendant l'envoi : il est déjà chez l'ami, on le retire à qui le porte.
-    const wearer = state.creatures.find((c) => c.wearing === offer.item)
+    const id = offer.item
+    if (!isAccessory(id)) return state
+    const { slot } = ACCESSORIES[id]
+    const wearer = state.creatures.find((c) => c.outfit[slot] === id)
     if (!wearer) return state
-    return { ...update(state, wearer.id, (c) => ({ ...c, wearing: null })), trades }
+    // Retiré, il revient au carton, d'où il part.
+    return { ...addItem(wear(state, wearer.id, null, slot), id, -1), trades }
   }
   // Même éclos entre-temps : il est déjà parti chez l'ami.
   const gone = state.creatures.find((c) => c.id === offer.id)
   const creatures = state.creatures.filter((c) => c.id !== offer.id)
   if (!gone || !creatures.length) return state
   if (!creatures.some((c) => c.shown)) creatures[0] = { ...creatures[0]!, shown: true }
-  // Habillé entre-temps, il rend son accessoire.
-  const kept = gone.wearing ? addItem(state, gone.wearing) : state
+  // Habillé entre-temps, il rend ses cosmétiques.
+  const kept = worn(gone.outfit).reduce((s, id) => addItem(s, id), state)
   return { ...kept, creatures, given: [...state.given, offer.id], trades }
 }
 

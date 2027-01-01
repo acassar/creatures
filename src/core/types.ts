@@ -1,5 +1,5 @@
-import type { AccessoryId, ItemId, Items } from './items'
-import type { Outing } from './outings'
+import type { ItemId, Items, Outfit } from './items'
+import type { Outing, Place } from './outings'
 import type { XpSource } from './rules'
 
 export type Stage = 'egg' | 'baby' | 'child' | 'teen' | 'adult' | 'senior'
@@ -81,8 +81,8 @@ export interface Creature {
   temperSeconds: number
   /** Affichée : elle vit et grandit. Sinon elle se repose, figée. */
   shown: boolean
-  /** L'accessoire qu'elle porte. */
-  wearing: AccessoryId | null
+  /** Les cosmétiques qu'elle porte, un par emplacement. */
+  outfit: Outfit
   /** Partie en sortie : absente de l'écran. Ses jauges baissent ; seul le repos les fige. */
   outing: Outing | null
 }
@@ -101,7 +101,13 @@ export interface GameState {
   /** Friandises reçues, qui attendent dans le carton. */
   treats: { id: string; from: string }[]
   /** La dernière trouvaille rapportée d'une sortie, pour l'annoncer. */
-  found: { id: number; item: ItemId; at: number; egg?: true } | null
+  found: { id: number; item: ItemId; at: number; egg?: true; also?: ItemId } | null
+  /** La dernière trouvaille d'une fusion, pour la montrer à qui l'a demandée. */
+  fused: { item: ItemId; at: number } | null
+  /** Les objets et cosmétiques déjà eus : les carnets. */
+  seen: ItemId[]
+  /** Les lieux dont le trio a déjà rapporté son cosmétique. */
+  trios: Place[]
   /** Quand une sortie a rapporté un œuf pour la dernière fois ; 0 : jamais. */
   outingEggAt: number
   /** Compteurs remis à zéro chaque jour. */
