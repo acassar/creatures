@@ -468,7 +468,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SYNC-07** Le serveur refuse et note un envoi où baisse l'XP du joueur ou d'une
   créature encore présente (une créature offerte peut disparaître). L'appareil
   reprend alors ce qui lui manque, sans rien demander au joueur.
-- **SYNC-08** Sur PC, l'adresse du serveur est préremplie (`https://nukeapps.fr`) ;
+- **SYNC-08** Sur PC, l'adresse du serveur est préremplie (`https://creatures.nukeapps.fr`) ;
   une adresse déjà saisie est gardée, et un code sans adresse (synchro coupée) le reste.
 - **SYNC-09** Le serveur annonce son adresse publique (`PUBLIC_URL`) : l'application
   PC l'adopte d'elle-même, après avoir vérifié que le jeu y répond et y annonce la même adresse, avec le même code de

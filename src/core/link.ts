@@ -15,7 +15,7 @@ export function newSyncKey(): string {
 }
 
 /** Le serveur du jeu : prérempli dans l'application PC. */
-export const SERVER_URL = 'https://nukeapps.fr'
+export const SERVER_URL = 'https://creatures.nukeapps.fr'
 
 const trimmed = (url: string) => url.trim().replace(/\/+$/, '')
 
