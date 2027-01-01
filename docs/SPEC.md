@@ -247,6 +247,19 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
   propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
+- **JEU-01** Tout objet du carton (accessoire ou souvenir) se lance : on le glisse
+  hors de la liste du carton ouvert, au doigt ou à la souris, et l'élan du geste
+  l'envoie. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
+  relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
+- **JEU-02** Les créatures présentes, écloses et libres (les siennes et les
+  visiteuses) courent après et le poussent. Celles qui dorment, boudent, sont
+  fâchées, sont occupées (soin, course, voyage) ou en pause ne jouent pas.
+- **JEU-03** Après 6 touches ou 20 s, la plus proche le rapporte au carton. Sans
+  personne pour jouer, il rentre seul après 4 s.
+- **JEU-04** Un objet lancé n'est jamais perdu : il reste compté dans le carton, et
+  le jeu ne change rien à la partie (ni jauge, ni XP, ni synchro). Chaque écran ne
+  montre que le sien.
+
 ## 9. Affichage, écrans et animations
 
 - **AFF-01** 3 créatures affichées au plus, au moins une. Les autres se reposent,
@@ -286,7 +299,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   écran éteint ne reçoit rien.
 - **DEP-04** Sur le serveur, l'ordre des écrans et les ordres survivent au
   redémarrage ; à la fin d'un ordre, elle rentre à l'accueil (écran du meneur).
-- **SCN-01** Deux créatures écloses, de bonne humeur et libres jouent ensemble :
+- **SCN-01** Deux créatures écloses, de bonne humeur et libres jouent ensemble (pas
+  pendant qu'un objet est lancé, JEU-02) :
   salut (d'abord), balle, goûter, danse, saute-mouton, poursuite, sieste. Toutes les
   8 à 18 s avec un ami, 90 à 240 s entre compagnons. Rien n'est enregistré.
 

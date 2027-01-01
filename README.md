@@ -202,6 +202,9 @@ Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : sal
 balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses
 et de bonne humeur. Tes compagnons le font aussi entre eux, plus rarement.
 
+**Jouer** : glisse un objet hors du carton ouvert et lance-le. Les créatures courent après,
+le poussent, puis le rapportent. Rien n'est perdu ni gagné.
+
 ## Vie privée
 
 Le programme au premier plan est classé (code, jeu, création, autre) puis oublié.
