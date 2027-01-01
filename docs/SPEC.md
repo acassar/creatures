@@ -110,7 +110,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **OEUF-02** Un œuf tous les 1 200 XP du joueur, sans limite de nombre de
   créatures. Une longue absence peut en donner plusieurs d'un coup.
 - **OEUF-03** Un œuf **affiché** éclot seul en 1 h, application ouverte ou fermée ;
-  le tout premier en 1 min. Un œuf au repos n'avance pas, **c'est voulu** : arrivé
+  le tout premier en 1 min (l'œuf offert pour le Discord,
+  CPT-04, arrivé entre-temps, ne le ralentit pas). Un œuf au repos n'avance pas, **c'est voulu** : arrivé
   quand 3 créatures sont affichées, il attend qu'on l'affiche. Il se fissure dans le
   dernier tiers.
 - **OEUF-04** Un œuf a une rareté : commun 65 %, rare 24 %, épique 9 %, légendaire
