@@ -50,16 +50,18 @@ const taker = computed<Creature | undefined>(
   () => takers.value.find((c) => c.id === chosen.value) ?? takers.value[0],
 )
 /** La fusion demandée d'ici, puis son animation : la liste attend qu'elle surgisse. */
-let asked: ObjectId | null = null
+// Sans réponse du meneur, la demande expire : une fusion faite ailleurs ne s'anime pas ici.
+const ASK_MS = 10_000
+let asked: { item: ObjectId; until: number } | null = null
 const show = ref<{ from: ObjectId; to: ItemId; at: number; revealed: boolean } | null>(null)
 function fuse(item: ObjectId) {
-  asked = item
+  asked = { item, until: Date.now() + ASK_MS }
   emit('fuse', item)
 }
 watch(
   () => props.state.fused?.at,
   (at) => {
-    const from = asked
+    const from = asked && Date.now() < asked.until ? asked.item : null
     asked = null
     if (!at || !from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     show.value = { from, to: props.state.fused!.item, at, revealed: false }
