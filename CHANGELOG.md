@@ -2,7 +2,7 @@
 
 Ce que chaque version apporte aux joueurs.
 
-## 0.5 (1er janvier 2027)
+## 0.5 — à venir
 
 - Les sorties et le carnet annoncent un lieu et une créature à venir.
 - À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
@@ -12,7 +12,6 @@ Ce que chaque version apporte aux joueurs.
 - « Ajouter un ami » explique qu’il faut échanger les deux codes.
 - Écris des lettres à tes amis : une créature les porte dans sa bouche.
 - Les notifications se règlent par sujet : lettres, attention, amis, grandes nouvelles.
-- Une éclosion attend que tu la voies : d’ici là, ta créature reste un œuf.
 - Quatre emplacements pour habiller tes créatures : chapeau, visage, cou et corps.
 - 27 cosmétiques et 21 objets, de commun à légendaire.
 - Fusionne trois objets identiques pour en trouver un plus rare.
