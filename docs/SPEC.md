@@ -249,6 +249,19 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
   propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
+- **JEU-01** Tout objet du carton (accessoire ou souvenir) se lance : on le glisse
+  hors de la liste du carton ouvert, au doigt ou à la souris, et l'élan du geste
+  l'envoie. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
+  relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
+- **JEU-02** Les créatures présentes, écloses et libres (les siennes et les
+  visiteuses) courent après et le poussent. Celles qui dorment, boudent, sont
+  fâchées, sont occupées (soin, course, voyage) ou en pause ne jouent pas.
+- **JEU-03** Après 6 touches ou 20 s, la plus proche le rapporte au carton. Sans
+  personne pour jouer, il rentre seul après 4 s.
+- **JEU-04** Un objet lancé n'est jamais perdu : il reste compté dans le carton, et
+  le jeu ne change rien à la partie (ni jauge, ni XP, ni synchro). Chaque écran ne
+  montre que le sien.
+
 ## 9. Affichage, écrans et animations
 
 - **AFF-01** 3 créatures affichées au plus, au moins une. Les autres se reposent,
@@ -288,7 +301,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   écran éteint ne reçoit rien.
 - **DEP-04** Sur le serveur, l'ordre des écrans et les ordres survivent au
   redémarrage ; à la fin d'un ordre, elle rentre à l'accueil (écran du meneur).
-- **SCN-01** Deux créatures écloses, de bonne humeur et libres jouent ensemble :
+- **SCN-01** Deux créatures écloses, de bonne humeur et libres jouent ensemble (pas
+  pendant qu'un objet est lancé, JEU-02) :
   salut (d'abord), balle, goûter, danse, saute-mouton, poursuite, sieste. Toutes les
   8 à 18 s avec un ami, 90 à 240 s entre compagnons. Rien n'est enregistré.
 
@@ -398,7 +412,12 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **MAJ-01** Chaque changement sur `main` publie une version signée. L'application PC
   la cherche au lancement puis toutes les heures et l'installe seule, jamais
   par-dessus un plein écran, un menu ouvert ou des créatures cachées. La page prend
-  la version du serveur au rechargement et affiche sa date de construction.
+  la version du serveur au rechargement et affiche son numéro et sa date de
+  construction.
+- **MAJ-02** Les nouveautés sortent par versions numérotées (0.4, 0.5, puis 1.0),
+  quand le propriétaire le demande : elles attendent sur la branche `dev` et arrivent
+  toutes ensemble sur `main`. Seule une correction urgente va droit sur `main`.
+  `CHANGELOG.md` dit, pour les joueurs, ce que chaque version apporte.
 - **GUIDE-01** Dans Collection, le bouton « Guide » résume XP, œufs, raretés et âges :
   dans sa fenêtre sur PC, en plein écran ailleurs. Ses chiffres viennent de
   `rules.ts`, sauf les durées du catalogue (issues de simulations, écrites en dur, à

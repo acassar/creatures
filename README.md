@@ -13,7 +13,8 @@ premier lancement (« Informations complémentaires » puis « Exécuter quand m
 
 ## Mises à jour
 
-Chaque changement sur `main` publie une version. L'application la cherche au
+Les nouveautés sortent par versions, décrites dans le [changelog](CHANGELOG.md) ;
+entre deux, `main` ne reçoit que des corrections. L'application la cherche au
 lancement puis toutes les heures, l'installe et se relance (jamais par-dessus un
 plein écran, menu ouvert ou créatures cachées). La sauvegarde est conservée. Le numéro est en bas des **Réglages**.
 
@@ -201,6 +202,9 @@ Elle gagne 10 XP, dans les 40 XP quotidiens des amis.
 Une créature en visite rejoint l'une des tiennes et elles jouent ensemble : salut,
 balle, goûter, danse, saute-mouton, poursuite, sieste. Il faut qu'elles soient écloses
 et de bonne humeur. Tes compagnons le font aussi entre eux, plus rarement.
+
+**Jouer** : glisse un objet hors du carton ouvert et lance-le. Les créatures courent après,
+le poussent, puis le rapportent. Rien n'est perdu ni gagné.
 
 ## Vie privée
 
