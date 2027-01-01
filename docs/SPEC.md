@@ -140,7 +140,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   d'effets d'un cran à l'autre (commune 2,8 s, rare 4 s, épique 5,6 s, légendaire
   7,4 s). Chaque appareil la montre une fois, quand la créature y est visible : un
   œuf éclos application fermée ou au repos éclate sous les yeux au retour. Un œuf
-  jamais vu en coquille sur l'appareil ne la rejoue pas.
+  jamais vu en coquille sur l'appareil ne la rejoue pas. Elle attend aussi que le
+  joueur soit actif. Jusqu'à la fin, la créature ne se touche pas, ne court pas et ne
+  joue pas. Si l'appareil demande moins d'animations, l'éclosion et les tours ne
+  sont pas joués.
 - **RARE-06** Au-delà de la commune, la même rareté anime aussi les joies (caresse,
   repas, jeu, fête), un tour fait de soi-même toutes les 15 à 35 s d'humeur contente,
   et une traînée à la marche : bond et anneau (rare), pirouette (épique), salto et

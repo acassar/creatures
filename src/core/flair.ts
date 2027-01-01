@@ -12,6 +12,9 @@ export function flairOf(species: Species, variant: Variant): Rarity {
   return ORDER.indexOf(kind) >= ORDER.indexOf(color) ? kind : color
 }
 
+/** La commune n'a que son éclosion : ni tours, ni traînée, ni gerbe sur ses joies. */
+export const showsOff = (tier: Rarity) => tier !== 'common'
+
 /** Durées d'une éclosion, en millisecondes : l'œuf tremble, puis éclate. */
 export const HATCH_SHOW: Record<Rarity, { shake: number; burst: number }> = {
   common: { shake: 1200, burst: 1600 },
@@ -25,10 +28,15 @@ export const HATCH_SHOW: Record<Rarity, { shake: number; burst: number }> = {
 export const TRICK_MS = 1600
 export const TRICK_EVERY_MS = { min: 15_000, max: 35_000 }
 
+type Seen = { id: number; species: Species; variant: Variant; egg: Variant; shell: number; xp: number }
+
+/** Les numéros recommencent à chaque partie : la clé dit aussi ce que l'œuf contient. */
+export const eggKey = (c: Omit<Seen, 'xp'>) => `${c.id}:${c.species}:${c.variant}:${c.egg}:${c.shell}`
+
 /**
  * Les œufs dont cet appareil n'a pas encore montré l'éclosion : ceux qu'il a vus
  * en coquille, tant qu'ils existent. Une créature déjà éclose n'y entre jamais.
  */
-export function awaiting(seen: number[], creatures: { id: number; xp: number }[]): number[] {
-  return creatures.filter((c) => c.xp < STAGE_XP.baby || seen.includes(c.id)).map((c) => c.id)
+export function awaiting(seen: string[], creatures: Seen[]): string[] {
+  return creatures.filter((c) => c.xp < STAGE_XP.baby || seen.includes(eggKey(c))).map(eggKey)
 }

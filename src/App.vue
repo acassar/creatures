@@ -96,7 +96,11 @@ const pageVisible = ref(document.visibilityState === 'visible')
 const seePage = () => (pageVisible.value = document.visibilityState === 'visible')
 document.addEventListener('visibilitychange', seePage)
 onUnmounted(() => document.removeEventListener('visibilitychange', seePage))
-const watching = computed(() => pageVisible.value && !hidden.value && !game.fullscreen.value)
+const watching = computed(
+  () => pageVisible.value && !hidden.value && !game.fullscreen.value && !state.value.away,
+)
+/** Son éclosion reste à montrer : jusque-là, elle ne joue pas, ne court pas, ne s'ouvre pas. */
+const unhatched = (r: Resident) => !r.owner && hatches.due(r.creature)
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
 const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
@@ -319,7 +323,9 @@ const offEdge = () => (boxLeft.value < width.value / 2 ? -144 : width.value)
 function courier(): Resident | undefined {
   const gap = (r: Resident) => Math.abs((lefts[r.key] ?? 0) - atBox())
   return here.value
-    .filter((r) => stageFor(r.creature.xp) !== 'egg' && !busy(r.key) && !travel.leaveTo(r))
+    .filter(
+      (r) => stageFor(r.creature.xp) !== 'egg' && !unhatched(r) && !busy(r.key) && !travel.leaveTo(r),
+    )
     .sort((a, b) => gap(a) - gap(b))[0]
 }
 /** Elle l'emporte, si elle est restée libre pendant l'envoi (ni repas, ni habillage). */
@@ -457,6 +463,7 @@ const { toy, chase, poses, grab } = useToy({
           lifted.value !== r.key &&
           !actions[r.key]?.name &&
           !busy(r.key) &&
+          !unhatched(r) &&
           !travel.leaveTo(r) &&
           !travel.covered(places[r.key]) &&
           (!mine || !settings.value.paused)
@@ -490,6 +497,7 @@ const scenes = useScenes({
   free: (r) =>
     !actions[r.key]?.name &&
     !busy(r.key) &&
+    !unhatched(r) &&
     !chase[r.key] &&
     !dragging.value &&
     !hidden.value &&
@@ -565,6 +573,8 @@ function onDismiss() {
   guest.value = null
 }
 function open(r: Resident) {
+  // Tant que l'œuf tremble, rien ne dit ce qu'il cache.
+  if (unhatched(r)) return
   if (!r.owner) return select(r.creature)
   if (guest.value === r.key) {
     guest.value = null
@@ -717,8 +727,8 @@ onUnmounted(() => {
       :exit="r.exit"
       :cue="cues[r.key]"
       :errand="errands[r.key] ?? chase[r.key]"
-      :hatching="!r.owner && !r.exit && watching && !travel.covered(places[r.key]) && hatches.due(r.creature)"
-      @hatched="hatches.done(r.creature.id)"
+      :hatching="unhatched(r) && !r.exit && watching && !travel.covered(places[r.key])"
+      @hatched="hatches.done(r.creature)"
       @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"

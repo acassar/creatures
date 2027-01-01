@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { HATCH_SHOW, TRICK_EVERY_MS, TRICK_MS, flairOf } from '../core/flair'
+import { HATCH_SHOW, TRICK_EVERY_MS, TRICK_MS, flairOf, showsOff } from '../core/flair'
 import { mood, requests } from '../core/game'
 import type { Cue } from '../core/scenes'
 import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
@@ -129,6 +129,11 @@ watch(
     window.clearTimeout(hatchTimer)
     hatch.value = due ? 'shake' : null
     if (!due) return
+    // Moins d'animations demandées : elle est simplement éclose.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hatch.value = null
+      return emit('hatched')
+    }
     const { shake, burst } = HATCH_SHOW[tier.value]
     hatchTimer = window.setTimeout(() => {
       hatch.value = 'burst'
@@ -201,7 +206,7 @@ let trickTimer: number | undefined
 function planTrick() {
   const { min, max } = TRICK_EVERY_MS
   trickTimer = window.setTimeout(() => {
-    showing.value = tier.value !== 'common' && CONTENT.includes(scene.value) && !walking.value && !props.paused
+    showing.value = showsOff(tier.value) && CONTENT.includes(scene.value) && !walking.value && !props.paused
     trickTimer = window.setTimeout(() => {
       showing.value = false
       planTrick()
@@ -211,7 +216,7 @@ function planTrick() {
 /** Sa rareté se voit à chaque joie, et dans ses tours. */
 const trick = computed(
   () =>
-    tier.value !== 'common' &&
+    showsOff(tier.value) &&
     !walking.value &&
     // Un saut de scène ou un atterrissage passent avant.
     !props.cue?.leap &&
@@ -406,7 +411,8 @@ onMounted(() => {
       return
     }
     if (target.value === null) {
-      if (Math.random() >= 0.006) return
+      // Un tour commencé se finit sur place.
+      if (showing.value || Math.random() >= 0.006) return
       const sides = (['left', 'right'] as const).filter((s) => props.neighbors[s])
       const free = !props.owner && !bounds && Date.now() - born > SETTLE_MS
       if (free && sides.length && Math.random() < TRAVEL_ODDS) {
@@ -516,7 +522,7 @@ function up() {
       </div>
       <Flair v-if="hatch === 'burst'" :tier="tier" kind="hatch" :ms="HATCH_SHOW[tier].burst" />
       <Flair v-else-if="trick && !paused" :key="`trick-${turn}`" :tier="tier" kind="trick" />
-      <Flair v-else-if="walking && !errand && tier !== 'common'" :tier="tier" kind="trail" :facing-left="facingLeft" />
+      <Flair v-else-if="walking && !errand && showsOff(tier)" :tier="tier" kind="trail" :facing-left="facingLeft" />
       <div v-if="effect && !paused && !(errand && walking)" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
         <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
       </div>

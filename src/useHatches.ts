@@ -1,14 +1,14 @@
 import { ref, watch, type Ref } from 'vue'
-import { awaiting } from './core/flair'
+import { awaiting, eggKey } from './core/flair'
 import { stageFor } from './core/rules'
 import type { Creature, GameState } from './core/types'
 
 const KEY = 'creatures-eggs'
 
-function load(): number[] {
+function load(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return Array.isArray(saved) ? saved.filter((id) => typeof id === 'number') : []
+    return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : []
   } catch {
     return []
   }
@@ -20,7 +20,7 @@ function load(): number[] {
  */
 export function useHatches(state: Ref<GameState>, ready: Ref<boolean>) {
   const eggs = ref(load())
-  function keep(next: number[]) {
+  function keep(next: string[]) {
     if (next.join() === eggs.value.join()) return
     eggs.value = next
     localStorage.setItem(KEY, JSON.stringify(next))
@@ -32,7 +32,7 @@ export function useHatches(state: Ref<GameState>, ready: Ref<boolean>) {
     { immediate: true },
   )
   return {
-    due: (c: Creature) => eggs.value.includes(c.id) && stageFor(c.xp) !== 'egg',
-    done: (id: number) => keep(eggs.value.filter((other) => other !== id)),
+    due: (c: Creature) => eggs.value.includes(eggKey(c)) && stageFor(c.xp) !== 'egg',
+    done: (c: Creature) => keep(eggs.value.filter((other) => other !== eggKey(c))),
   }
 }
