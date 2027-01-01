@@ -13,7 +13,12 @@ function discord() {
     console.warn('ACCOUNT_SECRET trop court (32 caractères au moins) : comptes éteints.')
     return undefined
   }
-  return { clientId, clientSecret, guildId, publicUrl: url.replace(/\/+$/, ''), secret, api }
+  const publicUrl = url.replace(/\/+$/, '')
+  // L'application PC n'ouvre que cette forme (voir src-tauri/src/desktop.rs).
+  if (!/^https:\/\/[A-Za-z0-9.:-]+$/.test(publicUrl)) {
+    console.warn('PUBLIC_URL doit être https://ton-domaine, sans chemin : sinon l’appli PC n’ouvrira pas la connexion.')
+  }
+  return { clientId, clientSecret, guildId, publicUrl, secret, api }
 }
 
 export function config() {

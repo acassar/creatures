@@ -426,14 +426,16 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
   chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus.
 - **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
-  les réglages permettent de la reprendre sur un autre appareil. Si l'appareil a déjà
+  les réglages permettent de la reprendre sur un autre appareil (sur PC, une fois
+  l'adresse du serveur renseignée). Si l'appareil a déjà
   une autre partie, une confirmation est demandée avant de la quitter.
 - **CPT-03** Un compte garde une seule partie, une partie n'a qu'un compte. « Retirer
   le compte » (second clic) détache les deux ; la partie reste.
 - **CPT-04** Les membres du serveur Discord du jeu (règles acceptées) reçoivent un œuf
   **rare** offert, ouvert depuis les cadeaux : une fois par compte Discord et une fois
   par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Son
-  contenu est tiré une fois pour toutes, comme un œuf rare ordinaire (GEN-04).
+  tirage est fixé à l'envoi, comme un œuf rare ordinaire (GEN-04 ; une créature
+  unique obtenue entre-temps n'en sort plus).
 - **CPT-05** De Discord, le serveur ne garde qu'une empreinte du numéro de compte : ni
   pseudo, ni e-mail, ni jeton d'accès.
 

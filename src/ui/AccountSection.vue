@@ -37,6 +37,11 @@ const MESSAGES = words({
     'No game is linked to this account yet. Start playing with sync on, then sign in.',
     'Mit diesem Konto ist noch kein Spiel verbunden. Spiele mit Synchronisierung los und melde dich dann an.',
   ],
+  there: [
+    'Un œuf rare t’attend dans la partie du compte : reprends-la pour l’ouvrir.',
+    'A rare egg is waiting in the account’s game: resume it to open it.',
+    'Im Spiel des Kontos wartet ein seltenes Ei: Setz es fort, um es zu öffnen.',
+  ],
   'game-taken': ['Cette partie est déjà liée à un autre compte Discord.', 'This game is already linked to another Discord account.', 'Dieses Spiel ist schon mit einem anderen Discord-Konto verbunden.'],
   wrong: ['Code incorrect.', 'Wrong code.', 'Falscher Code.'],
   expired: ['La demande a expiré : recommence.', 'The request expired: start again.', 'Die Anfrage ist abgelaufen: Fang neu an.'],
@@ -97,6 +102,8 @@ const finish = () =>
     cancel()
     if (reply.result === 'resume') {
       // Rien à perdre sur cet appareil : on reprend tout de suite.
+      // L'œuf attend dans la partie du compte, pas dans celle-ci.
+      if (reply.egg === 'sent') message.value = 'there'
       if (props.hasGame) other.value = reply.key!
       else emit('resume', reply.key!)
       return
@@ -111,6 +118,7 @@ const finish = () =>
 function resume() {
   const key = other.value
   other.value = ''
+  message.value = null
   emit('resume', key)
 }
 
