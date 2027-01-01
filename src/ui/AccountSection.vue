@@ -175,6 +175,15 @@ const forget = () =>
               )
         }}
       </p>
+      <p v-if="!linked" class="note">
+        {{
+          t(
+            'Tu rejoins le Discord plus tard ? Reviens ici et touche « Recevoir mon œuf ».',
+            'Joining the Discord later? Come back here and tap “Get my egg”.',
+            'Du trittst dem Discord später bei? Komm hierher zurück und tippe auf „Mein Ei holen“.',
+          )
+        }}
+      </p>
       <p v-if="needsSync" class="note">
         {{ t('Crée d’abord un code de synchro.', 'Create a sync code first.', 'Erstelle zuerst einen Sync-Code.') }}
       </p>
