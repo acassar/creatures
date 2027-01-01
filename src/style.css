@@ -1554,3 +1554,31 @@ details.day[open] + .track.day {
 .toast.late {
   z-index: 3;
 }
+
+/* L'objet lancé hors du carton : on peut le rattraper. */
+.toy {
+  position: absolute;
+  z-index: 2;
+  object-fit: contain;
+  image-rendering: pixelated;
+  cursor: grab;
+  touch-action: none;
+}
+.toy.held {
+  cursor: grabbing;
+}
+.home .toy {
+  margin-bottom: 8dvh;
+}
+.panel.throwing {
+  visibility: hidden;
+}
+/* Glisser en biais ou de côté lance l'objet ; de haut en bas, la liste défile. */
+.panel .row > button.pick {
+  touch-action: pan-y;
+}
+.panel .pick .thing {
+  padding: 6px;
+  margin: -6px;
+  touch-action: none;
+}

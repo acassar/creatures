@@ -17,6 +17,8 @@ import {
 } from './core/menu'
 import { friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
+import { mood } from './core/game'
+import { TOY_SIZE } from './core/toy'
 import type { Place } from './core/outings'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
@@ -41,6 +43,7 @@ import { useAlerts } from './useAlerts'
 import { sendingRun, useErrands } from './useErrands'
 import { useGame } from './useGame'
 import { useScenes } from './useScenes'
+import { useToy } from './useToy'
 import { useTravel, type Resident } from './useTravel'
 
 const game = useGame()
@@ -421,12 +424,46 @@ const errandsTimer = window.setInterval(() => {
 onUnmounted(() => {
   window.clearInterval(errandsTimer)
 })
+// Un objet glissé hors du carton : il se lance, et elles jouent avec.
+const homeMargin = () => (isHome ? window.innerHeight * 0.08 : 0)
+const { toy, chase, poses, grab } = useToy({
+  xs: lefts,
+  players: () =>
+    residents.value
+      .filter((r) => {
+        const mine = !r.owner
+        const feeling = mood(r.creature, mine && state.value.away, mine ? Date.now() : undefined)
+        return (
+          !r.exit &&
+          stageFor(r.creature.xp) !== 'egg' &&
+          !['sleep', 'sulk', 'angry'].includes(feeling) &&
+          !actions[r.key]?.name &&
+          !busy(r.key) &&
+          !travel.leaveTo(r) &&
+          !travel.covered(places[r.key]) &&
+          (!mine || !settings.value.paused)
+        )
+      })
+      .map((r) => ({ key: r.key, area: travel.bounds(r) })),
+  box: atBox,
+  ground: (x) => travel.floor(x)?.lift ?? 0,
+  margin: homeMargin,
+  gone: (item, x) =>
+    !state.value.items[item] || hidden.value || fullscreen.value || !!travel.covered(x),
+  image: itemUrl,
+  drag: onDrag,
+  overBox: (x, y) => !!document.elementsFromPoint(x, y).some((el) => el.closest('.box')),
+})
+/** Le menu reste là, invisible, tant que le geste qui en sort n'est pas fini. */
+const throwing = computed(() => toy.value?.phase === 'held')
+watch(throwing, (now, was) => was && !now && (panel.value = null))
 const scenes = useScenes({
   residents,
   xs: lefts,
   free: (r) =>
     !actions[r.key]?.name &&
     !busy(r.key) &&
+    !chase[r.key] &&
     !dragging.value &&
     !hidden.value &&
     !fullscreen.value &&
@@ -438,7 +475,7 @@ const scenes = useScenes({
     travel.bounds(r) ??
     (floors.value.some((f) => f.covered) ? (travel.floor((lefts[r.key] ?? 0) + 72) ?? null) : null),
   away: computed(() => state.value.away),
-  quiet: () => panel.value !== null || guest.value !== null,
+  quiet: () => panel.value !== null || guest.value !== null || toy.value !== null,
 })
 const { cues, ball } = scenes
 function play(key: string, name: AnimationName, ms: number) {
@@ -644,7 +681,7 @@ onUnmounted(() => {
       :creature="r.creature"
       :away="!r.owner && state.away"
       :start="STARTS[i % STARTS.length]!"
-      :action="actions[r.key]?.name ?? null"
+      :action="actions[r.key]?.name ?? poses[r.key] ?? null"
       :turn="actions[r.key]?.turn ?? 0"
       :paused="!r.owner && settings.paused"
       :owner="r.owner"
@@ -655,7 +692,7 @@ onUnmounted(() => {
       :enter="r.enter"
       :exit="r.exit"
       :cue="cues[r.key]"
-      :errand="errands[r.key]"
+      :errand="errands[r.key] ?? chase[r.key]"
       @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
@@ -681,6 +718,20 @@ onUnmounted(() => {
       :errand="errands[DELIVERY]"
       @move="places[DELIVERY] = (lefts[DELIVERY] = $event) + 72"
       @drag="onDrag"
+    />
+    <img
+      v-if="toy && toy.phase !== 'carried'"
+      :class="['toy', 'hit', toy.phase]"
+      :src="itemUrl(toy.item)"
+      :alt="itemName(toy.item)"
+      draggable="false"
+      :style="{
+        left: `${toy.x - TOY_SIZE / 2}px`,
+        bottom: `${(travel.floor(toy.x)?.lift ?? 0) + toy.h}px`,
+        width: `${TOY_SIZE}px`,
+        height: `${TOY_SIZE}px`,
+      }"
+      @pointerdown.prevent="$event.button === 0 && grab(toy.item, $event)"
     />
     <img
       v-if="falling && !boxFloor?.covered"
@@ -757,7 +808,7 @@ onUnmounted(() => {
     </section>
     <section
       v-else-if="panel && !fullscreen"
-      :class="['panel', 'hit', { full: panel === 'guide' }]"
+      :class="['panel', 'hit', { full: panel === 'guide', throwing }]"
       :style="place"
     >
       <header v-if="!isGeneral(panel)" class="bar">
@@ -814,6 +865,7 @@ onUnmounted(() => {
         :give="giveItem"
         :sending="game.offering.value"
         @wear="onTake"
+        @toss="grab"
       />
       <Guide v-else-if="panel === 'guide'" />
       <template v-else-if="panel === 'status' && current">

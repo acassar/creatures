@@ -21,6 +21,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   wear: [id: number, accessory: AccessoryId]
+  /** L'objet est tiré hors de la liste : il suit le pointeur et se lance. */
+  toss: [item: ItemId, e: PointerEvent]
 }>()
 
 /** Celles qui peuvent venir se servir. */
@@ -40,7 +42,29 @@ const open = ref<ItemId | null>(null)
 /** Les amis des deux côtés, les seuls à pouvoir recevoir. */
 const receivers = computed(() => props.friends.filter((f) => props.state.friends.includes(f.code)))
 const result = ref('')
+/** Un geste qui a lancé l'objet n'est pas un toucher. */
+let tossed = false
+function down(id: ItemId, e: PointerEvent) {
+  tossed = false
+  if (e.button !== 0) return
+  const move = (to: PointerEvent) => {
+    if (to.pointerId !== e.pointerId) return
+    if (Math.hypot(to.clientX - e.clientX, to.clientY - e.clientY) < 8) return
+    stop()
+    tossed = true
+    emit('toss', id, to)
+  }
+  const stop = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', stop)
+    window.removeEventListener('pointercancel', stop)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', stop)
+  window.addEventListener('pointercancel', stop)
+}
 function toggle(id: ItemId) {
+  if (tossed) return void (tossed = false)
   open.value = open.value === id ? null : id
   result.value = ''
 }
@@ -71,6 +95,15 @@ async function send(code: string, id: ItemId) {
       )
     }}
   </p>
+  <p v-if="items.length" class="note">
+    {{
+      t(
+        'Glisse un objet hors du carton pour le lancer.',
+        'Drag an item out of the box to throw it.',
+        'Zieh einen Gegenstand aus dem Karton, um ihn zu werfen.',
+      )
+    }}
+  </p>
   <label v-if="takers.length > 1">
     {{ t('Qui se sert', 'Who takes it', 'Wer bedient sich') }}
     <select :value="taker?.id" @change="chosen = Number(($event.target as HTMLSelectElement).value)">
@@ -79,8 +112,8 @@ async function send(code: string, id: ItemId) {
   </label>
   <template v-for="i in items" :key="i.id">
     <div class="row">
-      <button class="pick" :aria-expanded="open === i.id" @click="toggle(i.id)">
-        <img class="thing" :src="itemUrl(i.id)" alt="" />
+      <button class="pick" :aria-expanded="open === i.id" @pointerdown="down(i.id, $event)" @click="toggle(i.id)">
+        <img class="thing" :src="itemUrl(i.id)" alt="" draggable="false" />
         <span>{{ itemName(i.id) }}<template v-if="i.count > 1"> × {{ i.count }}</template></span>
       </button>
       <button v-if="isAccessory(i.id)" :disabled="!taker || sending" @click="emit('wear', taker!.id, i.id)">
