@@ -410,7 +410,12 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **MAJ-01** Chaque changement sur `main` publie une version signée. L'application PC
   la cherche au lancement puis toutes les heures et l'installe seule, jamais
   par-dessus un plein écran, un menu ouvert ou des créatures cachées. La page prend
-  la version du serveur au rechargement et affiche sa date de construction.
+  la version du serveur au rechargement et affiche son numéro et sa date de
+  construction.
+- **MAJ-02** Les nouveautés sortent par versions numérotées (0.4, 0.5, puis 1.0),
+  quand le propriétaire le demande : elles attendent sur la branche `dev` et arrivent
+  toutes ensemble sur `main`. Seule une correction urgente va droit sur `main`.
+  `CHANGELOG.md` dit, pour les joueurs, ce que chaque version apporte.
 - **GUIDE-01** Dans Collection, le bouton « Guide » résume XP, œufs, raretés et âges :
   dans sa fenêtre sur PC, en plein écran ailleurs. Ses chiffres viennent de
   `rules.ts`, sauf les durées du catalogue (issues de simulations, écrites en dur, à

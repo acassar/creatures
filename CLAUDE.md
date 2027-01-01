@@ -18,6 +18,23 @@ touchées **avant** de coder.
   code pas et ne les corrige pas de toi-même. Un écart découvert s'y ajoute.
 - La créature mystère ne se présente jamais à un joueur qui ne l'a pas (MYS-03).
 
+## Versions (MAJ-02)
+
+`main` est ce que les joueurs ont ; `dev` prépare la version suivante.
+
+- Une PR de nouveauté part de `dev` et vise `dev` (squash). Elle ajoute, si un joueur
+  voit la différence, une ligne sous la version « à venir » de `CHANGELOG.md`.
+- Une correction urgente part de `main` et vise `main`, avec sa ligne sous la
+  version en cours. Puis `main` est fusionnée dans `dev`.
+- La version sort seulement quand le propriétaire le demande (« on sort ») : sur
+  `dev`, on date son entrée du changelog et on passe le numéro dans
+  `src-tauri/tauri.conf.json`, `package.json`, `package-lock.json`,
+  `src-tauri/Cargo.toml` et `Cargo.lock` ; puis une PR `dev` → `main`, fusionnée par
+  un **commit de fusion** (pas de squash, sinon les branches divergent). Donne alors
+  au propriétaire l'annonce Discord, en français, tirée du changelog, et rappelle-lui
+  de mettre le serveur à jour.
+- L'annonce ne nomme jamais la créature mystère (MYS-03).
+
 ## Revue de PR
 
 La revue vérifie, et bloque sinon :
