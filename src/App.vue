@@ -42,6 +42,7 @@ import ScreensPanel from './ui/ScreensPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
 import { iconUrl, itemUrl, type AnimationName } from './ui/sprites'
+import { playSound } from './sound'
 import { useAlerts } from './useAlerts'
 import { sendingRun, useErrands } from './useErrands'
 import { useGame } from './useGame'
@@ -171,6 +172,15 @@ const brought = ref<(Brought & { item: ItemId; names: string; egg?: boolean }) |
 const broughtBy = computed(() => seen.value.creatures.find((c) => c.id === brought.value?.id))
 const showBrought = computed(
   () => !!brought.value && !!broughtBy.value && showsBrought(brought.value, panel.value, current.value?.id),
+)
+/** Rien ne sonne pour des créatures cachées ou sous un plein écran (AFF-07). */
+const muted = computed(() => hidden.value || game.fullscreen.value)
+// Un retour de sortie, un cadeau ou une lettre : un carillon.
+watch(
+  () => [news.value?.at, ...game.parcels.value.map((p) => p.id)].filter((id) => id !== undefined),
+  (now, was) => {
+    if (!muted.value && now.some((id) => !was.includes(id))) playSound('news')
+  },
 )
 function openNews() {
   const { creature, at } = news.value!
@@ -828,6 +838,7 @@ onUnmounted(() => {
       :errand="errands[r.key] ?? chase[r.key]"
       :sealed="unhatched(r)"
       :hatching="unhatched(r) && !r.exit && watching && !travel.covered(places[r.key])"
+      :muted="muted || !!travel.covered(places[r.key])"
       @hatched="hatches.done(r.creature)"
       @select="open(r)"
       @move="moved(r, $event)"
@@ -852,6 +863,7 @@ onUnmounted(() => {
       :enter="null"
       :exit="null"
       :errand="errands[DELIVERY]"
+      :muted="muted || !!travel.covered(places[DELIVERY])"
       @move="places[DELIVERY] = (lefts[DELIVERY] = $event) + 72"
       @drag="onDrag"
     />
@@ -875,6 +887,7 @@ onUnmounted(() => {
       :exit="null"
       :errand="errands[POSTMAN] ?? (postman.leaving ? undefined : { x: postX(), carry: null })"
       :letter="!postman.leaving"
+      :muted="muted || !!travel.covered(places[POSTMAN])"
       @select="read"
       @move="places[POSTMAN] = (lefts[POSTMAN] = $event) + 72"
       @drag="onDrag"

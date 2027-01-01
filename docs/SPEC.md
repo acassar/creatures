@@ -353,6 +353,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
   page : il ouvre l'invitation au serveur du jeu dans le navigateur. L'accueil de la
   première connexion (OEUF-01) présente aussi le serveur, avec le même bouton.
+- **AFF-07** Petits sons, **coupés par défaut** : « Sons » dans les réglages, choix
+  propre à l'appareil. Caresse et autres joies, repas, jeu, fête, demande, éclosion
+  (plus riche avec la rareté ; la créature mystère a le sien), retour de sortie,
+  cadeau ou lettre qui arrive. Rien pour des créatures cachées, sous un plein écran ou
+  page masquée. Le navigateur n'ouvre le son qu'après un premier toucher ou clic.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.
@@ -500,7 +505,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **CPT-01** Compte facultatif, par Discord, réglé sur le serveur (sans réglage, rien
   ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
-  chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus.
+  chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus. Le même retour
+  de Discord reçu deux fois réaffiche le même code.
 - **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
   les réglages permettent de la reprendre sur un autre appareil (sur PC,
   l'adresse est préremplie, SYNC-08). Si l'appareil a déjà
@@ -509,7 +515,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   le compte » (second clic) détache les deux ; la partie reste.
 - **CPT-04** Les membres du serveur Discord du jeu (règles acceptées) reçoivent un œuf
   **rare** offert, ouvert depuis les cadeaux : une fois par compte Discord et une fois
-  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Son
+  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Avant la
+  connexion, le jeu dit qu'on peut le recevoir après avoir rejoint le Discord, par
+  « Recevoir mon œuf ». Son
   tirage est fixé à l'envoi, comme un œuf rare ordinaire (GEN-04 ; une créature
   unique obtenue entre-temps n'en sort plus).
 - **CPT-05** De Discord, le serveur ne garde qu'une empreinte du numéro de compte : ni

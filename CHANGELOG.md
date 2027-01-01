@@ -5,6 +5,8 @@ Ce que chaque version apporte aux joueurs.
 ## 0.6 — à venir
 
 - Le menu d’une créature a un bouton « Menu » pour ouvrir le menu général.
+- Des petits sons, à activer dans les réglages.
+- Le jeu précise que l’œuf rare se reçoit aussi en rejoignant le Discord plus tard.
 
 ## 0.5 (1er janvier 2027)
 
@@ -22,6 +24,7 @@ Ce que chaque version apporte aux joueurs.
 - Fusionne trois objets identiques pour en trouver un plus rare.
 - Réunis les trois souvenirs d'un lieu pour gagner son cosmétique ★.
 - Deux nouveaux carnets : les objets et les cosmétiques.
+- Correction : la connexion Discord n'échoue plus si la page de retour s'ouvre deux fois.
 
 ## 0.4 (1er janvier 2027)
 
