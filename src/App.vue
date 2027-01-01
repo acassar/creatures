@@ -102,10 +102,10 @@ const watching = computed(
 )
 /** Son éclosion reste à montrer : jusque-là, elle ne joue pas, ne court pas, ne s'ouvre pas. */
 const unhatched = (r: Resident) => !r.owner && hatches.due(r.creature)
+/** Éclosion à voir sur cet appareil ; partie sur un autre écran, elle se montre telle quelle. */
+const pending = (c: CreatureState) => hatches.due(c) && !travel.status(c.id).away
 /** Ce que listes, carnet et menus montrent : l'éclosion à voir y est encore un œuf. */
-const seen = computed(() => ({ ...state.value, creatures: sealed(state.value.creatures, hatches.due) }))
-/** Pour les amis : on ne l'offre ni ne l'envoie avant de l'avoir vue. */
-const friendly = computed(() => ({ ...state.value, creatures: state.value.creatures.filter((c) => !hatches.due(c)) }))
+const seen = computed(() => ({ ...state.value, creatures: sealed(state.value.creatures, pending) }))
 /** Ici et pas encore éclose à l'écran : son menu attend, comme un toucher. */
 const waiting = (id: number) => residents.value.some((r) => r.creature.id === id && unhatched(r))
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
@@ -932,7 +932,7 @@ onUnmounted(() => {
           @recall="game.act({ kind: 'comeback', id: current.id })"
           @wear="(accessory) => game.act({ kind: 'wear', id: current!.id, accessory })"
         />
-        <TravelPanel v-if="!current.outing" :key="current.id" :travel="travel" :id="current.id" />
+        <TravelPanel v-if="!current.outing && !pending(current)" :key="current.id" :travel="travel" :id="current.id" />
       </template>
       <template v-else-if="panel === 'collection'">
         <button @click="openGuide">
@@ -942,7 +942,8 @@ onUnmounted(() => {
       </template>
       <FriendsPanel
         v-else-if="panel === 'friends'"
-        :state="friendly"
+        :state="state"
+        :pending="pending"
         :code="friendCode"
         :friends="friends"
         :parcels="game.parcels.value"

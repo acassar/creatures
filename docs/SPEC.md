@@ -141,7 +141,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   7,4 s). Chaque appareil la montre une fois, quand la créature y est visible : un
   œuf éclos application fermée ou au repos éclate sous les yeux au retour. Un œuf
   jamais vu en coquille sur l'appareil ne la rejoue pas. Elle attend aussi que le
-  joueur soit actif. Jusqu'à la fin, elle reste un œuf sur l'appareil
+  joueur soit actif. Jusqu'à la fin, sauf partie sur un autre écran, elle reste un œuf sur l'appareil
   (écran, compagnons, carnet, menus) : elle ne court pas, ne joue pas, ne se sert pas
   au carton, ne s'offre ni ne s'envoie chez un ami ; à l'écran, elle ne se touche pas
   et son menu ne s'ouvre pas non plus par la liste des compagnons. Si l'appareil demande moins d'animations, l'éclosion et les tours ne
