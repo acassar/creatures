@@ -10,6 +10,41 @@ permissions:
   contents: read
 
 jobs:
+  # L'application PC ne se construit qu'à la sortie d'une version : quand le numéro
+  # de tauri.conf.json n'a pas encore de publication (MAJ-01).
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sortie: ${{ steps.lire.outputs.sortie }}
+      rust: ${{ steps.lire.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: lire
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          AVANT: ${{ github.event.before }}
+        run: |
+          version=$(node tools/version.mjs)
+          tag=$(git ls-remote --tags origin "refs/tags/v$version")
+          if [ -z "$tag" ]; then sortie=true; else sortie=false; fi
+          # Hors sortie, le code Rust n'est vérifié que s'il change.
+          if [ -n "$PR" ]; then
+            fichiers=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          else
+            # Pas de commit précédent connu (nouvelle branche, lancement à la main) : on vérifie.
+            fichiers=$(git diff --name-only "$AVANT" HEAD 2>/dev/null || echo src-tauri/)
+          fi
+          if grep -qE '^(src-tauri/|tools/version\.mjs|\.github/workflows/)' <<< "$fichiers"; then rust=true; else rust=false; fi
+          echo "sortie=$sortie" >> "$GITHUB_OUTPUT"
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Version::$version, à publier : $sortie, Rust à vérifier : $rust"
+
   interface:
     runs-on: ubuntu-latest
     steps:
@@ -40,6 +75,8 @@ jobs:
         working-directory: .
 
   windows:
+    needs: version
+    if: needs.version.outputs.sortie == 'true' || needs.version.outputs.rust == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +106,7 @@ jobs:
       # vraie clé ne sert que sur main ; ailleurs, une clé jetable vérifie que la
       # signature fonctionne.
       - name: Construire l'installeur
+        if: needs.version.outputs.sortie == 'true'
         shell: bash
         env:
           PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
@@ -88,6 +126,7 @@ jobs:
       # Vérifie que l'installeur fonctionne sur un Windows vierge. Les résultats
       # sont écrits en annotations, lisibles sans ouvrir le journal.
       - name: Essayer l'installeur
+        if: needs.version.outputs.sortie == 'true'
         shell: pwsh
         run: |
           $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
@@ -104,6 +143,7 @@ jobs:
           Stop-Process -Id $run.Id
           Write-Output "::notice title=Essai::installation et lancement réussis ($($app.Name) actif après 15 s)"
       - uses: actions/upload-artifact@v4
+        if: needs.version.outputs.sortie == 'true'
         with:
           name: creature-installeur-windows
           path: |
@@ -113,8 +153,8 @@ jobs:
 
   # Publie la version que l'application vient chercher.
   publication:
-    needs: [interface, serveur, windows]
-    if: github.ref == 'refs/heads/main' && vars.TAURI_UPDATER_PUBKEY != ''
+    needs: [version, interface, serveur, windows]
+    if: needs.version.outputs.sortie == 'true' && github.ref == 'refs/heads/main' && vars.TAURI_UPDATER_PUBKEY != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -133,6 +173,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node tools/version.mjs)
+          # Deux poussées rapprochées peuvent construire la même version : la première publie.
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then exit 0; fi
           setup=$(ls publication/*-setup.exe)
           jq -n --arg version "$version" --rawfile signature "$setup.sig" \
             --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$(basename "$setup")" \

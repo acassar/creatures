@@ -148,8 +148,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   7,4 s). Chaque appareil la montre une fois, quand la créature y est visible : un
   œuf éclos application fermée ou au repos éclate sous les yeux au retour. Un œuf
   jamais vu en coquille sur l'appareil ne la rejoue pas. Elle attend aussi que le
-  joueur soit actif. Jusqu'à la fin, la créature ne se touche pas, ne court pas et ne
-  joue pas. Si l'appareil demande moins d'animations, l'éclosion et les tours ne
+  joueur soit actif. Jusqu'à la fin, sauf partie sur un autre écran, elle reste un œuf sur l'appareil
+  (écran, compagnons, carnet, menus) : elle ne court pas, ne joue pas, ne se sert pas
+  au carton, ne s'offre ni ne s'envoie chez un ami ; à l'écran, elle ne se touche pas
+  et son menu ne s'ouvre pas non plus par la liste des compagnons. Si l'appareil demande moins d'animations, l'éclosion et les tours ne
   sont pas joués.
 - **RARE-06** Au-delà de la commune, la même rareté anime aussi les joies (caresse,
   repas, jeu, fête), un tour fait de soi-même toutes les 15 à 35 s d'humeur contente,
@@ -519,8 +521,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 ## 13. Versions, langues et guide
 
-- **MAJ-01** Chaque changement sur `main` publie une version signée. L'application PC
-  la cherche au lancement puis toutes les heures et l'installe seule, jamais
+- **MAJ-01** L'application PC n'est construite et publiée, signée, qu'à la sortie
+  d'une version (correctif compris) : quand le numéro de `tauri.conf.json` change.
+  Elle la cherche au lancement puis toutes les heures et l'installe seule, jamais
   par-dessus un plein écran, un menu ouvert ou des créatures cachées. La page prend
   la version du serveur au rechargement et affiche son numéro et sa date de
   construction.
