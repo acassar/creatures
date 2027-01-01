@@ -1,8 +1,8 @@
 // Reçoit les notifications, page fermée. Aucun cache : la page vient du serveur.
 self.addEventListener('push', (event) => {
-  const { title, body } = event.data.json()
+  const { title, body, tag = 'creature' } = event.data.json()
   event.waitUntil(
-    self.registration.showNotification(title, { body, icon: '/icone.png', tag: 'creature' }),
+    self.registration.showNotification(title, { body, icon: '/icone.png', tag }),
   )
 })
 
