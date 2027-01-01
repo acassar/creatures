@@ -229,11 +229,13 @@ export function drain(
 ): GameState {
   const gap = state.drainedAt ? Math.max(0, now - state.drainedAt) : 0
   if (!state.creatures.length) return { ...state, drainedAt: now }
-  // Le tout premier œuf : il n'y a encore que lui.
-  const first = state.creatures.length === 1
+  // Le tout premier œuf : il n'y a encore que lui. L'œuf offert pour le Discord, arrivé
+  // avant son éclosion, ne le ralentit pas.
+  const own = state.creatures.filter((c) => !c.bound)
+  const first = (c: Creature) => state.creatures.length === 1 || (own.length === 1 && own[0] === c)
   const creatures = state.creatures.map((c) => {
     if (!c.shown) return c
-    if (stageFor(c.xp) === 'egg') return hatch(c, gap, first)
+    if (stageFor(c.xp) === 'egg') return hatch(c, gap, first(c))
     // En sortie aussi, les jauges baissent : seul le repos les fige.
     if (!gap) return c
     const gauges = { ...c.gauges }

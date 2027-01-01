@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { giftableEggs, openGift, parseParcel } from '../src/core/gifts'
-import { newCreature, newGame } from '../src/core/game'
+import { drain, newCreature, newGame } from '../src/core/game'
+import { STAGE_XP } from '../src/core/rules'
 import { parseSave } from '../src/core/save'
 
 const parcel = parseParcel({ id: 'colis-1', from: 'discord', name: 'Discord', gift: { kind: 'welcome' } })!
@@ -13,6 +14,14 @@ describe('œuf offert', () => {
     expect(egg).toMatchObject({ egg: 'rare', xp: 0, bound: true, shown: true })
     expect(openGift(playing(), parcel).creatures[1]).toEqual(egg)
     expect(openGift(first, parcel)).toBe(first)
+  })
+
+  it('[OEUF-03] ne ralentit pas le tout premier œuf, et garde son heure', () => {
+    const first = { ...newCreature(1, 'cat'), xp: 30 }
+    const state = openGift({ ...newGame('2027-01-02'), creatures: [first], drainedAt: 1000 }, parcel)
+    const [started, offered] = drain(state, 31_000, 'normal').creatures
+    expect(started!.xp).toBeCloseTo(STAGE_XP.baby)
+    expect(offered!.xp).toBeCloseTo(0.5)
   })
 
   it('[CAD-07] ne se donne pas, même après une sauvegarde relue', () => {
