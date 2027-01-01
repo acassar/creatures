@@ -367,6 +367,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **CAD-06** Œuf offert, après confirmation : seulement un œuf pas éclos, jamais sa
   dernière créature. Il part avec espèce, couleur, rareté et allure, rend son
   accessoire s'il en a un, et ne revient pas avec une vieille copie de la partie.
+- **CAD-07** L'œuf offert pour le Discord (CPT-04) reste chez son maître : il ne se
+  donne pas.
 
 ## 11. Synchro, serveur, téléphone et notifications
 
@@ -403,7 +405,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   reprend alors ce qui lui manque, sans rien demander au joueur.
 - **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer (il la lit pour
   les notifications et SYNC-07) ; il n'écrit jamais
-  le code de synchro, seulement son empreinte. 50 espaces par défaut, 1 Mo par
+  le code de synchro en clair : son empreinte, et pour un compte (CPT-02) une copie
+  chiffrée avec un secret gardé hors des données. 50 espaces par défaut, 1 Mo par
   sauvegarde.
 - **TEL-01** La page fonctionne seule : dès le premier œuf elle se crée un code. Le
   « lien de ta partie » la retrouve ailleurs.
@@ -417,12 +420,29 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   au plus, entre 9 h et 21 h chez le joueur : nouvel œuf, éclosion, nouvel âge, faim,
   envie de jouer. Rien si l'écran est visible.
 
+### Comptes
+
+- **CPT-01** Compte facultatif, par Discord, réglé sur le serveur (sans réglage, rien
+  ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
+  chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus.
+- **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
+  les réglages permettent de la reprendre sur un autre appareil. Si l'appareil a déjà
+  une autre partie, une confirmation est demandée avant de la quitter.
+- **CPT-03** Un compte garde une seule partie, une partie n'a qu'un compte. « Retirer
+  le compte » (second clic) détache les deux ; la partie reste.
+- **CPT-04** Les membres du serveur Discord du jeu (règles acceptées) reçoivent un œuf
+  **rare** offert, ouvert depuis les cadeaux : une fois par compte Discord et une fois
+  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Son
+  contenu est tiré une fois pour toutes, comme un œuf rare ordinaire (GEN-04).
+- **CPT-05** De Discord, le serveur ne garde qu'une empreinte du numéro de compte : ni
+  pseudo, ni e-mail, ni jeton d'accès.
+
 ## 12. Vie privée et sauvegarde
 
 - **VIE-01** Le nom du programme au premier plan est classé puis oublié. Ni nom de
   programme ni titre de fenêtre ne sort du PC ; la synchro envoie l'état des
   créatures et une catégorie d'activité, que le serveur n'écrit pas.
-- **VIE-02** Ni compte, ni e-mail, ni position.
+- **VIE-02** Ni e-mail, ni position. Aucun compte n'est nécessaire pour jouer (CPT-01).
 - **SAUV-01** Sauvegarde locale écrite sans risque de fichier à moitié. Illisible :
   mise de côté avant d'en repartir. Impossible à lire : rien n'est écrit.
 - **SAUV-02** Toute ancienne sauvegarde reste lisible : un champ manquant prend une
