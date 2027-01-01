@@ -4,6 +4,8 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.5 — à venir
 
+- À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
+
 ## 0.4 (1er janvier 2027)
 
 - Lance des objets à tes créatures : elles courent jouer avec.
