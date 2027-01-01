@@ -233,7 +233,45 @@ ICONS = {
         '..#####..', '.#wwrrr#.', '#wwwrrrr#', '#wwwrrrr#', '#rrrywww#',
         '#rrrrwww#', '#rrrrwww#', '.#rrrww#.', '..#####..',
     ],
+    # Une lettre, tenue dans la bouche.
+    'letter': [
+        '###########', '#nwwwwwwwn#', '#wnwwwwwnw#', '#wwnwrwnww#',
+        '#wwwnrnwww#', '#wwnwwwnww#', '#wnwwwwwnw#', '###########',
+    ],
 }
+
+
+def stamp(rows):
+    """Un timbre : un motif de 10 × 10 sur son papier dentelé."""
+    size = 14
+    edge = lambda x, y: x in (0, size - 1) or y in (0, size - 1)
+    paper = []
+    for y in range(size):
+        paper.append(''.join(('n' if (x + y) % 2 else '.') if edge(x, y) else 'w' for x in range(size)))
+    for y, row in enumerate(rows):
+        line = list(paper[y + 2])
+        for x, c in enumerate(row):
+            if c != '.':
+                line[x + 2] = c
+        paper[y + 2] = ''.join(line)
+    return paper
+
+
+STAMPS = {
+    'heart': ['..........', '.rr....rr.', 'rrrr..rrrr', 'rwrrrrrrrr', 'rrrrrrrrrr',
+              '.rrrrrrrr.', '..rrrrrr..', '...rrrr...', '....rr....', '..........'],
+    'star': ['....yy....', '....yy....', '...yyyy...', 'yyyyyyyyyy', '.yyyyyyyy.',
+             '..yyyyyy..', '..yyyyyy..', '.yyy..yyy.', '.yy....yy.', '..........'],
+    'paw': ['..........', '..mm..mm..', '..mm..mm..', 'mm......mm', 'mm.mmmm.mm',
+            '..mmmmmm..', '.mmmmmmmm.', '.mmmmmmmm.', '..mm..mm..', '..........'],
+    'sun': ['....n.....', '.n..n...n.', '..n....n..', '...yyyy...', 'nn.yyyy.nn',
+            '...yyyy...', '...yyyy...', '..n....n..', '.n...n..n.', '.....n....'],
+    'flower': ['...pppp...', '...pppp...', '.pp.pp.pp.', 'ppppyypppp', 'ppppyypppp',
+               '.pp.pp.pp.', '...pppp...', '....gg....', '..gggg....', '....gg....'],
+    'moon': ['...vvvv...', '..vvvv....', '.vvvv.....', '.vvv......', '.vvv......',
+             '.vvv......', '.vvvv...v.', '..vvvvvvv.', '...vvvvv..', '..........'],
+}
+ICONS.update({f'stamp-{name}': stamp(rows) for name, rows in STAMPS.items()})
 
 
 def icon(rows):

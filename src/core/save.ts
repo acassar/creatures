@@ -1,15 +1,16 @@
 import { cleanName, newCreature, newGame, shownCount, withUnique } from './game'
 import { MAX_OPENED, MAX_TREATS } from './gifts'
 import { isItem, outfitOf, parseItems, worn, type ItemId } from './items'
+import { parseLetters } from './letters'
 import { isPlace, parseOuting } from './outings'
-import { MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
+import { ALERT_MAX, MAX_FRIENDS, MAX_SHOWN, STAGE_XP } from './rules'
 import { SPECIES, colorOf } from './species'
 import { TEMPERS } from './temper'
-import type { Creature, GameState, Settings, Species, Variant } from './types'
+import { ALERT_KINDS, type Alerts, type Creature, type GameState, type Settings, type Species, type Variant } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   demand: 'normal',
-  alerts: 'off',
+  alerts: { letters: 0, attention: 0, friends: 0, news: 0 },
   games: [],
   paused: false,
   sync: { url: '', key: '' },
@@ -58,6 +59,15 @@ function parseCreature(raw: any, id: number): Creature {
   }
 }
 
+/** Avant les sujets : « 1 ou 3 par jour » valait pour les demandes et les nouvelles. */
+function parseAlerts(raw: any): Alerts {
+  const old = raw === 'rare' ? 1 : raw === 'often' ? 3 : 0
+  const from: any = typeof raw === 'object' && raw ? raw : { attention: old, news: old }
+  return Object.fromEntries(
+    ALERT_KINDS.map((k) => [k, Math.max(0, Math.min(ALERT_MAX, Math.floor(num(from[k], 0))))]),
+  ) as Alerts
+}
+
 function parseState(s: any, today: string): GameState | null {
   if (!s || (s.version !== 1 && s.version !== 2)) return null
   const state = newGame(today)
@@ -90,6 +100,7 @@ function parseState(s: any, today: string): GameState | null {
     .filter((x: any) => typeof x?.id === 'string' && typeof x.from === 'string')
     .map((x: any) => ({ id: x.id, from: x.from.slice(0, 20) }))
     .slice(-MAX_TREATS)
+  state.letters = parseLetters(s.letters)
   state.found =
     isItem(s.found?.item) && typeof s.found.id === 'number' && typeof s.found.at === 'number'
       ? {
@@ -162,7 +173,7 @@ export function parseSave(json: string, today: string): Save | null {
     demand: ['calm', 'normal', 'demanding'].includes(c.demand) ? c.demand : 'normal',
     games: Array.isArray(c.games) ? c.games.filter((g: unknown) => typeof g === 'string') : [],
     paused: c.paused === true,
-    alerts: ['rare', 'often'].includes(c.alerts) ? c.alerts : 'off',
+    alerts: parseAlerts(c.alerts),
     sync: {
       url: typeof c.sync?.url === 'string' ? c.sync.url : '',
       key: typeof c.sync?.key === 'string' ? c.sync.key : '',

@@ -52,6 +52,7 @@ export function newGame(today: string): GameState {
     starters: [],
     items: {},
     treats: [],
+    letters: [],
     found: null,
     fused: null,
     seen: [],

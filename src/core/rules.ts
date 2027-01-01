@@ -29,6 +29,11 @@ export const FIRST_HATCH_MS = 60_000
 /** Secondes d'activité au PC à partir desquelles la journée a été longue. */
 export const LONG_DAY_SECONDS = 4 * 3600
 export const MAX_NAME = 20
+/** Une lettre à un ami : sa longueur, et combien la boîte en garde. */
+export const LETTER_MAX = 200
+export const MAX_LETTERS = 20
+/** Notifications d'un sujet par jour, au plus. */
+export const ALERT_MAX = 20
 export const MAX_FRIENDS = 20
 export const IDLE_AFTER_SECONDS = 300
 export const REQUEST_BELOW = 30

@@ -257,6 +257,17 @@ export function useGame() {
     }
   }
 
+  /** Une lettre ne change rien à ma partie ; `id` : renvoyée, elle n'arrive qu'une fois. */
+  async function write(code: string, gift: GiftContent & { kind: 'letter' }, id: string): Promise<GiftReply> {
+    if (offering.value) return { ok: false, reason: 'invalid' }
+    offering.value = true
+    try {
+      return await sync.gift(code, gift, id)
+    } finally {
+      offering.value = false
+    }
+  }
+
   /** `changed` : le code vient d'être donné à la main sur ce téléphone. */
   function connect(changed = false) {
     const { url, key } = settings.value.sync
@@ -378,6 +389,7 @@ export function useGame() {
     parcels: waiting,
     openParcel,
     offer,
+    write,
     offering,
     pendingItem,
     late,

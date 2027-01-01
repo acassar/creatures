@@ -23,7 +23,7 @@ import type { Activity, GameState, Need, Shell } from './types'
  * partie ce qu'il ne connaît pas (cadeau qui revient, sortie aussitôt annulée).
  * À augmenter avec chaque nouveau geste ou champ de la partie.
  */
-export const STATE_LEVEL = 9
+export const STATE_LEVEL = 10
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }

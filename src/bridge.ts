@@ -7,7 +7,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { check } from '@tauri-apps/plugin-updater'
-import type { Activity } from './core/types'
+import type { Activity, Alerts } from './core/types'
 import type { Floor } from './core/world'
 import type { Device } from './sync'
 import type { PendingUpdate } from './update'
@@ -31,7 +31,7 @@ export interface Bridge {
   /** Bureau : les moniteurs que couvre la fenêtre, à chaque battement. */
   onFloors?(handler: (floors: Floor[]) => void): Promise<unknown>
   /** Page : les notifications, fermée. Faux si refusées. */
-  alerts?(options: { max: number; url: string; key: string; lang: string }): Promise<boolean>
+  alerts?(options: { limits: Alerts; url: string; key: string; lang: string }): Promise<boolean>
   /** Page : demander l'autorisation pendant le geste qui active les notifications. */
   askAlerts?(): void
   version(): Promise<string>

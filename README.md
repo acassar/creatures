@@ -162,8 +162,9 @@ L'activité au PC ne donne pas d'XP : elle fait les accessoires et les humeurs.
 Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
 Safari : colle le lien de ta partie dans ses réglages.
 
-La page a aussi les notifications (**Réglages**, aucune par défaut) : au plus 1 ou 3
-par jour, entre 9 h et 21 h.
+La page a aussi les notifications (**Réglages**, aucune par défaut), entre 9 h et
+21 h. Chaque sujet (lettres, attention, amis, grandes nouvelles) a son nombre par
+jour : aucune, 1, 3 ou un nombre libre jusqu'à 20.
 
 ## Amis
 
@@ -181,6 +182,9 @@ seulement). Tu peux aussi la **renvoyer** chez son maître.
 
 Le bouton **Options** d'un ami propose :
 
+- **Écrire une lettre** (200 caractères et un timbre) : la créature que tu choisis la
+  porte dans sa bouche et attend chez ton ami qu'il la touche. Les 20 dernières reçues
+  restent dans sa boîte à lettres, avec « Répondre ».
 - **Envoyer une friandise** (à volonté) : une de tes créatures en prend une au carton,
   sort de l'écran et va la déposer dans le sien. S'il n'est pas là, elle arrivera à sa
   prochaine visite. Le serveur en garde 5 au plus par ami en attente.

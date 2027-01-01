@@ -3,6 +3,7 @@ import { worn } from '../core/items'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { HATCH_SHOW, TRICK_EVERY_MS, TRICK_MS, flairOf, showsOff } from '../core/flair'
 import { mood, requests } from '../core/game'
+import { mouthOf } from '../core/mouths'
 import type { Cue } from '../core/scenes'
 import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
 import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
@@ -52,6 +53,8 @@ const props = defineProps<{
   errand?: { x: number; carry: string | null }
   /** Position d'apparition, pour une créature qui n'arrive que porter une friandise. */
   from?: number
+  /** Elle tient une lettre dans la bouche, qu'on n'a pas encore prise. */
+  letter?: boolean
   /** Son éclosion reste à montrer, et on peut la voir. */
   hatching?: boolean
 }>()
@@ -266,6 +269,15 @@ const glints = computed(() =>
 
 // Boudeuse, elle tourne le dos ; fâchée, elle fait face pour qu'on le voie.
 const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
+
+/** La lettre qu'elle porte : à sa bouche, du côté où elle regarde. */
+const envelope = computed(() => {
+  const carries = props.letter || props.errand?.carry === iconUrl('letter')
+  if (!carries || stage.value === 'egg') return null
+  const [x, y] = mouthOf(props.creature.species, stage.value)
+  const across = x * SCALE - 15
+  return { left: `${mirrored.value ? SIZE - across - 33 : across}px`, top: `${y * SCALE - 6}px` }
+})
 
 // Les accessoires des aptitudes apparaissent à partir de l'enfance.
 const layers = computed(() => {
@@ -502,7 +514,7 @@ function up() {
     <div class="creature" :style="{ left: `${x}px`, bottom: `${ground + lift}px` }">
       <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">{{ owner }}</div>
       <div v-if="paused" class="bubble">⏸</div>
-      <div v-else-if="errand?.carry" class="carried"><img :src="errand.carry" alt="" /></div>
+      <div v-else-if="errand?.carry && !envelope" class="carried"><img :src="errand.carry" alt="" /></div>
       <div v-else-if="bubble && !errand" class="bubble" :class="`bubble-${scene}`">
         <img :src="iconUrl(bubble)" alt="" />
       </div>
@@ -525,6 +537,7 @@ function up() {
           @pointerup="up"
           @pointercancel="up"
         />
+        <img v-if="envelope" class="mouth" :style="envelope" :src="iconUrl('letter')" alt="" />
       </div>
       <Flair v-if="hatch === 'burst'" :tier="tier" kind="hatch" :ms="HATCH_SHOW[tier].burst" />
       <Flair v-else-if="trick && !paused" :key="`trick-${turn}`" :tier="tier" kind="trick" />

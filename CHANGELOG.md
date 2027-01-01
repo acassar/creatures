@@ -8,6 +8,8 @@ Ce que chaque version apporte aux joueurs.
 - À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
 - L'éclosion et les animations changent selon la rareté de ta créature.
 - « Ajouter un ami » explique qu’il faut échanger les deux codes.
+- Écris des lettres à tes amis : une créature les porte dans sa bouche.
+- Les notifications se règlent par sujet : lettres, attention, amis, grandes nouvelles.
 - Quatre emplacements pour habiller tes créatures : chapeau, visage, cou et corps.
 - 27 cosmétiques et 21 objets, de commun à légendaire.
 - Fusionne trois objets identiques pour en trouver un plus rare.

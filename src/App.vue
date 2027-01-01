@@ -15,10 +15,12 @@ import {
   type MenuSpot,
   type Panel,
 } from './core/menu'
-import { friendTarget } from './core/world'
+import { friendOf, friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import { mood } from './core/game'
 import { plays, TOY_SIZE, type Sample } from './core/toy'
+import type { Parcel } from './core/gifts'
+import type { Stamp } from './core/letters'
 import type { Place } from './core/outings'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
@@ -291,9 +293,20 @@ const own = (id: number) => `own-${id}`
 /** Une créature d'ami, le temps d'apporter sa friandise. */
 const delivery = ref<{ creature: CreatureState; owner: string; from: number } | null>(null)
 const DELIVERY = 'delivery'
-const { errands, run, busy } = useErrands(lefts, (key) =>
-  key === DELIVERY ? !!delivery.value : residents.value.some((r) => r.key === key && !r.exit),
-)
+/** La créature d'un ami qui attend, une lettre dans la bouche, qu'on la touche. */
+const postman = ref<{
+  parcel: Parcel
+  creature: CreatureState
+  owner: string
+  from: number
+  leaving: boolean
+} | null>(null)
+const POSTMAN = 'postman'
+const { errands, run, busy } = useErrands(lefts, (key) => {
+  if (key === DELIVERY) return !!delivery.value
+  if (key === POSTMAN) return !!postman.value
+  return residents.value.some((r) => r.key === key && !r.exit)
+})
 
 // Le carton : sa place est propre à l'appareil, en part de la largeur.
 const BOX_WIDTH = 96
@@ -357,6 +370,74 @@ async function giveItem(code: string, item: ItemId) {
   return reply
 }
 const giveEgg = (code: string, id: number) => game.offer(code, { kind: 'egg', id })
+/** Affichées, écloses, ni en sortie, ni chez un ami, ni occupées : libres de porter une lettre. */
+const couriers = computed(() =>
+  shown.value.filter(
+    (c) =>
+      !c.outing &&
+      stageFor(c.xp) !== 'egg' &&
+      !hatches.due(c) &&
+      !errands[own(c.id)] &&
+      !friendOf(world.value?.pins[c.id]?.to ?? ''),
+  ),
+)
+/** Elle emporte la lettre, si elle est ici ; ailleurs, la lettre part sans le spectacle. */
+async function sendLetter(code: string, text: string, stamp: Stamp, courier: number, id: string) {
+  const c = couriers.value.find((x) => x.id === courier)
+  if (!c) return { ok: false, reason: 'invalid' } as const
+  const reply = await game.write(code, { kind: 'letter', text, stamp, courier: visitorOf(c) }, id)
+  const r = here.value.find((x) => x.creature.id === c.id)
+  if (reply.ok && r && !busy(r.key)) {
+    panel.value = null
+    carryAway(r, iconUrl('letter'))
+  }
+  return reply
+}
+/** La lettre qu'on lit, prise à la porteuse. */
+const reading = ref<{ from: string; name: string; text: string; stamp: Stamp } | null>(null)
+const replyTo = ref('')
+/** À côté du carton, du côté où il y a de la place. */
+const postX = () => Math.max(0, Math.min(atBox() + (boxLeft.value < width.value / 2 ? 130 : -130), width.value - 144))
+function read() {
+  const p = postman.value
+  if (!p || p.leaving || p.parcel.gift.kind !== 'letter') return
+  const { text, stamp } = p.parcel.gift
+  panel.value = null
+  guest.value = received.value = null
+  reading.value = { from: p.parcel.from, name: p.parcel.name, text, stamp }
+  game.openParcel(p.parcel)
+  p.leaving = true
+  run(POSTMAN, [{ to: offEdge, done: () => (postman.value = null) }])
+}
+const canReply = computed(
+  () =>
+    !!reading.value &&
+    state.value.friends.includes(reading.value.from) &&
+    friends.value.some((f) => f.code === reading.value!.from),
+)
+function reply() {
+  replyTo.value = reading.value!.from
+  reading.value = null
+  panel.value = 'friends'
+}
+/** Une à la fois, à l'accueil ; ouverte ailleurs ou ami coupé, elle s'en va. */
+function postmen() {
+  const held = postman.value
+  if (held?.leaving) return
+  if (held && (!travel.isHome.value || !game.parcels.value.some((p) => p.id === held.parcel.id))) {
+    postman.value = null
+  }
+  if (postman.value || !travel.isHome.value || boxFloor.value?.covered) return
+  for (const parcel of game.parcels.value) {
+    const { gift } = parcel
+    const creature = gift.kind === 'letter' && gift.courier && visitorCreature(-101, gift.courier)
+    if (!creature) continue
+    const owner = parcel.name || t('Ami', 'Friend', 'Freund')
+    postman.value = { parcel, creature, owner, from: offEdge(), leaving: false }
+    lefts[POSTMAN] = postman.value.from
+    return
+  }
+}
 /** Elle va se servir au carton ; absente, le geste se fait sans elle. */
 function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
   const key = own(id)
@@ -372,12 +453,14 @@ function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
 const received = ref<{ id: string; from: string } | null>(null)
 // Un menu qui s'ouvre prend la place du mot et du panneau de la visiteuse.
 watch(panel, (open) => {
-  if (open) guest.value = received.value = null
+  if (open) guest.value = received.value = reading.value = null
   else brought.value = null
+  // « Répondre » ne vaut que pour l'ouverture qu'il demande.
+  if (open !== 'friends') replyTo.value = ''
 })
 const falling = ref<{ x: number; bottom: number } | null>(null)
 function openBox() {
-  guest.value = null
+  guest.value = reading.value = null
   if (received.value) return void (received.value = null)
   const treat = state.value.treats[0]
   // Personne pour la manger : le carton s'ouvre, avec le reste de son contenu.
@@ -424,6 +507,7 @@ const errandsTimer = window.setInterval(() => {
       run(r.key, [{ to: atBox, carry: itemUrl(found.item), pause: 500 }])
     }
   }
+  postmen()
   // Sur un moniteur en plein écran, la livraison attend.
   if (delivery.value || !travel.isHome.value || boxFloor.value?.covered) return
   const parcel = game.parcels.value.find((p) => p.gift.kind === 'treat')
@@ -619,13 +703,16 @@ function onDrag(active: boolean) {
   dragging.value = active
   sendRegions()
 }
-const menuOpen = computed(() => panel.value !== null || guest.value !== null || received.value !== null)
+const menuOpen = computed(
+  () => panel.value !== null || guest.value !== null || received.value !== null || reading.value !== null,
+)
 function closeMenu() {
   // Un champ en cours de saisie est validé avant de disparaître.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   panel.value = null
   guest.value = null
   received.value = null
+  reading.value = null
 }
 /** Toucher à côté du menu le ferme (sur le bureau, ces clics traversent la fenêtre). */
 function onPointerDown(e: PointerEvent) {
@@ -759,6 +846,41 @@ onUnmounted(() => {
       @move="places[DELIVERY] = (lefts[DELIVERY] = $event) + 72"
       @drag="onDrag"
     />
+    <Creature
+      v-if="postman"
+      v-show="!travel.covered(places[POSTMAN])"
+      :key="postman.parcel.id"
+      :creature="postman.creature"
+      :away="false"
+      :start="0"
+      :from="postman.from"
+      :action="null"
+      :turn="0"
+      :paused="false"
+      :owner="postman.owner"
+      :floors="floors"
+      :bounds="null"
+      :neighbors="STAY"
+      :leave-to="null"
+      :enter="null"
+      :exit="null"
+      :errand="errands[POSTMAN] ?? (postman.leaving ? undefined : { x: postX(), carry: null })"
+      :letter="!postman.leaving"
+      @select="read"
+      @move="places[POSTMAN] = (lefts[POSTMAN] = $event) + 72"
+      @drag="onDrag"
+    />
+    <section
+      v-if="reading && !panel"
+      class="hit popup"
+      role="dialog"
+      :style="{ left: `${Math.max(8, Math.min(boxLeft - 72, width - 248))}px`, bottom: `${(boxFloor?.lift ?? 0) + 92}px` }"
+    >
+      <p>{{ t(`Lettre de ${reading.name || 'un ami'}`, `Letter from ${reading.name || 'a friend'}`, `Brief von ${reading.name || 'einem Freund'}`) }}</p>
+      <div class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${reading.stamp}`)" alt="" />{{ reading.text }}</div>
+      <button v-if="canReply" @click="reply">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
+      <button @click="reading = null">{{ t('Fermer', 'Close', 'Schließen') }}</button>
+    </section>
     <img
       v-if="toy && toy.phase !== 'carried'"
       :class="['toy', 'hit', toy.phase]"
@@ -809,7 +931,7 @@ onUnmounted(() => {
       <span><img :src="iconUrl('ball')" alt="" /></span>
     </div>
     <button
-      v-if="game.parcels.value.some((p) => p.gift.kind !== 'treat') && !panel && !visited"
+      v-if="game.parcels.value.some((p) => p.gift.kind !== 'treat' && !(p.gift.kind === 'letter' && p.gift.courier)) && !panel && !visited"
       class="hit elsewhere gift"
       :style="atRight"
       @click="panel = 'friends'"
@@ -947,6 +1069,9 @@ onUnmounted(() => {
         :give="giveItem"
         :give-egg="giveEgg"
         :giving="game.offering.value"
+        :couriers="couriers"
+        :write="sendLetter"
+        :reply-to="replyTo"
         @open="game.openParcel"
         @act="game.act"
         @visit="onVisit"

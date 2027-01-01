@@ -1,4 +1,5 @@
 import type { ItemId, Items, Outfit } from './items'
+import type { Letter } from './letters'
 import type { Outing, Place } from './outings'
 import type { XpSource } from './rules'
 
@@ -100,6 +101,8 @@ export interface GameState {
   items: Items
   /** Friandises reçues, qui attendent dans le carton. */
   treats: { id: string; from: string }[]
+  /** Lettres lues, les plus anciennes d'abord. */
+  letters: Letter[]
   /** La dernière trouvaille rapportée d'une sortie, pour l'annoncer. */
   found: { id: number; item: ItemId; at: number; egg?: true; also?: ItemId } | null
   /** La dernière trouvaille d'une fusion, pour la montrer à qui l'a demandée. */
@@ -141,8 +144,11 @@ export interface GameState {
   trades: number
 }
 
-/** Notifications du téléphone, au plus par jour. */
-export type Alerts = 'off' | 'rare' | 'often'
+/** Ce qu'on peut se faire annoncer sur le téléphone. */
+export const ALERT_KINDS = ['letters', 'attention', 'friends', 'news'] as const
+export type AlertKind = (typeof ALERT_KINDS)[number]
+/** Notifications du téléphone : au plus tant par jour et par sujet, 0 pour aucune. */
+export type Alerts = Record<AlertKind, number>
 
 export interface Settings {
   alerts: Alerts
