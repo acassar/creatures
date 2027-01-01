@@ -317,6 +317,15 @@ describe('ajout d’un ami', () => {
     expect(refusal(code.toUpperCase(), [code])).toBe('duplicate')
   })
 
+  it('[AMI-01] dit que les deux doivent coller le code de l’autre', () => {
+    const panel = Object.values(
+      import.meta.glob<string>('../src/ui/FriendsPanel.vue', { query: '?raw', import: 'default', eager: true }),
+    )[0]!
+    expect(panel).toContain('Il faut échanger vos codes')
+    expect(panel).toContain('You need to swap codes')
+    expect(panel).toContain('Ihr müsst eure Codes tauschen')
+  })
+
   it('[AMI-01] refuse le 21e ami', () => {
     const friends = Array.from({ length: 20 }, (_, i) => i.toString(16).padStart(12, '0'))
     expect(refusal(code, friends.slice(1))).toBeNull()

@@ -392,6 +392,15 @@ function label({ gift }: Parcel) {
     </details>
     <button :aria-expanded="adding" @click="adding = !adding">{{ t('Ajouter un ami', 'Add a friend', 'Freund hinzufügen') }}</button>
     <template v-if="adding">
+      <p>
+        {{
+          t(
+            'Il faut échanger vos codes : chacun copie le sien, l’envoie à l’autre et colle celui qu’il reçoit. Tant qu’un seul des deux l’a fait, vous n’êtes pas encore amis.',
+            'You need to swap codes: each of you copies your own, sends it to the other and pastes the one you get. Until you have both done it, you are not friends yet.',
+            'Ihr müsst eure Codes tauschen: Jeder kopiert seinen eigenen, schickt ihn dem anderen und fügt den erhaltenen ein. Erst wenn ihr beide das getan habt, seid ihr befreundet.',
+          )
+        }}
+      </p>
       <CopyField :label="t(&quot;Mon code d'ami, à leur donner&quot;, 'My friend code, to give them', 'Mein Freundescode zum Weitergeben')" :value="code" />
       <label>{{ t("Code d'un ami", 'A friend’s code', 'Code eines Freundes') }} <input v-model="added" autocapitalize="none" autocomplete="off" spellcheck="false" @keyup.enter="add" /></label>
       <button :disabled="!cleanCode(added)" @click="add">{{ t('Ajouter', 'Add', 'Hinzufügen') }}</button>
@@ -399,9 +408,9 @@ function label({ gift }: Parcel) {
       <p class="note">
         {{
           t(
-            "Quand vous vous êtes ajoutés tous les deux, envoyez-vous des lettres, des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
-            'Once you have both added each other, send each other letters, treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
-            'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch Briefe, Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
+            "Une fois amis, envoyez-vous des lettres, des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
+            'Once you are friends, send each other letters, treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
+            'Sobald ihr befreundet seid, schickt euch Briefe, Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
           )
         }}
       </p>
