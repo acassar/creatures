@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Friend } from '../core/friends'
 import type { Sample } from '../core/toy'
 import { fusable } from '../core/fusion'
@@ -18,6 +18,7 @@ import { title } from '../core/title'
 import type { Creature, GameState } from '../core/types'
 import { t } from '../i18n'
 import type { GiftReply } from '../sync'
+import Fusion from './Fusion.vue'
 import { giftMessage, giftWarning } from './giftReply'
 import { itemTier } from './labels'
 import { itemUrl } from './sprites'
@@ -48,9 +49,30 @@ const chosen = ref(0)
 const taker = computed<Creature | undefined>(
   () => takers.value.find((c) => c.id === chosen.value) ?? takers.value[0],
 )
-const items = computed(() =>
-  (Object.entries(props.state.items) as [ItemId, number][]).map(([id, count]) => ({ id, count })),
+/** La fusion demandée d'ici, puis son animation : la liste attend qu'elle surgisse. */
+// Sans réponse du meneur, la demande expire : une fusion faite ailleurs ne s'anime pas ici.
+const ASK_MS = 10_000
+let asked: { item: ObjectId; until: number } | null = null
+const show = ref<{ from: ObjectId; to: ItemId; at: number; revealed: boolean } | null>(null)
+function fuse(item: ObjectId) {
+  asked = { item, until: Date.now() + ASK_MS }
+  emit('fuse', item)
+}
+watch(
+  () => props.state.fused?.at,
+  (at) => {
+    const from = asked && Date.now() < asked.until ? asked.item : null
+    asked = null
+    if (!at || !from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    show.value = { from, to: props.state.fused!.item, at, revealed: false }
+  },
 )
+const items = computed(() => {
+  const hidden = show.value?.revealed === false ? show.value.to : null
+  return (Object.entries(props.state.items) as [ItemId, number][])
+    .map(([id, count]) => ({ id, count: id === hidden ? count - 1 : count }))
+    .filter((i) => i.count > 0)
+})
 
 /** L'objet touché : la liste des amis à qui l'envoyer se déplie dessous. */
 const open = ref<ItemId | null>(null)
@@ -138,7 +160,15 @@ async function send(code: string, id: ItemId) {
       )
     }}
   </p>
-  <p v-if="fused" class="brought" role="status">
+  <Fusion
+    v-if="show"
+    :key="show.at"
+    :from="show.from"
+    :to="show.to"
+    @reveal="show.revealed = true"
+    @done="show = null"
+  />
+  <p v-if="fused && show?.revealed !== false" class="brought" role="status">
     <img :src="itemUrl(fused)" alt="" />
     <span>
       {{
@@ -165,7 +195,7 @@ async function send(code: string, id: ItemId) {
           <small :class="['tier', `rarity-${itemRarity(i.id)}`]">{{ itemTier(i.id) }}</small>
         </span>
       </button>
-      <button v-if="fusable(state, i.id, held)" :disabled="sending" @click="emit('fuse', i.id as ObjectId)">
+      <button v-if="fusable(state, i.id, held)" :disabled="sending || !!show" @click="fuse(i.id as ObjectId)">
         {{ t(`Fusionner ${FUSION_COUNT}`, `Fuse ${FUSION_COUNT}`, `${FUSION_COUNT} verschmelzen`) }}
       </button>
       <button v-if="isAccessory(i.id)" :disabled="!taker || sending" @click="emit('wear', taker!.id, i.id)">

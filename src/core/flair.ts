@@ -24,6 +24,17 @@ export const HATCH_SHOW: Record<Rarity, { shake: number; burst: number }> = {
   unique: { shake: 5000, burst: 6500 },
 }
 
+/** Le tourbillon d'une fusion, avant que la trouvaille surgisse, en millisecondes. */
+export const FUSION_SHOW: Record<Rarity, number> = {
+  common: 1500,
+  rare: 1500,
+  epic: 2000,
+  legendary: 2800,
+  unique: 2800,
+}
+/** Le temps laissé à la trouvaille avant que l'animation s'efface. */
+export const FUSION_REVEAL_MS = 2000
+
 /** Durée d'un tour que fait de lui-même un compagnon peu commun, et son attente. */
 export const TRICK_MS = 1600
 export const TRICK_EVERY_MS = { min: 15_000, max: 35_000 }
