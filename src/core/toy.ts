@@ -3,6 +3,7 @@
  * créature. Rien n'est enregistré et il ne quitte jamais l'inventaire. Ni interface
  * ni réseau : chaque écran joue le sien.
  */
+import type { Mood, Stage } from './types'
 
 /** Position du milieu, hauteur au-dessus du sol et vitesses, en pixels et secondes. */
 export interface Toy {
@@ -21,6 +22,23 @@ export const TOY_KICKS = 6
 export const TOY_PLAY_MS = 20_000
 /** Sans personne pour jouer, il rentre au carton. */
 export const TOY_ALONE_MS = 4000
+
+/** Les humeurs qui laissent l'objet par terre. */
+const UNWILLING: Mood[] = ['sleep', 'sulk', 'angry']
+
+export const plays = (stage: Stage, feeling: Mood) => stage !== 'egg' && !UNWILLING.includes(feeling)
+
+/** Le moment de rapporter l'objet : assez joué. */
+export const playedOut = (kicks: number, thrownMs: number) =>
+  kicks >= TOY_KICKS || thrownMs > TOY_PLAY_MS
+
+/** Sans personne pour jouer, il rentre seul. */
+export const abandoned = (kicks: number, thrownMs: number) =>
+  playedOut(kicks, thrownMs) || thrownMs > TOY_ALONE_MS
+
+/** La partie de la fenêtre d'une créature (`null` : toute) atteint cette abscisse. */
+export const within = (area: { left: number; width: number } | null, x: number) =>
+  !area || (x >= area.left && x <= area.left + area.width)
 
 const GRAVITY = 1400
 const MAX_SPEED = 1800

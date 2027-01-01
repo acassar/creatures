@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Friend } from '../core/friends'
+import type { Sample } from '../core/toy'
 import { isAccessory, itemName, type AccessoryId, type ItemId } from '../core/items'
 import { stageFor } from '../core/rules'
 import { title } from '../core/title'
@@ -22,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   wear: [id: number, accessory: AccessoryId]
   /** L'objet est tiré hors de la liste : il suit le pointeur et se lance. */
-  toss: [item: ItemId, e: PointerEvent]
+  toss: [item: ItemId, e: PointerEvent, from: Sample]
 }>()
 
 /** Celles qui peuvent venir se servir. */
@@ -47,12 +48,13 @@ let tossed = false
 function down(id: ItemId, e: PointerEvent) {
   tossed = false
   if (e.button !== 0) return
+  const from = { x: e.clientX, y: e.clientY, at: performance.now() }
   const move = (to: PointerEvent) => {
     if (to.pointerId !== e.pointerId) return
     if (Math.hypot(to.clientX - e.clientX, to.clientY - e.clientY) < 8) return
     stop()
     tossed = true
-    emit('toss', id, to)
+    emit('toss', id, to, from)
   }
   const stop = () => {
     window.removeEventListener('pointermove', move)

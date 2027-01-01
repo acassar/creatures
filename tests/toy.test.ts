@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { fly, flick, kick, TOY_SIZE, type Toy } from '../src/core/toy'
+import {
+  abandoned,
+  fly,
+  flick,
+  kick,
+  playedOut,
+  plays,
+  TOY_SIZE,
+  within,
+  type Toy,
+} from '../src/core/toy'
 
 const run = (toy: Toy, seconds: number, width = 800, ceiling = 400) => {
   const path = [toy]
@@ -27,6 +37,20 @@ describe("l'objet lancé", () => {
       expect(h).toBeLessThanOrEqual(400)
     }
     expect(path[path.length - 1]).toMatchObject({ h: 0, vx: 0, vy: 0 })
+  })
+
+  it('[JEU-02] ni œuf, ni endormie, ni boudeuse, ni fâchée', () => {
+    expect(plays('egg', 'happy')).toBe(false)
+    for (const feeling of ['sleep', 'sulk', 'angry'] as const) expect(plays('adult', feeling)).toBe(false)
+    for (const feeling of ['happy', 'bored', 'request'] as const) expect(plays('baby', feeling)).toBe(true)
+  })
+
+  it('[JEU-03] rapporté après 6 touches ou 20 s ; seul, après 4 s', () => {
+    expect([playedOut(5, 20_000), playedOut(6, 0), playedOut(0, 20_001)]).toEqual([false, true, true])
+    expect([abandoned(0, 4000), abandoned(0, 4001)]).toEqual([false, true])
+    // Une créature gardée sur un moniteur ne va pas le chercher ailleurs.
+    expect(within({ left: 0, width: 800 }, 900)).toBe(false)
+    expect(within(null, 900)).toBe(true)
   })
 
   it("[JEU-02] poussé, il s'éloigne de la créature, ou revient du bord", () => {

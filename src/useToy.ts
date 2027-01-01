@@ -3,7 +3,18 @@
  * après et le poussent, puis l'une d'elles le rapporte au carton.
  */
 import { onUnmounted, reactive, shallowRef } from 'vue'
-import { fly, flick, kick, TOY_ALONE_MS, TOY_KICKS, TOY_PLAY_MS, TOY_SIZE, type Sample, type Toy } from './core/toy'
+import {
+  abandoned,
+  fly,
+  flick,
+  kick,
+  playedOut,
+  TOY_PLAY_MS,
+  TOY_SIZE,
+  within,
+  type Sample,
+  type Toy,
+} from './core/toy'
 import type { ItemId } from './core/items'
 import type { AnimationName } from './ui/sprites'
 import type { Errand } from './useErrands'
@@ -71,11 +82,20 @@ export function useToy(options: Options) {
     toy.value = null
   }
 
-  /** Pris au carton ou au sol : il suit le pointeur jusqu'au lâcher. */
-  function grab(item: ItemId, e: PointerEvent) {
+  /**
+   * Pris au carton ou au sol : il suit le pointeur jusqu'au lâcher. `from` : le
+   * début du geste, pour qu'un coup sec garde son élan.
+   */
+  function grab(item: ItemId, e: PointerEvent, from?: Sample) {
     release?.()
     calm()
-    const samples: Sample[] = []
+    const samples: Sample[] = from ? [from] : []
+    // L'élément touché peut disparaître (menu fermé) : la page garde le pointeur.
+    try {
+      document.documentElement.setPointerCapture(e.pointerId)
+    } catch {
+      // Pointeur déjà relâché.
+    }
     const follow = (p: PointerEvent) => {
       samples.push({ x: p.clientX, y: p.clientY, at: performance.now() })
       if (samples.length > 20) samples.shift()
@@ -91,6 +111,8 @@ export function useToy(options: Options) {
     }
     const up = (p: PointerEvent) => {
       if (p.pointerId !== e.pointerId || !toy.value) return
+      const tail = samples[samples.length - 1]
+      if (p.type === 'pointerup' && tail && (tail.x !== p.clientX || tail.y !== p.clientY)) follow(p)
       release?.()
       if (p.type === 'pointerup' && options.overBox(p.clientX, p.clientY)) return end()
       kicks = 0
@@ -138,21 +160,27 @@ export function useToy(options: Options) {
     if (current.phase === 'carried') {
       // Dérangée en route : l'objet est rentré au carton.
       const p = players.find((x) => x.key === carrier)
-      if (!p || now - since > BRING_MS) return end()
+      if (!p || !within(p.area, options.box() + SIZE / 2) || now - since > BRING_MS) return end()
       const goal = options.box()
       chase[p.key] = { x: goal, carry: options.image(current.item) }
       if (Math.abs((options.xs[p.key] ?? Infinity) - goal) < 4) end()
       return
     }
 
-    const ceiling = window.innerHeight - options.ground(current.x) - options.margin() - TOY_SIZE
-    current = { ...current, ...fly(current, dt, window.innerWidth, ceiling) }
-    const done = kicks >= TOY_KICKS || now - since > TOY_PLAY_MS
+    const floor = options.ground(current.x)
+    const ceiling = window.innerHeight - floor - options.margin() - TOY_SIZE
+    const flown = fly(current, dt, window.innerWidth, ceiling)
+    // D'un moniteur à l'autre, le sol change mais l'objet ne saute pas.
+    current = { ...current, ...flown, h: Math.max(0, flown.h + floor - options.ground(flown.x)) }
+    const done = playedOut(kicks, now - since)
     if (!players.length) {
-      if (done || now - since > TOY_ALONE_MS) return end()
+      if (abandoned(kicks, now - since)) return end()
     } else if (done) {
-      // Les autres regardent ; la plus proche vient le prendre.
-      const p = players.find((x) => x.key === carrier) ?? nearest(players, current.x)!
+      // Les autres regardent ; la plus proche qui peut le prendre et le rapporter vient.
+      const box = options.box() + SIZE / 2
+      const able = players.filter((x) => within(x.area, current!.x) && within(x.area, box))
+      const p = able.find((x) => x.key === carrier) ?? nearest(able, current.x)
+      if (!p) return end()
       for (const other of players) if (other !== p) leave(other.key)
       carrier = p.key
       delete poses[p.key]

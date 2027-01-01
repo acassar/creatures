@@ -18,7 +18,7 @@ import {
 import { friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import { mood } from './core/game'
-import { TOY_SIZE } from './core/toy'
+import { plays, TOY_SIZE, type Sample } from './core/toy'
 import type { Place } from './core/outings'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
@@ -426,6 +426,16 @@ onUnmounted(() => {
 })
 // Un objet glissé hors du carton : il se lance, et elles jouent avec.
 const homeMargin = () => (isHome ? window.innerHeight * 0.08 : 0)
+/** Un écran en plein écran à côté : on ne le traverse pas pour se rejoindre. */
+const playArea = (r: Resident) =>
+  travel.bounds(r) ??
+  (floors.value.some((f) => f.covered) ? (travel.floor((lefts[r.key] ?? 0) + 72) ?? null) : null)
+/** Celle qu'on tient : elle ne joue pas. */
+const lifted = ref<string | null>(null)
+function onLift(key: string, active: boolean) {
+  lifted.value = active ? key : null
+  onDrag(active)
+}
 const { toy, chase, poses, grab } = useToy({
   xs: lefts,
   players: () =>
@@ -435,8 +445,8 @@ const { toy, chase, poses, grab } = useToy({
         const feeling = mood(r.creature, mine && state.value.away, mine ? Date.now() : undefined)
         return (
           !r.exit &&
-          stageFor(r.creature.xp) !== 'egg' &&
-          !['sleep', 'sulk', 'angry'].includes(feeling) &&
+          plays(stageFor(r.creature.xp), feeling) &&
+          lifted.value !== r.key &&
           !actions[r.key]?.name &&
           !busy(r.key) &&
           !travel.leaveTo(r) &&
@@ -444,7 +454,7 @@ const { toy, chase, poses, grab } = useToy({
           (!mine || !settings.value.paused)
         )
       })
-      .map((r) => ({ key: r.key, area: travel.bounds(r) })),
+      .map((r) => ({ key: r.key, area: playArea(r) })),
   box: atBox,
   ground: (x) => travel.floor(x)?.lift ?? 0,
   margin: homeMargin,
@@ -454,9 +464,18 @@ const { toy, chase, poses, grab } = useToy({
   drag: onDrag,
   overBox: (x, y) => !!document.elementsFromPoint(x, y).some((el) => el.closest('.box')),
 })
-/** Le menu reste là, invisible, tant que le geste qui en sort n'est pas fini. */
-const throwing = computed(() => toy.value?.phase === 'held')
-watch(throwing, (now, was) => was && !now && (panel.value = null))
+/** Sorti du menu, le geste le laisse là, invisible, puis le ferme au lâcher. */
+const fromList = ref(false)
+const throwing = computed(() => fromList.value && toy.value?.phase === 'held')
+watch(throwing, (now, was) => {
+  if (now || !was) return
+  fromList.value = false
+  panel.value = null
+})
+function onToss(item: ItemId, e: PointerEvent, from: Sample) {
+  fromList.value = true
+  grab(item, e, from)
+}
 const scenes = useScenes({
   residents,
   xs: lefts,
@@ -470,10 +489,7 @@ const scenes = useScenes({
     !travel.covered(places[r.key]) &&
     !travel.leaveTo(r) &&
     (!!r.owner || !settings.value.paused),
-  // Un écran en plein écran à côté : on ne le traverse pas pour se rejoindre.
-  area: (r) =>
-    travel.bounds(r) ??
-    (floors.value.some((f) => f.covered) ? (travel.floor((lefts[r.key] ?? 0) + 72) ?? null) : null),
+  area: playArea,
   away: computed(() => state.value.away),
   quiet: () => panel.value !== null || guest.value !== null || toy.value !== null,
 })
@@ -696,7 +712,7 @@ onUnmounted(() => {
       @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
-      @drag="onDrag"
+      @drag="onLift(r.key, $event)"
     />
     <Creature
       v-if="delivery"
@@ -865,7 +881,7 @@ onUnmounted(() => {
         :give="giveItem"
         :sending="game.offering.value"
         @wear="onTake"
-        @toss="grab"
+        @toss="onToss"
       />
       <Guide v-else-if="panel === 'guide'" />
       <template v-else-if="panel === 'status' && current">
