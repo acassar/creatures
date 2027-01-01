@@ -1,0 +1,22 @@
+# Version de test, à côté de la vraie (voir README) : autre nom de projet, donc
+# autre conteneur et autres données, et autre port.
+name: creatures-essai
+services:
+  creatures:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${PORT_ESSAI:-3099}:3000'
+    environment:
+      MAX_SPACES: ${MAX_SPACES:-50}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      ACCOUNT_SECRET: ${ACCOUNT_SECRET:-}
+    volumes:
+      - data:/data
+volumes:
+  data:

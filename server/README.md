@@ -105,6 +105,27 @@ mets le domaine dans `PUBLIC_URL` et relance (`docker compose up -d --build`) : 
 applications PC l'adoptent seules à leur prochaine connexion. Garde l'ancien : les
 pages des téléphones y restent, et un PC pas encore passé en a besoin.
 
+## Version de test
+
+Pour essayer la prochaine version (`dev`) sans toucher aux vraies parties : un
+sous-domaine de test (DNS, HTTPS et WebSockets comme ci-dessus) vers le port 3099.
+Avec les comptes Discord, ajoute `https://domaine-de-test/discord/retour` aux
+**Redirects** du portail.
+
+```sh
+git clone -b dev https://github.com/acassar/creatures ~/creatures-essai
+cd ~/creatures-essai/server
+cp ~/creatures/server/.env .env   # puis PUBLIC_URL=https://domaine-de-test
+printf '\nCOMPOSE_FILE=compose.essai.yaml\n' >> .env
+docker compose -f compose.essai.yaml up -d --build
+```
+
+La ligne `COMPOSE_FILE` compte : sans elle (ni `-f`), `docker compose` lancé depuis
+ce dossier remplacerait le vrai serveur, qui porte le même nom de projet.
+
+La partie de test commence vide. Mettre à jour : `git pull && docker compose up -d
+--build`. Tout effacer : `docker compose down -v`.
+
 ## Ce qu'il garde
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
