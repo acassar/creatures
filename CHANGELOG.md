@@ -2,6 +2,8 @@
 
 Ce que chaque version apporte aux joueurs.
 
+## 0.5 — à venir
+
 ## 0.4 (1er janvier 2027)
 
 - Lance des objets à tes créatures : elles courent jouer avec.
