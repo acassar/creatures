@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { decide, parseWatcher, type Watcher } from '../src/alerts'
+import { ALERT_MAX, decide, parseWatcher, type Watcher } from '../src/alerts'
+import { LETTER_MAX } from '../src/gifts'
+import * as rules from '../../src/core/rules'
 
 const subscription = {
   endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
@@ -47,4 +49,38 @@ describe('notifications de la page', () => {
     expect(decide({ ...watcher, seen: undefined }, hungry, noon, false).message).toBeUndefined()
     expect(decide(watcher, calm, noon, false).watcher).toBe(watcher)
   })
+})
+
+describe('notifications par sujet', () => {
+  const limits = { letters: 2, attention: 1, friends: 0, news: 0 }
+  const chosen: Watcher = { ...parseWatcher({ ...raw, max: undefined, limits })!, seen: calm }
+  const letter = (id: string) => ({ id, gift: { kind: 'letter' } })
+  const treat = { id: 't', gift: { kind: 'treat' } }
+
+  it('[NOTIF-02] n’accepte que des nombres de 0 à 20, dont un au moins', () => {
+    expect(parseWatcher({ ...raw, limits: { ...limits, letters: 21 } })).toBeNull()
+    expect(parseWatcher({ ...raw, limits: { letters: 0, attention: 0, friends: 0, news: 0 } })).toBeNull()
+  })
+  it('[NOTIF-02] compte chaque sujet à part, sans répéter une lettre', () => {
+    const first = decide(chosen, calm, noon, false, [letter('a'), treat])
+    expect(first.message).toBe('Tu as une lettre.')
+    expect(decide(first.watcher, calm, noon, false, [letter('a'), treat]).message).toBeUndefined()
+    const second = decide(first.watcher, calm, noon, false, [letter('a'), letter('b')])
+    expect(second.message).toBe('Tu as une lettre.')
+    const third = decide(second.watcher, hungry, noon, false, [letter('c')])
+    // Le quota des lettres est atteint, pas celui des demandes.
+    expect(third.message).toBe('Ta créature a faim.')
+  })
+  it('[NOTIF-02] attend le matin, et se tait sous les yeux', () => {
+    const night = new Date('2026-12-29T22:00:00Z')
+    const waited = decide(chosen, calm, night, false, [letter('a')])
+    expect(waited.message).toBeUndefined()
+    expect(decide(waited.watcher, calm, noon, false, [letter('a')]).message).toBeDefined()
+    const seen = decide(chosen, calm, noon, true, [letter('a')])
+    expect(decide(seen.watcher, calm, noon, false, [letter('a')]).message).toBeUndefined()
+  })
+})
+
+it('[NOTIF-02] a les mêmes bornes que le jeu', () => {
+  expect([ALERT_MAX, LETTER_MAX]).toEqual([rules.ALERT_MAX, rules.LETTER_MAX])
 })

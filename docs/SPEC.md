@@ -44,6 +44,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `MAX_SHOWN` | 3 |
 | `MAX_NAME` | 20 |
 | `MAX_FRIENDS` | 20 |
+| `LETTER_MAX` | 200 |
+| `MAX_LETTERS` | 20 |
+| `ALERT_MAX` | 20 |
 | `IDLE_AFTER_SECONDS` | 300 |
 | `REQUEST_BELOW` | 30 |
 | `NIGHT_FROM` | 22 |
@@ -160,7 +163,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **MYS-03** **Ne jamais la présenter à un joueur qui ne l'a pas obtenue** : ni nom,
   ni image, ni silhouette reconnaissable dans l'appli, le guide, les aides ou les
   textes destinés aux joueurs. Au plus « créature mystère ». Cette spec, le code et
-  les tests s'adressent aux développeurs.
+  les tests s'adressent aux développeurs. Seule exception : elle se
+  montre telle quelle à un ami qui ne l'a pas quand elle lui rend visite ou lui porte
+  une friandise ou une lettre.
 - **MYS-04** Une fois éclose, elle porte un nom imposé et ne se renomme pas.
 - **MYS-05** Elle pue souvent, attire les mouches par moments et fait des crottes
   (première après 1 à 3 min, puis toutes les 4 à 8 min, 3 au plus à l'écran, 15 min
@@ -332,8 +337,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   caractères, qui ne permet pas de retrouver le code de synchro ; 20 amis au plus.
   Rien ne se voit avant que les deux se soient ajoutés.
 - **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
-  (parmi les affichées, hors sortie) et si l'appli est ouverte (« en ligne » ou
-  « absent »). Rien d'autre.
+  (parmi les affichées, hors sortie), ce qu'on lui envoie (cadeaux, lettres) et si
+  l'appli est ouverte (« en ligne » ou « absent »). Rien d'autre.
 - **AMI-03** On n'envoie une créature qu'à un ami en ligne ; une créature déjà chez
   lui y reste. L'hôte peut la renvoyer. Retirer un ami la fait rentrer.
 - **AMI-04** Visiteurs : 6 au plus, sur l'écran d'accueil. Caresser, nourrir ou jouer
@@ -366,6 +371,21 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **CAD-06** Œuf offert, après confirmation : seulement un œuf pas éclos, jamais sa
   dernière créature. Il part avec espèce, couleur, rareté et allure, rend son
   accessoire s'il en a un, et ne revient pas avec une vieille copie de la partie.
+
+- **LET-01** Lettre : 200 caractères au plus et un timbre parmi six (cœur, étoile,
+  patte, soleil, fleur, lune), vers un ami même absent, depuis ses « Options » ou par
+  « Répondre ». La porteuse est obligatoire et choisie : une créature affichée,
+  éclose, ni en sortie, ni chez un ami, ni occupée ; sans elle, rien ne part. Même
+  limite d'attente que les cadeaux (CAD-03) ; un nouvel essai après un silence du
+  serveur n'arrive pas deux fois. La lettre ne rapporte pas d'XP.
+- **LET-02** La porteuse emporte la lettre dans la bouche (ou le bec) si elle est sur
+  cet écran, puis revient, disponible. Chez le destinataire, à l'accueil, la créature
+  attend près du carton, la lettre dans la bouche, une à la fois, jusqu'à ce qu'on la
+  touche : elle repart et le mot s'affiche, avec « Répondre ». Porteuse inconnue de
+  cette version : la lettre s'ouvre depuis Amis, comme un cadeau.
+- **LET-03** Une lettre lue va dans la boîte à lettres (onglet Amis), une seule fois.
+- **LET-04** La boîte garde les 20 dernières, avec la sauvegarde. Le serveur garde le
+  texte, non chiffré, jusqu'à l'ouverture, puis dans la sauvegarde synchronisée.
 
 ## 11. Synchro, serveur, téléphone et notifications
 
@@ -412,9 +432,13 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   mène et réveille les créatures (SYNC-01).
 - **TEL-03** La page garde l'écran allumé et son décor suit l'heure (jour, soir,
   nuit).
-- **NOTIF-01** Page fermée, aucune notification par défaut ; au choix 1 ou 3 par jour
-  au plus, entre 9 h et 21 h chez le joueur : nouvel œuf, éclosion, nouvel âge, faim,
-  envie de jouer. Rien si l'écran est visible.
+- **NOTIF-01** Page fermée, aucune notification par défaut ; entre 9 h et 21 h chez le
+  joueur. Rien si l'écran est visible.
+- **NOTIF-02** On choisit par sujet, au plus par jour : aucune, 1, 3 ou un nombre libre
+  jusqu'à 20. Sujets : lettres ; attention (faim, envie de jouer) ; amis (friandises,
+  objets, œufs reçus) ; grandes nouvelles (nouvel œuf, éclosion, nouvel âge). Le texte
+  d'une lettre et son auteur n'y figurent pas. Un ancien réglage « 1 » ou « 3 par
+  jour » vaut pour l'attention et les grandes nouvelles.
 
 ## 12. Vie privée et sauvegarde
 

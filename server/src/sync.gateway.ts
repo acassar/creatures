@@ -99,6 +99,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       const next = { ...known, ...watcher }
       const data = summarize(space.stored.data)
       if (data) next.seen = data
+      // Ce qui attend déjà n'est pas une nouvelle pour un nouvel abonné.
+      if (!known) next.parcels = (space.stored.parcels ?? []).map((p) => p.id)
       return [...list.filter((w) => w !== known), next].slice(-MAX_WATCHERS)
     })
     return 'ok'
@@ -135,14 +137,15 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private async notify(space: Space): Promise<void> {
     if (!space.stored.watchers?.length) return
     const now = summarize(space.stored.data)
-    if (!now) return
+    const parcels = space.stored.parcels ?? []
+    if (!now && !parcels.length) return
     const due: { before: Watcher; watcher: Watcher; message: string }[] = []
     try {
       await this.editWatchers(space, (list) =>
         list.map((w) => {
           if ((this.retryAt.get(w.endpoint) ?? 0) > Date.now()) return w
           const visible = [...space.members.values()].some((m) => m.present && !!w.screen && m.screen === w.screen)
-          const { watcher, message } = decide(w, now, new Date(), visible)
+          const { watcher, message } = decide(w, now, new Date(), visible, parcels)
           if (message) due.push({ before: w, watcher, message })
           return watcher
         }),
@@ -488,7 +491,9 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (this.outdated(space, socket)) return { ok: false, reason: 'invalid' }
     if (!(await this.visitors(space)).some((f) => f.code === to)) return { ok: false, reason: 'not-friend' }
     const parcel: Parcel = { id: randomUUID(), from, name: space.stored.profile?.name ?? '', gift: content }
-    return this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null), sent)
+    const reply = await this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null), sent)
+    if (reply.ok) void this.notify(target)
+    return reply
   }
 
   /** Ouvert : l'appareil l'a ajouté à la partie, il n'attend plus. */

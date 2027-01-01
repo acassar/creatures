@@ -3,6 +3,7 @@
  * ce que l'autre avait de plus (XP, aptitudes, compteurs du jour, créatures).
  */
 import { shownCount, withUnique } from './game'
+import { keepLetters } from './letters'
 import { MAX_SHOWN } from './rules'
 import type { Creature, GameState } from './types'
 
@@ -60,6 +61,8 @@ export function raise(kept: GameState, other: GameState): GameState {
     playerXp: Math.max(kept.playerXp, other.playerXp),
     autoXp: Math.max(kept.autoXp, other.autoXp),
     day: mergeDay(kept.day, other.day),
+    // Une lettre lue sur l'autre copie reste dans la boîte.
+    letters: keepLetters([...other.letters, ...kept.letters]),
     drainedAt: Math.max(kept.drainedAt, other.drainedAt),
   }
 }

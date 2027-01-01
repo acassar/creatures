@@ -9,6 +9,7 @@ export type GiftContent =
   | { kind: 'treat'; courier?: Visitor }
   | { kind: 'egg'; species: string; variant: string; shell?: number; egg?: string }
   | { kind: 'item'; item: string }
+  | { kind: 'letter'; text: string; stamp: string; courier: Visitor }
 
 export interface Parcel {
   id: string
@@ -18,6 +19,8 @@ export interface Parcel {
   gift: GiftContent
 }
 
+/** Comme `LETTER_MAX` dans src/core/rules.ts : un test le vérifie. */
+export const LETTER_MAX = 200
 export const MAX_PARCELS = 30
 /** Envois dont on se souvient, pour ne pas les recevoir deux fois. */
 export const MAX_RECEIVED = 100
@@ -38,6 +41,13 @@ export function parseGift(raw: any): GiftContent | null {
     return { kind: 'egg', species: raw.species, variant: raw.variant, ...shell, ...egg }
   }
   if (raw?.kind === 'item' && word(raw.item)) return { kind: 'item', item: raw.item }
+  if (raw?.kind === 'letter' && typeof raw.text === 'string' && word(raw.stamp)) {
+    // Sans porteuse, une lettre ne part pas.
+    const courier = parseVisitor(raw.courier)
+    const text = raw.text.trim()
+    if (!courier || !text || text.length > LETTER_MAX) return null
+    return { kind: 'letter', text, stamp: raw.stamp, courier }
+  }
   return null
 }
 

@@ -154,3 +154,30 @@ test('[AMI-03] en ligne ou absent : rien ne part chez un ami absent', async () =
   screen.emit('cross', { id: 1, to: `friend:${b.friendCode}` })
   await expect.poll(() => a.worlds.at(-1).pins['1']).toBeUndefined()
 })
+
+test('[LET-01] une lettre part avec sa porteuse, entre amis seulement, sans doublon', async () => {
+  const [keyA, keyB] = ['lettre-a-code-de-synchro-123456', 'lettre-b-code-de-synchro-123456']
+  const open = async (key: string) => {
+    const device = join_('desktop', key)
+    const parcels: any[][] = []
+    device.socket.on('parcels', (p: any[]) => parcels.push(p))
+    const { friendCode } = await device.next()
+    await device.push('x')
+    return { ...device, parcels, friendCode }
+  }
+  const profile = (name: string, friends: string[]) => ({ name, friends, creatures: [] })
+  const b = await open(keyB)
+  const a = await open(keyA)
+  a.socket.emit('profile', profile('Alix', [b.friendCode]))
+  b.socket.emit('profile', profile('Bo', [a.friendCode]))
+  await new Promise((r) => setTimeout(r, 150))
+  const courier = { species: 'cat', stage: 'baby', variant: 'common', aptitudes: [] }
+  const send = (gift: object) => a.socket.emitWithAck('gift', { to: b.friendCode, gift, id: 'lettre-1' })
+  const letter = { kind: 'letter', text: 'Coucou', stamp: 'paw', courier }
+  expect(await send({ ...letter, courier: undefined })).toEqual({ ok: false, reason: 'invalid' })
+  expect(await send({ ...letter, text: 'a'.repeat(201) })).toEqual({ ok: false, reason: 'invalid' })
+  expect(await send(letter)).toEqual({ ok: true })
+  expect(await send(letter)).toEqual({ ok: true })
+  await new Promise((r) => setTimeout(r, 150))
+  expect(b.parcels.at(-1)!.map((p) => p.gift)).toEqual([letter])
+})
