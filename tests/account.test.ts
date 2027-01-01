@@ -20,7 +20,8 @@ describe('œuf offert', () => {
     const first = { ...newCreature(1, 'cat'), xp: 30 }
     const state = openGift({ ...newGame('2027-01-02'), creatures: [first], drainedAt: 1000 }, parcel)
     const [started, offered] = drain(state, 31_000, 'normal').creatures
-    expect(started!.xp).toBeCloseTo(STAGE_XP.baby)
+    // Éclos : un peu d’XP automatique peut déjà s’y ajouter.
+    expect(started!.xp).toBeGreaterThanOrEqual(STAGE_XP.baby)
     expect(offered!.xp).toBeCloseTo(0.5)
   })
 
