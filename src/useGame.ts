@@ -292,10 +292,14 @@ export function useGame() {
     const from = settings.value.sync
     const url = bridge.device === 'desktop' && movedTo(from.url, announced)
     if (!url) return
-    const answers = await fetch(`${url}/health`, { signal: AbortSignal.timeout(10_000) }).then(
-      (reply) => reply.ok,
-      () => false,
-    )
+    // Le jeu doit répondre là-bas et y annoncer la même adresse : une faute de frappe
+    // ne doit pas emmener les PC ailleurs pour de bon.
+    const answers = await fetch(`${url}/health`, { signal: AbortSignal.timeout(10_000) })
+      .then((reply) => reply.json() as Promise<{ address?: unknown }>)
+      .then(
+        (health) => health.address === url,
+        () => false,
+      )
     // Changée à la main pendant l'attente : ce choix-là reste.
     if (answers && settings.value.sync === from) updateSettings({ sync: { url, key: from.key } })
   }

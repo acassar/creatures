@@ -15,8 +15,11 @@ export function homeSync(saved: { url: string; key: string }) {
   return { url: saved.url || location.origin, key: code ?? saved.key }
 }
 
-/** L'application PC : l'adresse du serveur est déjà là, une adresse saisie reste. */
-export const desktopSync = (saved: { url: string; key: string }) => ({ ...saved, url: saved.url || SERVER_URL })
+/**
+ * L'application PC : l'adresse du serveur est déjà là, une adresse saisie reste.
+ * Avec un code mais sans adresse, la synchro a été coupée : elle le reste.
+ */
+export const desktopSync = (saved: { url: string; key: string }) => ({ ...saved, url: saved.url || (saved.key ? '' : SERVER_URL) })
 
 export function setUpHome() {
   document.documentElement.classList.add('home')

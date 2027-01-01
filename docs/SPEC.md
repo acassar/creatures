@@ -469,9 +469,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   créature encore présente (une créature offerte peut disparaître). L'appareil
   reprend alors ce qui lui manque, sans rien demander au joueur.
 - **SYNC-08** Sur PC, l'adresse du serveur est préremplie (`https://nukeapps.fr`) ;
-  une adresse déjà saisie est gardée.
+  une adresse déjà saisie est gardée, et un code sans adresse (synchro coupée) le reste.
 - **SYNC-09** Le serveur annonce son adresse publique (`PUBLIC_URL`) : l'application
-  PC l'adopte d'elle-même, après avoir vérifié qu'elle répond, avec le même code de
+  PC l'adopte d'elle-même, après avoir vérifié que le jeu y répond et y annonce la même adresse, avec le même code de
   synchro. La page du téléphone reste à son adresse.
 - **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer (il la lit pour
   les notifications et SYNC-07) ; il n'écrit jamais

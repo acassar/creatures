@@ -39,5 +39,6 @@ test('[SYNC-09] le serveur annonce son adresse publique', async () => {
   })
   const message = await new Promise<SpaceMessage>((done) => socket.once('space', done))
   expect(message.address).toBe('https://nouveau.example')
+  expect(await (await fetch(`${URL_}/health`)).json()).toEqual({ ok: true, address: 'https://nouveau.example' })
   socket.disconnect()
 })

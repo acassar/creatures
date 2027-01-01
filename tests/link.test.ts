@@ -19,6 +19,7 @@ describe('adresse du serveur', () => {
   it('[SYNC-08] est préremplie sur PC, une adresse saisie restant', () => {
     expect(desktopSync({ url: '', key: '' })).toEqual({ url: 'https://nukeapps.fr', key: '' })
     expect(desktopSync({ url: 'https://autre.example', key: 'k' }).url).toBe('https://autre.example')
+    expect(desktopSync({ url: '', key: 'k' }).url).toBe('')
   })
 
   it('[SYNC-09] ne change que pour une autre adresse https, sans chemin', () => {

@@ -49,7 +49,8 @@ class HealthController {
 
   @Get('health')
   health() {
-    return { ok: true }
+    const { address } = config()
+    return { ok: true, ...(address && { address }) }
   }
 }
 

@@ -3,7 +3,9 @@ const PLAIN = /^https:\/\/[A-Za-z0-9.:-]+$/
 
 function address() {
   const url = process.env.PUBLIC_URL?.replace(/\/+$/, '')
-  return url && PLAIN.test(url) ? url : undefined
+  if (!url || PLAIN.test(url)) return url || undefined
+  console.warn('PUBLIC_URL doit être https://ton-domaine, sans chemin : adresse non annoncée.')
+  return undefined
 }
 
 /** Les comptes restent éteints tant que tout n'est pas réglé. */
@@ -22,10 +24,6 @@ function discord() {
     return undefined
   }
   const publicUrl = url.replace(/\/+$/, '')
-  // L'application PC n'ouvre que cette forme (voir src-tauri/src/desktop.rs).
-  if (!PLAIN.test(publicUrl)) {
-    console.warn('PUBLIC_URL doit être https://ton-domaine, sans chemin : sinon l’appli PC n’ouvrira pas la connexion.')
-  }
   return { clientId, clientSecret, guildId, publicUrl, secret, api }
 }
 
