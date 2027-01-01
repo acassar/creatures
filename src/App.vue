@@ -1003,6 +1003,9 @@ onUnmounted(() => {
         <strong class="title">{{
           panel === 'box' ? t('Le carton', 'The box', 'Der Karton') : t('Compagnon', 'Companion', 'Gefährte')
         }}</strong>
+        <button v-if="panel === 'status'" class="general" @click="panel = 'collection'">
+          ☰ {{ t('Menu', 'Menu', 'Menü') }}
+        </button>
         <button class="close" :aria-label="t('Fermer le menu', 'Close menu', 'Menü schließen')" :title="t('Fermer', 'Close', 'Schließen')" @click="panel = null">
           ×
         </button>

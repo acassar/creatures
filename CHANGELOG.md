@@ -4,6 +4,7 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.6 — à venir
 
+- Le menu d’une créature a un bouton « Menu » pour ouvrir le menu général.
 - Des petits sons, à activer dans les réglages.
 - Le jeu précise que l’œuf rare se reçoit aussi en rejoignant le Discord plus tard.
 
