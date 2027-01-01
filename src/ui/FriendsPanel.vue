@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Creature } from '../core/types'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
