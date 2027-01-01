@@ -135,6 +135,16 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   une espèce rare peut ne jamais venir.
 - **RARE-04** La couleur est visible à l'éclosion. Une épique scintille (2 éclats),
   une légendaire davantage (4).
+- **RARE-05** L'éclosion est animée selon la rareté qui se voit (la plus haute de
+  l'espèce et de la couleur) : l'œuf tremble puis éclate, plus longtemps et avec plus
+  d'effets d'un cran à l'autre (commune 2,8 s, rare 4 s, épique 5,6 s, légendaire
+  7,4 s). Chaque appareil la montre une fois, quand la créature y est visible : un
+  œuf éclos application fermée ou au repos éclate sous les yeux au retour. Un œuf
+  jamais vu en coquille sur l'appareil ne la rejoue pas.
+- **RARE-06** Au-delà de la commune, la même rareté anime aussi les joies (caresse,
+  repas, jeu, fête), un tour fait de soi-même toutes les 15 à 35 s d'humeur contente,
+  et une traînée à la marche : bond et anneau (rare), pirouette (épique), salto et
+  gerbe dorée (légendaire).
 
 ## 5. La créature mystère
 
@@ -153,6 +163,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   (première après 1 à 3 min, puis toutes les 4 à 8 min, 3 au plus à l'écran, 15 min
   de vie) qu'on ramasse d'un clic. Pas de crotte endormie (ni la nuit), tenue, en voyage ou en
   scène. C'est un spectacle : rien n'est enregistré ni ne change le jeu.
+- **MYS-06** Elle a ses propres animations, au-dessus de la légendaire (RARE-05,
+  RARE-06) : éclosion de 11,5 s avec faux calme, arc-en-ciel, confettis, traces de
+  pattes, mouches et son nom en grand ; ensuite des tours et des traces de pattes à
+  elle. Rien n'en paraît ailleurs que sur la créature elle-même (MYS-03).
 
 ## 6. Soins et humeurs
 

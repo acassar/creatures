@@ -42,6 +42,7 @@ import { iconUrl, itemUrl, type AnimationName } from './ui/sprites'
 import { useAlerts } from './useAlerts'
 import { sendingRun, useErrands } from './useErrands'
 import { useGame } from './useGame'
+import { useHatches } from './useHatches'
 import { useScenes } from './useScenes'
 import { useToy } from './useToy'
 import { useTravel, type Resident } from './useTravel'
@@ -89,6 +90,13 @@ watchEffect(
       guest.value !== null ||
       (choosing.value && !state.value.creatures.length)),
 )
+// Une éclosion n'est montrée que devant quelqu'un : ni cachée, ni page en arrière-plan.
+const hatches = useHatches(game.state, game.ready)
+const pageVisible = ref(document.visibilityState === 'visible')
+const seePage = () => (pageVisible.value = document.visibilityState === 'visible')
+document.addEventListener('visibilitychange', seePage)
+onUnmounted(() => document.removeEventListener('visibilitychange', seePage))
+const watching = computed(() => pageVisible.value && !hidden.value && !game.fullscreen.value)
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
 const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
@@ -709,6 +717,8 @@ onUnmounted(() => {
       :exit="r.exit"
       :cue="cues[r.key]"
       :errand="errands[r.key] ?? chase[r.key]"
+      :hatching="!r.owner && !r.exit && watching && !travel.covered(places[r.key]) && hatches.due(r.creature)"
+      @hatched="hatches.done(r.creature.id)"
       @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
