@@ -8,6 +8,7 @@ Ce que chaque version apporte aux joueurs.
 - À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
 - L'éclosion et les animations changent selon la rareté de ta créature.
 - Compte Discord facultatif pour retrouver ta partie, avec un œuf rare offert aux membres du Discord.
+- L'appli PC connaît déjà l'adresse du serveur : plus rien à taper.
 - « Ajouter un ami » explique qu’il faut échanger les deux codes.
 - Écris des lettres à tes amis : une créature les porte dans sa bouche.
 - Les notifications se règlent par sujet : lettres, attention, amis, grandes nouvelles.

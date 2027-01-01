@@ -120,7 +120,8 @@ un bord et entre en même temps par le bord du voisin.
 ## Synchro
 
 Pour partager les créatures entre appareils, installe le [serveur](server/README.md),
-puis dans **Réglages** donne son adresse, crée un code et reprends le même code sur
+puis dans **Réglages** donne son adresse (sur PC, celle du jeu est préremplie :
+remplace-la pour ton propre serveur), crée un code et reprends le même code sur
 chaque appareil.
 
 ## XP et œufs

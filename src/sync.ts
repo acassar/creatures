@@ -69,6 +69,8 @@ export interface Game {
   state(): GameState
   /** Le serveur n'enregistre plus rien venant de cette version. */
   outdated?(outdated: boolean): void
+  /** Le serveur annonce son adresse : l'application PC l'adopte. */
+  moved?(url: string): void
   /** La première partie de l'espace a été prise en compte. */
   joined?(): void
   replace(state: GameState): void
@@ -165,8 +167,10 @@ export function createSync(game: Game, open: typeof io = io) {
     friendCode?: string
     once?: boolean
     outdated?: boolean
+    address?: string
   }) {
     once = !!message.once
+    if (message.address) game.moved?.(message.address)
     game.outdated?.(!!message.outdated)
     if (!present) socket?.emit('present', false)
     if (idle) socket?.emit('idle', true)

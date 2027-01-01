@@ -468,6 +468,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SYNC-07** Le serveur refuse et note un envoi où baisse l'XP du joueur ou d'une
   créature encore présente (une créature offerte peut disparaître). L'appareil
   reprend alors ce qui lui manque, sans rien demander au joueur.
+- **SYNC-08** Sur PC, l'adresse du serveur est préremplie (`https://creatures.nukeapps.fr`) ;
+  une adresse déjà saisie est gardée, et un code sans adresse (synchro coupée) le reste.
+- **SYNC-09** Le serveur annonce son adresse publique (`PUBLIC_URL`) : l'application
+  PC l'adopte d'elle-même, après avoir vérifié que le jeu y répond et y annonce la même adresse, avec le même code de
+  synchro. La page du téléphone reste à son adresse.
 - **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer (il la lit pour
   les notifications et SYNC-07) ; il n'écrit jamais
   le code de synchro en clair : son empreinte, et pour un compte (CPT-02) une copie
@@ -495,8 +500,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
   chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus.
 - **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
-  les réglages permettent de la reprendre sur un autre appareil (sur PC, une fois
-  l'adresse du serveur renseignée). Si l'appareil a déjà
+  les réglages permettent de la reprendre sur un autre appareil (sur PC,
+  l'adresse est préremplie, SYNC-08). Si l'appareil a déjà
   une autre partie, une confirmation est demandée avant de la quitter.
 - **CPT-03** Un compte garde une seule partie, une partie n'a qu'un compte. « Retirer
   le compte » (second clic) détache les deux ; la partie reste.
