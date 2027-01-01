@@ -342,7 +342,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-02** Deux menus distincts. Toucher une créature ouvre **son** menu (soins,
   nom, sortie, voyage). Le **menu général** a Collection (mes compagnons, prochain
   œuf, carnet, objets, cosmétiques), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
-  près de l'horloge sur PC, par le bouton « Menu » sur la page. « Mes compagnons »
+  près de l'horloge sur PC, par le bouton « Menu » sur la page, et partout par le bouton
+  « Menu » du menu d'une créature, qui le remplace. « Mes compagnons »
   ouvre aussi le menu de chaque créature affichée, même absente de l'écran, et dit
   où elle est. Toucher à côté, Échap ou « retour » ferme. Une créature se fait
   glisser. Sur PC, le menu général se déplace aussi, en faisant glisser son en-tête,
