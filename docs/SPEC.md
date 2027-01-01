@@ -330,7 +330,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **AMI-01** Les amis passent par le serveur, le même pour tous. Code d'ami de 12
   caractères, qui ne permet pas de retrouver le code de synchro ; 20 amis au plus.
-  Rien ne se voit avant que les deux se soient ajoutés.
+  Rien ne se voit avant que les deux se soient ajoutés, et « Ajouter un ami » le dit :
+  chacun copie son code, l'envoie à l'autre et colle celui qu'il reçoit.
 - **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
   (parmi les affichées, hors sortie) et si l'appli est ouverte (« en ligne » ou
   « absent »). Rien d'autre.
