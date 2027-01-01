@@ -77,6 +77,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private readonly store = new Store(config().dataDir, config().maxSpaces)
   private readonly spaces = new Map<string, Promise<Space>>()
 
+  private readonly address = config().address
   /** Absent : les comptes ne sont pas réglés sur ce serveur. */
   readonly accounts = (() => {
     const { discord, dataDir } = config()
@@ -761,6 +762,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       friendCode: friendCode(space.id),
       once: true,
       ...(outdated && { outdated }),
+      ...(this.address && { address: this.address }),
     }
   }
 

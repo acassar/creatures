@@ -1,3 +1,11 @@
+/** `https://domaine`, sans chemin : la seule forme que l'application PC accepte. */
+const PLAIN = /^https:\/\/[A-Za-z0-9.:-]+$/
+
+function address() {
+  const url = process.env.PUBLIC_URL?.replace(/\/+$/, '')
+  return url && PLAIN.test(url) ? url : undefined
+}
+
 /** Les comptes restent éteints tant que tout n'est pas réglé. */
 function discord() {
   const {
@@ -15,7 +23,7 @@ function discord() {
   }
   const publicUrl = url.replace(/\/+$/, '')
   // L'application PC n'ouvre que cette forme (voir src-tauri/src/desktop.rs).
-  if (!/^https:\/\/[A-Za-z0-9.:-]+$/.test(publicUrl)) {
+  if (!PLAIN.test(publicUrl)) {
     console.warn('PUBLIC_URL doit être https://ton-domaine, sans chemin : sinon l’appli PC n’ouvrira pas la connexion.')
   }
   return { clientId, clientSecret, guildId, publicUrl, secret, api }
@@ -24,6 +32,7 @@ function discord() {
 export function config() {
   return {
     discord: discord(),
+    address: address(),
     port: Number(process.env.PORT ?? 3000),
     dataDir: process.env.DATA_DIR ?? 'data',
     /** La page du téléphone (l'interface construite) ; absente, rien n'est servi. */

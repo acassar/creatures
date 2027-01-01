@@ -5,14 +5,14 @@ import type { Friend, Visitor } from './core/friends'
 import { giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { drain, isActive, localDate, newGame, offerStarters, tick } from './core/game'
 import { worn, type ItemId } from './core/items'
-import { newSyncKey } from './core/link'
+import { newSyncKey, movedTo } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import { nextRequest, phoneStandsBy } from './core/solo'
 import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { createOutbox } from './gifting'
-import { homeSync, isHome } from './home'
+import { homeSync, isHome, desktopSync } from './home'
 import { createSync, type GiftReply, type Met, type SyncStatus } from './sync'
 import { autoUpdate } from './update'
 
@@ -74,6 +74,7 @@ export function useGame() {
     replace: (next) => (state.value = next),
     today,
     joined: () => localStorage.removeItem(JOIN_KEY),
+    moved: (announced) => void move(announced),
     outdated: (next) => (outdated.value = next),
     status: (next) => {
       // Après une coupure aussi, on attend le serveur avant de faire vivre.
@@ -283,6 +284,22 @@ export function useGame() {
     updateSettings({ sync: { url: settings.value.sync.url, key } })
   }
 
+  /**
+   * Le serveur a une nouvelle adresse : l'application PC s'y rend, si elle répond.
+   * La page du téléphone reste où elle est, sa sauvegarde est liée à son adresse.
+   */
+  async function move(announced: string) {
+    const from = settings.value.sync
+    const url = bridge.device === 'desktop' && movedTo(from.url, announced)
+    if (!url) return
+    const answers = await fetch(`${url}/health`, { signal: AbortSignal.timeout(10_000) }).then(
+      (reply) => reply.ok,
+      () => false,
+    )
+    // Changée à la main pendant l'attente : ce choix-là reste.
+    if (answers && settings.value.sync === from) updateSettings({ sync: { url, key: from.key } })
+  }
+
   function updateSettings(patch: Partial<Settings>) {
     const joined = !!patch.sync && patch.sync.key !== settings.value.sync.key
     settings.value = { ...settings.value, ...patch }
@@ -341,6 +358,7 @@ export function useGame() {
     ready.value = true
     const saved = settings.value.sync.key
     if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
+    if (bridge.device === 'desktop') settings.value = { ...settings.value, sync: desktopSync(settings.value.sync) }
     connect(settings.value.sync.key !== saved)
     await bridge.onFloors?.((next) => {
       // La liste arrive chaque seconde : ne prévenir que d'un changement.

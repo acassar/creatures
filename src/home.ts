@@ -3,6 +3,7 @@
  * créatures. Elle remplit l'écran, le garde allumé et se connecte d'elle-même.
  */
 import { bridge } from './bridge'
+import { SERVER_URL } from './core/link'
 
 /** Hors développement, un navigateur est un téléphone ou un hub. */
 export const isHome = bridge.device === 'phone' && import.meta.env.PROD
@@ -13,6 +14,9 @@ export function homeSync(saved: { url: string; key: string }) {
   if (code) history.replaceState(null, '', location.pathname + location.search)
   return { url: saved.url || location.origin, key: code ?? saved.key }
 }
+
+/** L'application PC : l'adresse du serveur est déjà là, une adresse saisie reste. */
+export const desktopSync = (saved: { url: string; key: string }) => ({ ...saved, url: saved.url || SERVER_URL })
 
 export function setUpHome() {
   document.documentElement.classList.add('home')

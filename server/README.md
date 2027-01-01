@@ -97,6 +97,12 @@ ACCOUNT_SECRET=...   # une fois pour toutes : openssl rand -hex 32
 Garde une copie d'`ACCOUNT_SECRET` : perdu ou changé, les comptes ne retrouvent plus
 leur partie. `.env` ne va jamais dans le dépôt.
 
+## Changer d'adresse
+
+Ajoute le nouveau domaine au proxy (même port), puis mets-le dans `PUBLIC_URL` : les
+applications PC l'adoptent seules à leur prochaine connexion. Garde l'ancien : les
+pages des téléphones y restent, et un PC pas encore passé en a besoin.
+
 ## Ce qu'il garde
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
