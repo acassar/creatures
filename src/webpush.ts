@@ -2,6 +2,8 @@
  * Notifications de la page du téléphone : elle s'abonne au service de push du
  * navigateur, et le serveur la prévient même fermée (voir server/src/alerts.ts).
  */
+import type { Alerts } from './core/types'
+
 /** L'espace auquel l'abonnement est rattaché. */
 const SPACE_KEY = 'creatures-push-space'
 
@@ -40,17 +42,17 @@ export function askPermission() {
 
 /** Faux si le téléphone les refuse ; une erreur vaut un nouvel essai plus tard. */
 export async function webAlerts({
-  max,
+  limits,
   url,
   key,
   lang,
 }: {
-  max: number
+  limits: Alerts
   url: string
   key: string
   lang: string
 }) {
-  if (!max || !url || !key) {
+  if (!Object.values(limits).some((n) => n > 0) || !url || !key) {
     await stop(url, key)
     return true
   }
@@ -75,7 +77,7 @@ export async function webAlerts({
   localStorage.setItem(SPACE_KEY, key)
   await call(url, key, 'PUT', {
     subscription: subscription.toJSON(),
-    max,
+    limits,
     lang,
     zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     screen: localStorage.getItem('creatures-screen'),

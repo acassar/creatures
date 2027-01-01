@@ -3,6 +3,7 @@ import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@n
 import type { OnModuleDestroy } from '@nestjs/common'
 import type { Server, Socket } from 'socket.io'
 import { randomUUID } from 'node:crypto'
+import { Accounts, type Identity } from './accounts.js'
 import { MAX_WATCHERS, decide, parseWatcher, type Watcher } from './alerts.js'
 import { config } from './config.js'
 import { friendCode, parseProfile, type FriendView, type Profile } from './friends.js'
@@ -40,6 +41,13 @@ import {
   type World,
 } from './world.js'
 
+export interface SignIn {
+  result: 'linked' | 'resume' | 'no-game' | 'game-taken'
+  egg?: 'sent' | 'already' | 'not-member'
+  /** `resume` : le code de la partie que le compte garde. */
+  key?: string
+}
+
 interface Device_ extends Member {
   /** Absent des anciens clients, qui ne montrent pas de rangée d'écrans. */
   screen?: string
@@ -68,6 +76,15 @@ interface Space {
 export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly store = new Store(config().dataDir, config().maxSpaces)
   private readonly spaces = new Map<string, Promise<Space>>()
+
+  private readonly address = config().address
+  /** Absent : les comptes ne sont pas réglés sur ce serveur. */
+  readonly accounts = (() => {
+    const { discord, dataDir } = config()
+    return discord && new Accounts(discord, dataDir)
+  })()
+  /** Les connexions à un compte passent une par une : un seul œuf, une seule partie. */
+  private signing: Promise<unknown> = Promise.resolve()
 
   private server: Server | undefined
   private readonly meetings = new Meetings()
@@ -99,6 +116,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       const next = { ...known, ...watcher }
       const data = summarize(space.stored.data)
       if (data) next.seen = data
+      // Ce qui attend déjà n'est pas une nouvelle pour un nouvel abonné.
+      if (!known) next.parcels = (space.stored.parcels ?? []).map((p) => p.id)
       return [...list.filter((w) => w !== known), next].slice(-MAX_WATCHERS)
     })
     return 'ok'
@@ -135,20 +154,21 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private async notify(space: Space): Promise<void> {
     if (!space.stored.watchers?.length) return
     const now = summarize(space.stored.data)
-    if (!now) return
-    const due: { before: Watcher; watcher: Watcher; message: string }[] = []
+    const parcels = space.stored.parcels ?? []
+    if (!now && !parcels.length) return
+    const due: { before: Watcher; watcher: Watcher; message: string; topic?: string }[] = []
     try {
       await this.editWatchers(space, (list) =>
         list.map((w) => {
           if ((this.retryAt.get(w.endpoint) ?? 0) > Date.now()) return w
           const visible = [...space.members.values()].some((m) => m.present && !!w.screen && m.screen === w.screen)
-          const { watcher, message } = decide(w, now, new Date(), visible)
-          if (message) due.push({ before: w, watcher, message })
+          const { watcher, message, topic } = decide(w, now, new Date(), visible, parcels)
+          if (message) due.push({ before: w, watcher, message, topic })
           return watcher
         }),
       )
-      for (const { before, watcher, message } of due) {
-        const result = await this.pusher.send(watcher, message)
+      for (const { before, watcher, message, topic } of due) {
+        const result = await this.pusher.send(watcher, message, topic)
         if (result === 'gone') {
           await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== watcher.endpoint))
         } else if (result === 'failed') {
@@ -173,6 +193,80 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         console.error('Notifications', error)
       }
     }
+  }
+
+  /** Relie le compte à la partie de cet appareil, ou rend celle qu'il garde déjà. */
+  signIn(who: Identity, key: string): Promise<SignIn> {
+    const done = this.signing.then(() => this.attach(who, key))
+    this.signing = done.catch(() => {})
+    return done
+  }
+
+  private async attach(who: Identity, key: string): Promise<SignIn> {
+    const accounts = this.accounts!
+    const account = await accounts.read(who.id)
+    const kept = accounts.open(account.sealed)
+    let space = kept ? await this.saved(kept) : null
+    let result: 'linked' | 'resume' = 'linked'
+    if (space) {
+      if (kept !== key) result = 'resume'
+    } else {
+      space = await this.saved(key)
+      if (!space) return { result: 'no-game' }
+      const owner = space.stored.account
+      // Une partie n'a qu'un compte ; celui d'avant, retiré ou illisible, ne compte plus.
+      if (owner && owner !== who.id && accounts.open((await accounts.read(owner)).sealed)) {
+        return { result: 'game-taken' }
+      }
+      account.sealed = accounts.seal(key)
+      await accounts.write(who.id, account)
+    }
+    await this.editSpace(space, { account: who.id })
+    let egg: SignIn['egg'] = account.egg || space.stored.welcomed ? 'already' : 'not-member'
+    if (egg === 'not-member' && who.member) {
+      const parcel: Parcel = { id: randomUUID(), from: 'discord', name: 'Discord', gift: { kind: 'welcome' } }
+      // Noté d'abord sur le compte : un arrêt entre les deux ne doit pas en donner deux.
+      await accounts.write(who.id, { ...account, egg: true })
+      const sent = await this.editParcels(space, (list) => [...list, parcel], undefined, { welcomed: true })
+      if (!sent.ok) {
+        await accounts.write(who.id, account)
+        throw new Error('œuf non écrit')
+      }
+      egg = 'sent'
+    }
+    return { result, egg, ...(result === 'resume' && { key: kept! }) }
+  }
+
+  async account(key: string): Promise<{ linked: boolean; egg: boolean }> {
+    const space = await this.saved(key)
+    const id = space?.stored.account
+    if (!id) return { linked: false, egg: !!space?.stored.welcomed }
+    const account = await this.accounts!.read(id)
+    return { linked: !!this.accounts!.open(account.sealed), egg: !!(account.egg || space.stored.welcomed) }
+  }
+
+  /** Retire le compte : il n'en reste que la mémoire de l'œuf donné. */
+  forget(key: string): Promise<void> {
+    const done = this.signing.then(async () => {
+      const space = await this.saved(key)
+      const id = space?.stored.account
+      if (!space || !id) return
+      const { egg } = await this.accounts!.read(id)
+      await this.accounts!.write(id, egg ? { egg } : {})
+      await this.editSpace(space, { account: undefined })
+    })
+    this.signing = done.catch(() => {})
+    return done
+  }
+
+  private editSpace(space: Space, patch: Partial<Stored>): Promise<void> {
+    const written = space.writing.then(async () => {
+      const next = { ...space.stored, ...patch }
+      await this.store.write(space.id, next)
+      space.stored = next
+    })
+    space.writing = written.catch((error) => console.error('Écriture impossible', error))
+    return written
   }
 
   afterInit(server: Server) {
@@ -488,7 +582,9 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (this.outdated(space, socket)) return { ok: false, reason: 'invalid' }
     if (!(await this.visitors(space)).some((f) => f.code === to)) return { ok: false, reason: 'not-friend' }
     const parcel: Parcel = { id: randomUUID(), from, name: space.stored.profile?.name ?? '', gift: content }
-    return this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null), sent)
+    const reply = await this.editParcels(target, (list) => (hasRoomFor(list, from) ? [...list, parcel] : null), sent)
+    if (reply.ok) void this.notify(target)
+    return reply
   }
 
   /** Ouvert : l'appareil l'a ajouté à la partie, il n'attend plus. */
@@ -505,13 +601,14 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     space: Space,
     edit: (list: Parcel[]) => Parcel[] | null,
     sent?: string,
+    patch?: Partial<Stored>,
   ): Promise<GiftReply> {
     const written = space.writing.then(async (): Promise<GiftReply> => {
       const received = space.stored.received ?? []
       if (sent && received.includes(sent)) return { ok: true }
       const parcels = edit(space.stored.parcels ?? [])
       if (!parcels) return { ok: false, reason: 'full' }
-      const next = { ...space.stored, parcels, ...(sent && { received: [...received, sent].slice(-MAX_RECEIVED) }) }
+      const next = { ...space.stored, ...patch, parcels, ...(sent && { received: [...received, sent].slice(-MAX_RECEIVED) }) }
       try {
         await this.store.write(space.id, next)
       } catch (error) {
@@ -665,6 +762,7 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       friendCode: friendCode(space.id),
       once: true,
       ...(outdated && { outdated }),
+      ...(this.address && { address: this.address }),
     }
   }
 

@@ -4,19 +4,23 @@ import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import { cleanCode, friendRefusal, type FriendRefusal } from '../core/game'
 import { giftableEggs, type Parcel } from '../core/gifts'
-import { itemName, type ItemId } from '../core/items'
+import { itemName, precious, type ItemId } from '../core/items'
+import type { Stamp } from '../core/letters'
 import { MAX_FRIENDS, stageFor } from '../core/rules'
 import { title } from '../core/title'
-import type { GameState } from '../core/types'
-import { t, words } from '../i18n'
+import type { Creature, GameState } from '../core/types'
+import { lang, t, words } from '../i18n'
 import CopyField from './CopyField.vue'
-import { giftMessage } from './giftReply'
+import { giftMessage, giftWarning } from './giftReply'
+import LetterForm from './LetterForm.vue'
 import { EGG_NAMES } from './labels'
 import Portrait from './Portrait.vue'
-import { itemUrl } from './sprites'
+import { iconUrl, itemUrl } from './sprites'
 import type { GiftReply } from '../sync'
 
 const props = defineProps<{
+  /** Son éclosion reste à voir : elle ne part pas en visite. */
+  pending?: (c: Creature) => boolean
   state: GameState
   code: string
   friends: Friend[]
@@ -29,6 +33,12 @@ const props = defineProps<{
   giveEgg: (code: string, id: number) => Promise<GiftReply>
   /** Un envoi est en cours. */
   giving: boolean
+  /** Les créatures libres de porter une lettre. */
+  couriers: Creature[]
+  /** Envoie la lettre, portée par cette créature. */
+  write: (code: string, text: string, stamp: Stamp, courier: number, id: string) => Promise<GiftReply>
+  /** « Répondre » sur une lettre qu'on vient de lire : à qui. */
+  replyTo?: string
 }>()
 const emit = defineEmits<{
   act: [action: Action]
@@ -36,8 +46,24 @@ const emit = defineEmits<{
   visit: [id: number, code: string, minutes: number | null]
 }>()
 
-/** Les friandises arrivent toutes seules : il n'y a rien à ouvrir. */
-const gifts = computed(() => props.parcels.filter((p) => p.gift.kind !== 'treat'))
+/**
+ * Friandises et lettres arrivent toutes seules, portées par une créature. Une lettre
+ * dont la porteuse est inconnue ici s'ouvre comme un cadeau.
+ */
+const gifts = computed(() =>
+  props.parcels.filter((p) => p.gift.kind !== 'treat' && !(p.gift.kind === 'letter' && p.gift.courier)),
+)
+/** L'ami à qui l'on écrit. */
+const writing = ref('')
+watch(
+  () => props.replyTo,
+  (code) => code && (writing.value = code),
+  { immediate: true },
+)
+/** Les plus récentes d'abord. */
+const letters = computed(() => [...props.state.letters].reverse())
+const canReply = (code: string) => props.state.friends.includes(code) && !!nameOf(code)
+const day = (at: number) => new Date(at).toLocaleDateString(lang(), { day: 'numeric', month: 'short' })
 
 // Un brouillon local : lié à `state.name`, le champ serait réécrit à chaque
 // battement du jeu, pendant qu'on tape.
@@ -111,11 +137,16 @@ const given = ref('')
 function chooseItem(code: string) {
   gifting.value = code
   chosenItem.value = ''
+  sure.value = false
   given.value = ''
 }
+/** Un dernier exemplaire ou une grande rareté : on confirme. */
+const sure = ref(false)
 async function sendItem() {
   const item = chosenItem.value
   if (!item || !props.state.items[item]) return
+  if (precious(props.state, item) && !sure.value) return void (sure.value = true)
+  sure.value = false
   given.value = ''
   const code = gifting.value
   const reply = await props.give(code, item)
@@ -149,7 +180,9 @@ async function sendEgg() {
 }
 /** L'ami pour qui on choisit la créature à envoyer. */
 const visiting = ref('')
-const ownCreatures = computed(() => props.state.creatures.filter((c) => c.shown && !c.outing))
+const ownCreatures = computed(() =>
+  props.state.creatures.filter((c) => c.shown && !c.outing && !props.pending?.(c)),
+)
 const picked = ref(0)
 const pick = computed(() => ownCreatures.value.find((c) => c.id === picked.value) ?? ownCreatures.value[0])
 const minutes = ref<number | ''>('')
@@ -183,6 +216,8 @@ function label({ gift }: Parcel) {
     const name = itemName(gift.item)
     return t(`un objet : ${name}`, `an item: ${name}`, `einen Gegenstand: ${name}`)
   }
+  if (gift.kind === 'welcome') return t('un œuf rare', 'a rare egg', 'ein seltenes Ei')
+  if (gift.kind === 'letter') return t('une lettre', 'a letter', 'einen Brief')
   return gift.kind === 'egg'
     ? t('un œuf', 'an egg', 'ein Ei')
     : t('une friandise', 'a treat', 'ein Leckerli')
@@ -200,13 +235,22 @@ function label({ gift }: Parcel) {
       )
     }}
   </p>
+  <LetterForm
+    v-else-if="writing"
+    :key="writing"
+    :to="nameFor(writing)"
+    :couriers="couriers"
+    :send="(text, stamp, courier, id) => write(writing, text, stamp, courier, id)"
+    :sending="giving"
+    @close="writing = ''"
+  />
   <template v-else-if="gifting">
     <h3>{{ t(`Objet pour ${nameFor(gifting)}`, `Item for ${nameFor(gifting)}`, `Gegenstand für ${nameFor(gifting)}`) }}</h3>
     <fieldset v-if="items.length" class="destinations">
       <legend>{{ t('Quel objet', 'Which item', 'Welcher Gegenstand') }}</legend>
       <div>
         <label v-for="id in items" :key="id">
-          <input v-model="chosenItem" type="radio" name="item" :value="id" />
+          <input v-model="chosenItem" type="radio" name="item" :value="id" @change="sure = false" />
           <img class="thing" :src="itemUrl(id)" alt="" />
           {{ itemName(id) }} × {{ state.items[id] }}
         </label>
@@ -221,9 +265,10 @@ function label({ gift }: Parcel) {
         )
       }}
     </p>
+    <p v-if="sure && chosenItem" class="note">{{ giftWarning(state, chosenItem) }}</p>
     <div class="row">
       <button :disabled="!chosenItem || !state.items[chosenItem] || giving" @click="sendItem">
-        {{ t('Envoyer', 'Send', 'Losschicken') }}
+        {{ sure ? t('Envoyer quand même', 'Send anyway', 'Trotzdem schicken') : t('Envoyer', 'Send', 'Losschicken') }}
       </button>
       <button :disabled="giving" @click="gifting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
     </div>
@@ -327,6 +372,9 @@ function label({ gift }: Parcel) {
       </div>
       <div v-if="options === f" class="row actions">
         <template v-if="nameOf(f)">
+          <button @click="writing = f">
+            {{ t('Écrire une lettre', 'Write a letter', 'Brief schreiben') }}
+          </button>
           <button :disabled="sending || giving" @click="sendTreat(f)">
             {{ t('Envoyer une friandise', 'Send a treat', 'Leckerli schicken') }}
           </button>
@@ -345,8 +393,25 @@ function label({ gift }: Parcel) {
       <p v-if="options === f && failed" class="note" role="alert">{{ failed }}</p>
       <p v-if="options === f && given" class="note" role="status">{{ given }}</p>
     </template>
+    <details v-if="letters.length" class="group">
+      <summary>{{ t('Boîte à lettres', 'Mailbox', 'Briefkasten') }} ({{ letters.length }})</summary>
+      <div v-for="l in letters" :key="l.id">
+        <p class="note">{{ l.name || t('Ami', 'Friend', 'Freund') }} · {{ day(l.at) }}</p>
+        <p class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${l.stamp}`)" alt="" />{{ l.text }}</p>
+        <button v-if="canReply(l.from)" @click="writing = l.from">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
+      </div>
+    </details>
     <button :aria-expanded="adding" @click="adding = !adding">{{ t('Ajouter un ami', 'Add a friend', 'Freund hinzufügen') }}</button>
     <template v-if="adding">
+      <p>
+        {{
+          t(
+            'Il faut échanger vos codes : chacun copie le sien, l’envoie à l’autre et colle celui qu’il reçoit. Tant qu’un seul des deux l’a fait, vous n’êtes pas encore amis.',
+            'You need to swap codes: each of you copies your own, sends it to the other and pastes the one you get. Until you have both done it, you are not friends yet.',
+            'Ihr müsst eure Codes tauschen: Jeder kopiert seinen eigenen, schickt ihn dem anderen und fügt den erhaltenen ein. Erst wenn ihr beide das getan habt, seid ihr befreundet.',
+          )
+        }}
+      </p>
       <CopyField :label="t(&quot;Mon code d'ami, à leur donner&quot;, 'My friend code, to give them', 'Mein Freundescode zum Weitergeben')" :value="code" />
       <label>{{ t("Code d'un ami", 'A friend’s code', 'Code eines Freundes') }} <input v-model="added" autocapitalize="none" autocomplete="off" spellcheck="false" @keyup.enter="add" /></label>
       <button :disabled="!cleanCode(added)" @click="add">{{ t('Ajouter', 'Add', 'Hinzufügen') }}</button>
@@ -354,9 +419,9 @@ function label({ gift }: Parcel) {
       <p class="note">
         {{
           t(
-            "Quand vous vous êtes ajoutés tous les deux, envoyez-vous des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
-            'Once you have both added each other, send each other treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
-            'Wenn ihr euch gegenseitig hinzugefügt habt, schickt euch Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
+            "Une fois amis, envoyez-vous des lettres, des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
+            'Once you are friends, send each other letters, treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
+            'Sobald ihr befreundet seid, schickt euch Briefe, Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
           )
         }}
       </p>

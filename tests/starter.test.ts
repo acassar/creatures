@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, parseAction } from '../src/core/actions'
 import { profileOf, visitorCreature } from '../src/core/friends'
+import { createSSRApp } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { newGame, offerStarters, startGame } from '../src/core/game'
+import StarterPanel from '../src/ui/StarterPanel.vue'
 import { parseSave } from '../src/core/save'
 
 const today = '2026-12-29'
@@ -39,5 +42,12 @@ describe('accueil de première connexion', () => {
     const action = { kind: 'starter', name: 'Alix', shell: 3 } as const
     expect(parseAction(action)).toEqual(action)
     expect(parseAction({ kind: 'starter', shell: 9 })).toEqual({ kind: 'starter' })
+  })
+})
+
+describe('l’accueil', () => {
+  it('[AFF-05] présente le serveur Discord et son bouton', async () => {
+    const html = await renderToString(createSSRApp(StarterPanel, { starters: [], name: '' }))
+    expect(html).toContain('Rejoindre le Discord')
   })
 })

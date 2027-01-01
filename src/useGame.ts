@@ -4,14 +4,15 @@ import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
 import { giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { drain, isActive, localDate, newGame, offerStarters, tick } from './core/game'
-import { newSyncKey } from './core/link'
+import { worn, type ItemId } from './core/items'
+import { newSyncKey, movedTo } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
 import { nextRequest, phoneStandsBy } from './core/solo'
 import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { createOutbox } from './gifting'
-import { homeSync, isHome } from './home'
+import { homeSync, isHome, desktopSync } from './home'
 import { createSync, type GiftReply, type Met, type SyncStatus } from './sync'
 import { autoUpdate } from './update'
 
@@ -73,6 +74,7 @@ export function useGame() {
     replace: (next) => (state.value = next),
     today,
     joined: () => localStorage.removeItem(JOIN_KEY),
+    moved: (announced) => void move(announced),
     outdated: (next) => (outdated.value = next),
     status: (next) => {
       // Après une coupure aussi, on attend le serveur avant de faire vivre.
@@ -174,7 +176,7 @@ export function useGame() {
       sinceSave += elapsed
       if (now - triedAt >= RESEND_MS && sync.resends()) {
         triedAt = now
-        void outbox.resend()
+        void outbox.resend().finally(readHeld)
       }
       if (drawn || sinceSave >= 5) await persist()
     } finally {
@@ -193,7 +195,11 @@ export function useGame() {
 
   /** Un geste du joueur ; suiveur, il est aussi transmis au meneur. */
   function act(action: Action) {
-    if (following.value) sync.send(action)
+    if (following.value) {
+      sync.send(action)
+      // La fusion tire au sort : c'est le meneur qui tire, son état arrive ensuite.
+      if (action.kind === 'fuse') return
+    }
     apply((s) => applyAction(s, action, today()))
   }
 
@@ -213,10 +219,17 @@ export function useGame() {
       if (offer.kind === 'egg') return giftableEggs(state.value).some((c) => c.id === offer.id)
       if (offer.kind !== 'item') return true
       const { items, creatures } = state.value
-      return !!items[offer.item] || creatures.some((c) => c.wearing === offer.item)
+      return !!items[offer.item] || creatures.some((c) => worn(c.outfit).some((id) => id === offer.item))
     },
     settled: (reply, offer) => (late.value = { reply, egg: offer.kind === 'egg' }),
   })
+  /** L'objet de cet envoi : on ne le fusionne pas tant que son sort est inconnu. */
+  const pendingItem = ref<ItemId | null>(null)
+  function readHeld() {
+    const offer = outbox.held()
+    pendingItem.value = offer?.kind === 'item' ? offer.item : null
+  }
+  watch(friendCode, readHeld, { immediate: true })
   let triedAt = 0
   /** Le sort d'un envoi resté en attente, pour l'annoncer. */
   const late = ref<{ reply: GiftReply; egg: boolean } | null>(null)
@@ -241,6 +254,18 @@ export function useGame() {
       return await outbox.give(code, choice, gift)
     } finally {
       offering.value = false
+      readHeld()
+    }
+  }
+
+  /** Une lettre ne change rien à ma partie ; `id` : renvoyée, elle n'arrive qu'une fois. */
+  async function write(code: string, gift: GiftContent & { kind: 'letter' }, id: string): Promise<GiftReply> {
+    if (offering.value) return { ok: false, reason: 'invalid' }
+    offering.value = true
+    try {
+      return await sync.gift(code, gift, id)
+    } finally {
+      offering.value = false
     }
   }
 
@@ -249,7 +274,34 @@ export function useGame() {
     const { url, key } = settings.value.sync
     const phone = bridge.device === 'phone'
     if (phone && changed) localStorage.setItem(JOIN_KEY, key)
-    sync.connect(url, key, bridge.device, screen, phone && localStorage.getItem(JOIN_KEY) === key)
+    // Noté par un téléphone, ou en reprenant la partie d'un compte.
+    sync.connect(url, key, bridge.device, screen, localStorage.getItem(JOIN_KEY) === key)
+  }
+
+  /** La partie du compte : c'est elle qu'on prend, même moins avancée que celle d'ici. */
+  function resume(key: string) {
+    localStorage.setItem(JOIN_KEY, key)
+    updateSettings({ sync: { url: settings.value.sync.url, key } })
+  }
+
+  /**
+   * Le serveur a une nouvelle adresse : l'application PC s'y rend, si elle répond.
+   * La page du téléphone reste où elle est, sa sauvegarde est liée à son adresse.
+   */
+  async function move(announced: string) {
+    const from = settings.value.sync
+    const url = bridge.device === 'desktop' && movedTo(from.url, announced)
+    if (!url) return
+    // Le jeu doit répondre là-bas et y annoncer la même adresse : une faute de frappe
+    // ne doit pas emmener les PC ailleurs pour de bon.
+    const answers = await fetch(`${url}/health`, { signal: AbortSignal.timeout(10_000) })
+      .then((reply) => reply.json() as Promise<{ address?: unknown }>)
+      .then(
+        (health) => health.address === url,
+        () => false,
+      )
+    // Changée à la main pendant l'attente : ce choix-là reste.
+    if (answers && settings.value.sync === from) updateSettings({ sync: { url, key: from.key } })
   }
 
   function updateSettings(patch: Partial<Settings>) {
@@ -310,6 +362,7 @@ export function useGame() {
     ready.value = true
     const saved = settings.value.sync.key
     if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
+    if (bridge.device === 'desktop') settings.value = { ...settings.value, sync: desktopSync(settings.value.sync) }
     connect(settings.value.sync.key !== saved)
     await bridge.onFloors?.((next) => {
       // La liste arrive chaque seconde : ne prévenir que d'un changement.
@@ -365,7 +418,9 @@ export function useGame() {
     parcels: waiting,
     openParcel,
     offer,
+    write,
     offering,
+    pendingItem,
     late,
     meeting,
     greeted,
@@ -373,6 +428,7 @@ export function useGame() {
     persist,
     apply,
     updateSettings,
+    resume,
     care: (id: number, need: Need) => act({ kind: 'care', id, need }),
     // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
     start: (name: string, shell: Shell) => {

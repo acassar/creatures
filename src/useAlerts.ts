@@ -2,10 +2,9 @@
 import { onUnmounted, ref, watch } from 'vue'
 import { bridge } from './bridge'
 import { lang } from './i18n'
-import type { Alerts } from './core/types'
+import { ALERT_KINDS } from './core/types'
 import type { Game } from './useGame'
 
-const PER_DAY: Record<Alerts, number> = { off: 0, rare: 1, often: 3 }
 /** Serveur injoignable, ou partie pas encore enregistrée chez lui. */
 const RETRY_MS = 30_000
 
@@ -33,7 +32,8 @@ export function useAlerts(game: Game) {
     watch(
       () => {
         const { alerts, sync } = game.settings.value
-        return game.ready.value ? JSON.stringify({ max: PER_DAY[alerts], ...sync, lang: lang() }) : ''
+        const limits = Object.fromEntries(ALERT_KINDS.map((k) => [k, alerts[k]]))
+        return game.ready.value ? JSON.stringify({ limits, ...sync, lang: lang() }) : ''
       },
       (json) => {
         if (!json) return

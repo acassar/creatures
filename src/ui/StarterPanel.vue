@@ -5,14 +5,17 @@ import { cleanName } from '../core/game'
 import { MAX_NAME } from '../core/rules'
 import type { Shell, Variant } from '../core/types'
 import { t, words } from '../i18n'
+import AccountSection from './AccountSection.vue'
 import { EGG_TIERS } from './labels'
 import { eggUrl } from './sprites'
 
 /** `starters` : la rareté de chacun des trois œufs, une fois tirée. */
-const props = defineProps<{ starters: Variant[]; name: string }>()
+const props = defineProps<{ starters: Variant[]; name: string; url: string; syncKey: string }>()
 const emit = defineEmits<{
   start: [name: string, shell: Shell]
   join: []
+  resume: [key: string]
+  discord: []
   /** Une saisie est en cours : une relance la ferait perdre. */
   busy: [busy: boolean]
 }>()
@@ -32,7 +35,10 @@ watch(
   (name) => (pseudo.value ||= name),
 )
 const chosen = ref<Shell | null>(null)
-watch([pseudo, chosen], () => emit('busy', pseudo.value !== props.name || chosen.value !== null))
+const signingIn = ref(false)
+watch([pseudo, chosen, signingIn], () =>
+  emit('busy', signingIn.value || pseudo.value !== props.name || chosen.value !== null),
+)
 // Pas avant que les raretés soient là : on adopte l'œuf qu'on a vu.
 const ready = computed(
   () => !!cleanName(pseudo.value) && chosen.value !== null && props.starters.length === 3,
@@ -84,5 +90,12 @@ function start() {
   <button :disabled="!ready" @click="start">{{ t('Adopter cet œuf', 'Adopt this egg', 'Dieses Ei adoptieren') }}</button>
   <button @click="emit('join')">
     {{ t("J'ai déjà une partie sur un autre appareil", 'I already have a game on another device', 'Ich habe schon ein Spiel auf einem anderen Gerät') }}
+  </button>
+  <AccountSection :url="url" :sync-key="syncKey" :has-game="false" @resume="emit('resume', $event)" @busy="signingIn = $event" />
+  <p class="note">
+    {{ t('Le jeu a son serveur Discord : viens nous y retrouver.', 'The game has its own Discord server: come and join us.', 'Das Spiel hat seinen eigenen Discord-Server: Komm vorbei.') }}
+  </p>
+  <button type="button" @click="emit('discord')">
+    {{ t('Rejoindre le Discord', 'Join the Discord', 'Zum Discord-Server') }}
   </button>
 </template>

@@ -73,11 +73,65 @@ l'adresse. Une fois tes appareils et ceux de tes amis connectés, mets `MAX_SPAC
 au nombre exact d'espaces utilisés (dans `.env`, puis `docker compose up -d`) :
 plus aucun nouveau code n'est alors accepté.
 
+## Comptes Discord
+
+Facultatifs : ils retrouvent une partie et donnent l'œuf rare aux membres du Discord.
+
+1. Sur <https://discord.com/developers/applications>, **New Application**.
+2. Onglet **OAuth2** : copie le *Client ID*, crée le *Client Secret*, et ajoute dans
+   **Redirects** exactement `https://ton-domaine/discord/retour`. Aucun bot à créer.
+3. Dans Discord, **Paramètres → Avancés → Mode développeur**, puis clic droit sur ton
+   serveur → *Copier l'identifiant*.
+4. Sur le VPS, dans `creatures/server/.env` :
+
+```sh
+PUBLIC_URL=https://ton-domaine
+DISCORD_CLIENT_ID=...
+DISCORD_CLIENT_SECRET=...
+DISCORD_GUILD_ID=...
+ACCOUNT_SECRET=...   # une fois pour toutes : openssl rand -hex 32
+```
+
+5. `chmod 600 .env`, puis `docker compose up -d --build`.
+
+Garde une copie d'`ACCOUNT_SECRET` : perdu ou changé, les comptes ne retrouvent plus
+leur partie. `.env` ne va jamais dans le dépôt.
+
+## Changer d'adresse
+
+Ajoute le nouveau domaine au proxy (même port). Avec les comptes Discord, ajoute
+d'abord `https://nouveau-domaine/discord/retour` aux **Redirects** du portail. Puis
+mets le domaine dans `PUBLIC_URL` et relance (`docker compose up -d --build`) : les
+applications PC l'adoptent seules à leur prochaine connexion. Garde l'ancien : les
+pages des téléphones y restent, et un PC pas encore passé en a besoin.
+
+## Version de test
+
+Pour essayer la prochaine version (`dev`) sans toucher aux vraies parties : un
+sous-domaine de test (DNS, HTTPS et WebSockets comme ci-dessus) vers le port 3099.
+Avec les comptes Discord, ajoute `https://domaine-de-test/discord/retour` aux
+**Redirects** du portail.
+
+```sh
+git clone -b dev https://github.com/acassar/creatures ~/creatures-essai
+cd ~/creatures-essai/server
+cp ~/creatures/server/.env .env   # puis PUBLIC_URL=https://domaine-de-test
+printf '\nCOMPOSE_FILE=compose.essai.yaml\n' >> .env
+docker compose -f compose.essai.yaml up -d --build
+```
+
+La ligne `COMPOSE_FILE` compte : sans elle (ni `-f`), `docker compose` lancé depuis
+ce dossier remplacerait le vrai serveur, qui porte le même nom de projet.
+
+La partie de test commence vide. Mettre à jour : `git pull && docker compose up -d
+--build`. Tout effacer : `docker compose down -v`.
+
 ## Ce qu'il garde
 
 Un fichier par code de synchro, nommé d'après l'empreinte du code : l'état des
 créatures, l'ordre des écrans et les envois en cours, et le profil montré aux amis (pseudo, amis ajoutés, apparence des
-créatures affichées), et les abonnements aux notifications. Pas de compte, pas d'e-mail.
+créatures affichées), et les abonnements aux notifications. Pas d'e-mail. Pour un compte Discord (dossier `accounts`) :
+une empreinte du numéro de compte, le code de synchro chiffré et le fait que l'œuf a été donné.
 L'activité transmise entre
 appareils (une catégorie, jamais un nom de programme) n'est pas écrite.
 
@@ -86,6 +140,7 @@ appareils (une catégorie, jamais un nom de programme) n'est pas écrite.
 | `PORT` | 3000 | port d'écoute |
 | `DATA_DIR` | `data` | dossier des sauvegardes |
 | `MAX_SPACES` | 50 | nombre d'espaces au plus, le serveur étant ouvert |
+| `PUBLIC_URL`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_GUILD_ID`, `ACCOUNT_SECRET` | vides | comptes Discord |
 
 ## Développer
 

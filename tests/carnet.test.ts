@@ -25,3 +25,12 @@ describe('carnet', () => {
     expect(pages.filter((p) => p.found)).toHaveLength(1)
   })
 })
+
+it('[AFF-06] annonce une créature à venir, sans nom ni image', () => {
+  const source = Object.values(
+    import.meta.glob<string>('../src/ui/Carnet.vue', { query: '?raw', import: 'default', eager: true }),
+  )[0]!
+  const soon = source.split('<li class="carnet-soon">')[1]!.split('</li>')[0]!
+  expect(soon).toContain("t('Bientôt', 'Soon', 'Bald')")
+  expect(soon).not.toContain('Portrait')
+})

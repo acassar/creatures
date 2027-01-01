@@ -2,6 +2,23 @@
 
 Ce que chaque version apporte aux joueurs.
 
+## 0.5 (1er janvier 2027)
+
+- Les sorties et le carnet annoncent un lieu et une créature à venir.
+- À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
+- L'éclosion et les animations changent selon la rareté de ta créature.
+- Compte Discord facultatif pour retrouver ta partie, avec un œuf rare offert aux membres du Discord.
+- L'appli PC connaît déjà l'adresse du serveur : plus rien à taper.
+- « Ajouter un ami » explique qu’il faut échanger les deux codes.
+- Écris des lettres à tes amis : une créature les porte dans sa bouche.
+- Les notifications se règlent par sujet : lettres, attention, amis, grandes nouvelles.
+- Une éclosion attend que tu la voies : d’ici là, ta créature reste un œuf.
+- Quatre emplacements pour habiller tes créatures : chapeau, visage, cou et corps.
+- 27 cosmétiques et 21 objets, de commun à légendaire.
+- Fusionne trois objets identiques pour en trouver un plus rare.
+- Réunis les trois souvenirs d'un lieu pour gagner son cosmétique ★.
+- Deux nouveaux carnets : les objets et les cosmétiques.
+
 ## 0.4 (1er janvier 2027)
 
 - Lance des objets à tes créatures : elles courent jouer avec.

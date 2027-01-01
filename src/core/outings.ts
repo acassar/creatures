@@ -1,15 +1,16 @@
 /**
  * Les sorties : la créature part quelques heures et rapporte un souvenir ou un
- * accessoire. Tout se compte en temps réel, avec ou sans PC, page fermée comprise.
+ * accessoire, et le cosmétique du lieu une fois son trio réuni. Tout se compte en temps réel, avec ou sans PC, page fermée comprise.
  */
 import { t } from '../i18n'
 import { addEgg, localDate, reward, update } from './game'
-import { addItem, type AccessoryId, type ItemId, type SouvenirId } from './items'
+import { addItem, owned, type AccessoryId, type ItemId, type SouvenirId } from './items'
 import {
   CELEBRATE_SECONDS,
   OUTING_EGG_EVERY_MS,
   OUTING_EGG_ODDS,
   OUTING_XP,
+  RARE_SOUVENIR_ODDS,
   stageFor,
 } from './rules'
 import type { GameState } from './types'
@@ -21,8 +22,11 @@ export interface Destination {
   hours: number
   /** Chance de rapporter un accessoire plutôt qu'un souvenir. */
   odds: number
+  /** Deux communs puis un rare : le trio du lieu. */
   souvenirs: SouvenirId[]
   accessories: AccessoryId[]
+  /** Le cosmétique rapporté une fois le trio réuni. */
+  reward: AccessoryId
 }
 
 export const PLACES = {
@@ -37,6 +41,7 @@ export const PLACES = {
     odds: 0.15,
     souvenirs: ['clover', 'feather', 'marble'],
     accessories: ['bow', 'flower'],
+    reward: 'straw',
   },
   forest: {
     get name() {
@@ -49,6 +54,7 @@ export const PLACES = {
     odds: 0.35,
     souvenirs: ['acorn', 'mushroom', 'pinecone'],
     accessories: ['flower', 'scarf', 'cap'],
+    reward: 'leafcape',
   },
   beach: {
     get name() {
@@ -61,6 +67,7 @@ export const PLACES = {
     odds: 0.6,
     souvenirs: ['shell', 'starfish', 'seaglass'],
     accessories: ['cap', 'glasses', 'crown'],
+    reward: 'buoy',
   },
 } satisfies Record<string, Destination>
 
@@ -103,11 +110,16 @@ export function recall(state: GameState, id: number): GameState {
 function find(state: GameState, place: Place, random: () => number): ItemId {
   const { odds, accessories, souvenirs } = PLACES[place]
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]!
-  const owned = (a: AccessoryId) =>
-    !!state.items[a] || state.creatures.some((c) => c.wearing === a)
-  const fresh = (accessories as AccessoryId[]).filter((a) => !owned(a))
-  return fresh.length && random() < odds ? pick(fresh) : pick(souvenirs as SouvenirId[])
+  const fresh = (accessories as AccessoryId[]).filter((a) => !owned(state, a))
+  if (fresh.length && random() < odds) return pick(fresh)
+  const roll = random()
+  const common = (1 - RARE_SOUVENIR_ODDS) / 2
+  return souvenirs[roll < common ? 0 : roll < 2 * common ? 1 : 2] as SouvenirId
 }
+
+/** Le trio d'un lieu est réuni quand ses trois souvenirs sont au carnet. */
+export const trioComplete = (state: GameState, place: Place) =>
+  (PLACES[place].souvenirs as SouvenirId[]).every((s) => state.seen.includes(s))
 
 /** Un œuf trouvé en route : rare, un par semaine au plus, avec sa propre rareté. */
 function findEgg(state: GameState, place: Place, now: number, random: () => number): GameState {
@@ -128,13 +140,18 @@ export function comeBack(
   for (const c of state.creatures) {
     if (!c.outing || c.outing.until > now) continue
     const { place } = c.outing
+    // Réuni avant ce retour : le cosmétique du lieu, une seule fois, en plus.
+    const also =
+      !next.trios.includes(place) && trioComplete(next, place) ? PLACES[place].reward : undefined
     const item = find(next, place, random)
     next = addItem(next, item)
+    if (also) next = { ...addItem(next, also), trios: [...next.trios, place] }
+    const extra = also && { also }
     next = update(next, c.id, (x) => ({ ...x, outing: null, celebrateSeconds: CELEBRATE_SECONDS }))
-    next = { ...next, found: { id: c.id, item, at: now } }
+    next = { ...next, found: { id: c.id, item, at: now, ...extra } }
     const before = next.outingEggAt
     next = findEgg(next, place, now, random)
-    if (next.outingEggAt !== before) lucky = { id: c.id, item, at: now, egg: true }
+    if (next.outingEggAt !== before) lucky = { id: c.id, item, at: now, egg: true, ...extra }
     next = reward(next, 'outings', OUTING_XP[place], localDate(new Date(now)), random)
   }
   return lucky ? { ...next, found: lucky } : next

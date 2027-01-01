@@ -25,6 +25,8 @@ export interface SpaceMessage {
   once: true
   /** Une version plus récente a écrit : les envois de cet appareil sont refusés. */
   outdated?: true
+  /** L'adresse publique du serveur : l'application PC s'y rend (voir `PUBLIC_URL`). */
+  address?: string
 }
 
 export type PushReply =

@@ -29,6 +29,11 @@ export const FIRST_HATCH_MS = 60_000
 /** Secondes d'activité au PC à partir desquelles la journée a été longue. */
 export const LONG_DAY_SECONDS = 4 * 3600
 export const MAX_NAME = 20
+/** Une lettre à un ami : sa longueur, et combien la boîte en garde. */
+export const LETTER_MAX = 200
+export const MAX_LETTERS = 20
+/** Notifications d'un sujet par jour, au plus. */
+export const ALERT_MAX = 20
 export const MAX_FRIENDS = 20
 export const IDLE_AFTER_SECONDS = 300
 export const REQUEST_BELOW = 30
@@ -151,4 +156,21 @@ export function visibleAptitudes(c: Creature): Aptitude[] {
   return entries
     .filter(([, m]) => m >= APTITUDE_MINUTES && m >= total * APTITUDE_SHARE)
     .map(([a]) => a)
+}
+
+/** Fusion : trois objets identiques en donnent un. */
+export const FUSION_COUNT = 3
+/** Part des fusions qui donnent un cosmétique plutôt qu'un objet. */
+export const FUSION_COSMETIC_ODDS = 0.6
+/** Chance qu'une fusion d'objets rares rende le cosmétique d'un trio débloqué. */
+export const TRIO_FUSION_ODDS = 0.05
+/** Chance que le souvenir rapporté soit le rare du lieu ; les deux communs se partagent le reste. */
+export const RARE_SOUVENIR_ODDS = 0.1
+/** Rareté obtenue, en % : selon le lieu d'un souvenir commun, sinon selon la rareté fusionnée. */
+export const FUSION_ODDS: Record<'garden' | 'forest' | 'beach' | 'rare' | 'epic', Odds> = {
+  garden: [['rare', 90], ['epic', 9], ['legendary', 1]],
+  forest: [['rare', 85], ['epic', 13], ['legendary', 2]],
+  beach: [['rare', 78], ['epic', 18], ['legendary', 4]],
+  rare: [['epic', 85], ['legendary', 15]],
+  epic: [['epic', 65], ['legendary', 35]],
 }

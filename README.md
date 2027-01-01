@@ -99,8 +99,9 @@ comme sur téléphone : dans sa propre fenêtre sur PC, en plein écran ailleurs
 ## Sorties
 
 Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)
-ou à la plage (6 h). Une seule créature peut être dehors à la fois. Elle revient avec un souvenir, parfois un accessoire, qu'elle range dans le carton, à lui faire
-porter (plus souvent après une longue sortie). Pendant ce temps ses jauges baissent
+ou à la plage (6 h). Une seule créature peut être dehors à la fois. Elle revient avec un souvenir, parfois un cosmétique, qu'elle range dans le carton (à lui faire
+porter : plus souvent après une longue sortie). Réunir les trois souvenirs d'un lieu (le troisième est rare) fait
+rapporter son cosmétique ★ à la sortie suivante. Pendant ce temps ses jauges baissent
 comme à la maison. C'est compté en temps réel, avec ou sans PC, application fermée comprise. La
 rappeler avant l'heure la fait rentrer les mains vides.
 
@@ -119,7 +120,8 @@ un bord et entre en même temps par le bord du voisin.
 ## Synchro
 
 Pour partager les créatures entre appareils, installe le [serveur](server/README.md),
-puis dans **Réglages** donne son adresse, crée un code et reprends le même code sur
+puis dans **Réglages** donne son adresse (sur PC, celle du jeu est préremplie :
+remplace-la pour ton propre serveur), crée un code et reprends le même code sur
 chaque appareil.
 
 ## XP et œufs
@@ -163,8 +165,9 @@ L'activité au PC ne donne pas d'XP : elle fait les accessoires et les humeurs.
 Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
 Safari : colle le lien de ta partie dans ses réglages.
 
-La page a aussi les notifications (**Réglages**, aucune par défaut) : au plus 1 ou 3
-par jour, entre 9 h et 21 h.
+La page a aussi les notifications (**Réglages**, aucune par défaut), entre 9 h et
+21 h. Chaque sujet (lettres, attention, amis, grandes nouvelles) a son nombre par
+jour : aucune, 1, 3 ou un nombre libre jusqu'à 20.
 
 ## Amis
 
@@ -182,11 +185,14 @@ seulement). Tu peux aussi la **renvoyer** chez son maître.
 
 Le bouton **Options** d'un ami propose :
 
+- **Écrire une lettre** (200 caractères et un timbre) : la créature que tu choisis la
+  porte dans sa bouche et attend chez ton ami qu'il la touche. Les 20 dernières reçues
+  restent dans sa boîte à lettres, avec « Répondre ».
 - **Envoyer une friandise** (à volonté) : une de tes créatures en prend une au carton,
   sort de l'écran et va la déposer dans le sien. S'il n'est pas là, elle arrivera à sa
   prochaine visite. Le serveur en garde 5 au plus par ami en attente.
-- **Envoyer un objet** : un exemplaire d'un objet du carton (accessoire non porté ou souvenir)
-  change de maison. Ton ami l'ouvre depuis son écran Amis.
+- **Envoyer un objet** : un exemplaire d'un objet ou d'un cosmétique du carton
+  change de maison (on confirme le dernier exemplaire et les grandes raretés). Ton ami l'ouvre depuis son écran Amis.
 - **Offrir un œuf** pas encore éclos : il part pour de bon (on confirme), avec sa rareté. Il
   faut qu'une autre créature reste chez toi.
 - **Envoyer ma créature** : un écran pour choisir laquelle, et pour combien de temps.
@@ -194,7 +200,9 @@ Le bouton **Options** d'un ami propose :
 ## Carton
 
 Un petit carton posé sur le sol (on peut le glisser ailleurs) recueille les trouvailles
-des sorties ; touche-le pour qu'une créature vienne mettre un accessoire. Touche un objet du carton
+des sorties ; touche-le pour qu'une créature vienne mettre un cosmétique
+(quatre emplacements : chapeau, visage, cou, corps). Trois objets identiques se fusionnent en une trouvaille
+plus rare. Les carnets « Objets » et « Cosmétiques » sont dans Collection. Touche un objet du carton
 pour l'envoyer à un ami, doublons compris.
 
 Quand un ami envoie une friandise, sa créature vient la déposer et le carton brille.

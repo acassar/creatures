@@ -52,5 +52,17 @@ const label = (p: Page, v: Variant) => (p.rarity === 'unique' ? RARITIES.unique 
         </span>
       </span>
     </li>
+    <!-- D'autres créatures se préparent : hors des totaux, sans nom ni silhouette. -->
+    <li class="carnet-soon">
+      <span class="carnet-name">
+        <strong>???</strong>
+        <span class="chip">{{ t('Bientôt', 'Soon', 'Bald') }}</span>
+      </span>
+      <span class="carnet-row">
+        <span class="carnet-cell missing" aria-hidden="true">
+          <span class="carnet-unknown">?</span>
+        </span>
+      </span>
+    </li>
   </ul>
 </template>

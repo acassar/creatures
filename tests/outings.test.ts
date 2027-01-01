@@ -115,10 +115,10 @@ describe('accessoires', () => {
     const capped = wear(state, 1, 'cap')
     expect(capped.items).toEqual({ bow: 1 })
     const bowed = wear(capped, 1, 'bow')
-    expect(only(bowed).wearing).toBe('bow')
+    expect(only(bowed).outfit).toEqual({ head: 'bow' })
     expect(bowed.items).toEqual({ cap: 1 })
     expect(wear(bowed, 1, 'crown')).toBe(bowed)
-    expect(wear(bowed, 1, null).items).toEqual({ cap: 1, bow: 1 })
+    expect(wear(bowed, 1, null, 'head').items).toEqual({ cap: 1, bow: 1 })
   })
 
   it('se sauvegarde, se voit chez les amis et se transmet', () => {
@@ -126,12 +126,12 @@ describe('accessoires', () => {
     state = leave(state, 1, 'garden', 0)
     const save = parseSave(JSON.stringify({ state, settings: DEFAULT_SETTINGS }), TODAY)!
     expect(save.state.items).toEqual({ shell: 1 })
-    expect(only(save.state).wearing).toBe('cap')
+    expect(only(save.state).outfit).toEqual({ head: 'cap' })
     expect(only(save.state).outing).toEqual({ place: 'garden', until: HOUR })
     const [visitor] = profileOf(recall(state, 1)).creatures
-    expect(visitorCreature(-1, visitor!)!.wearing).toBe('cap')
-    const action = parseAction({ kind: 'wear', id: 1, accessory: null })!
-    expect(only(applyAction(state, action, TODAY)).wearing).toBeNull()
+    expect(visitorCreature(-1, visitor!)!.outfit).toEqual({ head: 'cap' })
+    const action = parseAction({ kind: 'wear', id: 1, accessory: null, slot: 'head' })!
+    expect(only(applyAction(state, action, TODAY)).outfit).toEqual({})
     expect(parseAction({ kind: 'outing', id: 1, place: 'lune' })).toBeNull()
   })
 })
@@ -158,4 +158,11 @@ describe('XP et œufs des sorties', () => {
     expect(nextWeek.creatures).toHaveLength(3)
     expect(parseSave(JSON.stringify({ state: nextWeek }), TODAY)!.state.outingEggAt).toBe(now + 7 * 86_400_000)
   })
+})
+
+it('[SORT-06] une case « ? » annonce un lieu à venir, sans se toucher', () => {
+  const source = Object.values(
+    import.meta.glob<string>('../src/ui/OutingSection.vue', { query: '?raw', import: 'default', eager: true }),
+  )[0]!
+  expect(source).toContain("<button disabled>?<small>{{ t('Bientôt', 'Soon', 'Bald') }}</small></button>")
 })

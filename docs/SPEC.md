@@ -44,6 +44,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `MAX_SHOWN` | 3 |
 | `MAX_NAME` | 20 |
 | `MAX_FRIENDS` | 20 |
+| `LETTER_MAX` | 200 |
+| `MAX_LETTERS` | 20 |
+| `ALERT_MAX` | 20 |
 | `IDLE_AFTER_SECONDS` | 300 |
 | `REQUEST_BELOW` | 30 |
 | `NIGHT_FROM` | 22 |
@@ -58,6 +61,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `STAGE_XP.adult` | 9000 |
 | `STAGE_XP.senior` | 18000 |
 | `APTITUDE_MINUTES` | 300 |
+| `FUSION_COUNT` | 3 |
+| `FUSION_COSMETIC_ODDS` | 0.6 |
+| `TRIO_FUSION_ODDS` | 0.05 |
+| `RARE_SOUVENIR_ODDS` | 0.1 |
 | `APTITUDE_SHARE` | 0.2 |
 | `BORED_AFTER` | 900 |
 | `SULK_AFTER` | 1800 |
@@ -103,7 +110,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **OEUF-02** Un œuf tous les 1 200 XP du joueur, sans limite de nombre de
   créatures. Une longue absence peut en donner plusieurs d'un coup.
 - **OEUF-03** Un œuf **affiché** éclot seul en 1 h, application ouverte ou fermée ;
-  le tout premier en 1 min. Un œuf au repos n'avance pas, **c'est voulu** : arrivé
+  le tout premier en 1 min (l'œuf offert pour le Discord,
+  CPT-04, arrivé entre-temps, ne le ralentit pas). Un œuf au repos n'avance pas, **c'est voulu** : arrivé
   quand 3 créatures sont affichées, il attend qu'on l'affiche. Il se fissure dans le
   dernier tiers.
 - **OEUF-04** Un œuf a une rareté : commun 65 %, rare 24 %, épique 9 %, légendaire
@@ -135,6 +143,21 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   une espèce rare peut ne jamais venir.
 - **RARE-04** La couleur est visible à l'éclosion. Une épique scintille (2 éclats),
   une légendaire davantage (4).
+- **RARE-05** L'éclosion est animée selon la rareté qui se voit (la plus haute de
+  l'espèce et de la couleur) : l'œuf tremble puis éclate, plus longtemps et avec plus
+  d'effets d'un cran à l'autre (commune 2,8 s, rare 4 s, épique 5,6 s, légendaire
+  7,4 s). Chaque appareil la montre une fois, quand la créature y est visible : un
+  œuf éclos application fermée ou au repos éclate sous les yeux au retour. Un œuf
+  jamais vu en coquille sur l'appareil ne la rejoue pas. Elle attend aussi que le
+  joueur soit actif. Jusqu'à la fin, sauf partie sur un autre écran, elle reste un œuf sur l'appareil
+  (écran, compagnons, carnet, menus) : elle ne court pas, ne joue pas, ne se sert pas
+  au carton, ne s'offre ni ne s'envoie chez un ami ; à l'écran, elle ne se touche pas
+  et son menu ne s'ouvre pas non plus par la liste des compagnons. Si l'appareil demande moins d'animations, l'éclosion et les tours ne
+  sont pas joués.
+- **RARE-06** Au-delà de la commune, la même rareté anime aussi les joies (caresse,
+  repas, jeu, fête), un tour fait de soi-même toutes les 15 à 35 s d'humeur contente,
+  et une traînée à la marche : bond et anneau (rare), pirouette (épique), salto et
+  gerbe dorée (légendaire).
 
 ## 5. La créature mystère
 
@@ -147,12 +170,18 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **MYS-03** **Ne jamais la présenter à un joueur qui ne l'a pas obtenue** : ni nom,
   ni image, ni silhouette reconnaissable dans l'appli, le guide, les aides ou les
   textes destinés aux joueurs. Au plus « créature mystère ». Cette spec, le code et
-  les tests s'adressent aux développeurs.
+  les tests s'adressent aux développeurs. Seule exception : elle se
+  montre telle quelle à un ami qui ne l'a pas quand elle lui rend visite ou lui porte
+  une friandise ou une lettre.
 - **MYS-04** Une fois éclose, elle porte un nom imposé et ne se renomme pas.
 - **MYS-05** Elle pue souvent, attire les mouches par moments et fait des crottes
   (première après 1 à 3 min, puis toutes les 4 à 8 min, 3 au plus à l'écran, 15 min
   de vie) qu'on ramasse d'un clic. Pas de crotte endormie (ni la nuit), tenue, en voyage ou en
   scène. C'est un spectacle : rien n'est enregistré ni ne change le jeu.
+- **MYS-06** Elle a ses propres animations, au-dessus de la légendaire (RARE-05,
+  RARE-06) : éclosion de 11,5 s avec faux calme, arc-en-ciel, confettis, traces de
+  pattes, mouches et son nom en grand ; ensuite des tours et des traces de pattes à
+  elle. Rien n'en paraît ailleurs que sur la créature elle-même (MYS-03).
 
 ## 6. Soins et humeurs
 
@@ -214,8 +243,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **APT-02** Une aptitude se voit à partir de 300 min et de 20 % du total ; elles se
   mélangent. Accessoires à partir de l'enfance : lunettes (code), casque (jeu), béret
   (création), notes (musique).
-- **APT-03** Un accessoire porté prend la place de celui d'aptitude au même endroit
-  (lunettes de soleil sur les lunettes ; casquette, fleur ou couronne sur le béret).
+- **APT-03** Un cosmétique porté prend la place de l'accessoire d'aptitude au même
+  endroit : au visage, sur les lunettes ; casquette, fleur, couronne ou chapeau (de
+  paille, à pompon, de fête, de magicien, de pirate, auréole) sur le béret.
 
 ## 8. Sorties, objets et carton
 
@@ -226,28 +256,66 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SORT-03** Dehors : absente de l'écran et de chez les amis, pas de soin ni de
   friandise. Ses jauges baissent (SOIN-04).
 - **SORT-04** Rappelée avant l'heure, elle rentre les mains vides et sans XP.
-- **SORT-05** Au retour : un objet, l'XP, une fête, une annonce, et la trouvaille
+- **SORT-05** Au retour : un objet (et le cosmétique du trio, OBJ-05), l'XP, une fête, une annonce, et la trouvaille
   posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
   la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
   rapporté jusqu'à sa fermeture.
+- **SORT-06** Après les trois lieux, une case « ? » marquée « Bientôt » annonce que
+  d'autres se préparent. Elle ne se touche pas.
 - **OBJ-01** Accessoire avec 15 % (jardin), 35 % (forêt) ou 60 % (plage) de chance,
-  sinon un souvenir du lieu. Un accessoire déjà possédé (rangé ou porté) n'est
-  jamais rapporté de nouveau.
+  sinon un souvenir du lieu : 45 % pour chacun des deux communs, 10 % pour le rare. Un
+  accessoire déjà possédé (rangé ou porté) n'est jamais rapporté de nouveau.
 
-  | Lieu | Souvenirs | Accessoires |
-  |---|---|---|
-  | Jardin | trèfle, plume, bille | nœud, fleur |
-  | Forêt | gland, champignon, pomme de pin | fleur, écharpe, casquette |
-  | Plage | coquillage, étoile de mer, verre poli | casquette, lunettes, couronne |
+  | Lieu | Souvenirs (le dernier est rare) | Accessoires | Cosmétique ★ du trio |
+  |---|---|---|---|
+  | Jardin | trèfle, plume, bille | nœud, fleur | chapeau de paille |
+  | Forêt | gland, champignon, pomme de pin | fleur, écharpe, casquette | cape de feuilles |
+  | Plage | coquillage, étoile de mer, verre poli | casquette, lunettes, couronne | bouée |
 
-- **OBJ-02** Une créature porte au plus un accessoire ; l'ancien retourne au carton.
-  Les souvenirs ne se portent pas. 999 exemplaires au plus par objet.
+- **OBJ-02** Quatre emplacements : chapeau, visage, cou, corps. Une créature porte au
+  plus un cosmétique par emplacement ; l'ancien retourne au carton. Toutes les espèces
+  portent tout. Les objets ne se portent pas. 999 exemplaires au plus par objet.
+- **OBJ-04** Objets et cosmétiques ont une rareté : commun, rare, épique, légendaire.
+
+  | Emplacement | Commun | Rare | Épique | Légendaire |
+  |---|---|---|---|---|
+  | Chapeau | nœud, fleur, casquette | couronne, bonnet à pompon, chapeau de fête | chapeau de paille ★, chapeau de magicien, chapeau de pirate | auréole |
+  | Visage | | lunettes de soleil, lunettes rondes, moustache | masque de héros | lunettes étoilées |
+  | Cou | écharpe | nœud papillon, grelot | collier de perles | médaille d'or |
+  | Corps | | sac à dos, pull rayé | cape de feuilles ★, bouée ★, cape de héros, petite armure | ailes de fée |
+  | Objets | souvenirs communs | bille, pomme de pin, verre poli, toupie, cerf-volant, petit bateau, message en bouteille, lanterne, clochette | boule à neige, boîte à musique, carte au trésor, perle géante | étoile en bocal, lampe magique |
+
+- **OBJ-05** Trio : les trois souvenirs d'un lieu une fois au carnet (même donnés ou
+  fusionnés depuis, ou reçus d'un ami), la sortie suivante qui rentre de ce lieu
+  rapporte son cosmétique ★, en plus de sa trouvaille. Une seule fois par partie. Ce
+  cosmétique et son nom se marquent « ★ », avec un cadre en pointillés au carnet.
+- **OBJ-06** Deux carnets dans Collection, « Objets » (21) et « Cosmétiques » (27) :
+  ce qu'on a eu au moins une fois reste coché, même donné ou fusionné ; le reste est
+  une silhouette sans nom, avec sa rareté et comment l'avoir.
+- **FUS-01** Trois objets identiques du carton (hors légendaires ; jamais un
+  cosmétique) se fusionnent en une trouvaille. Aucune garantie contre la malchance.
+  Tant que l'envoi d'un objet reste sans réponse, un de ses exemplaires ne compte
+  pas. Depuis un appareil qui suit, c'est le meneur qui tire.
+- **FUS-02** La rareté obtenue, jamais plus basse que celle fusionnée :
+
+  | Fusion | Rare | Épique | Légendaire |
+  |---|---|---|---|
+  | Souvenir commun du jardin | 90 | 9 | 1 |
+  | Souvenir commun de la forêt | 85 | 13 | 2 |
+  | Souvenir commun de la plage | 78 | 18 | 4 |
+  | Objet rare | | 85 | 15 |
+  | Objet épique | | 65 | 35 |
+
+- **FUS-03** Puis 60 % de cosmétique, 40 % d'objet, à chances égales dans la rareté :
+  seulement ceux qui ne viennent ni des lieux ni des trios, et jamais l'objet fusionné.
+  Avec des objets rares, 5 % des fusions donnent d'abord le cosmétique ★ d'un trio
+  déjà débloqué.
 - **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
   l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir. Sur
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
   propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
-- **JEU-01** Tout objet du carton (accessoire ou souvenir) se lance : on le glisse
+- **JEU-01** Tout ce que contient le carton (objet ou cosmétique) se lance : on le glisse
   hors de la liste du carton ouvert, au doigt ou à la souris, et l'élan du geste
   l'envoie. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
   relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
@@ -266,7 +334,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   figées (ni XP, ni jauges, ni éclosion, ni aptitudes).
 - **AFF-02** Deux menus distincts. Toucher une créature ouvre **son** menu (soins,
   nom, sortie, voyage). Le **menu général** a Collection (mes compagnons, prochain
-  œuf, carnet), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
+  œuf, carnet, objets, cosmétiques), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
   près de l'horloge sur PC, par le bouton « Menu » sur la page. « Mes compagnons »
   ouvre aussi le menu de chaque créature affichée, même absente de l'écran, et dit
   où elle est. Toucher à côté, Échap ou « retour » ferme. Une créature se fait
@@ -279,8 +347,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
   avancé ; le reste est en silhouette, et la créature mystère non obtenue n'est qu'un
   « ? » (MYS-03).
+- **AFF-06** Après les espèces, le carnet a une case « ? » marquée « Bientôt » :
+  d'autres créatures se préparent. Elle ne compte pas dans les totaux.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
-  page : il ouvre l'invitation au serveur du jeu dans le navigateur.
+  page : il ouvre l'invitation au serveur du jeu dans le navigateur. L'accueil de la
+  première connexion (OEUF-01) présente aussi le serveur, avec le même bouton.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.
@@ -308,10 +379,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **AMI-01** Les amis passent par le serveur, le même pour tous. Code d'ami de 12
   caractères, qui ne permet pas de retrouver le code de synchro ; 20 amis au plus.
-  Rien ne se voit avant que les deux se soient ajoutés.
+  Rien ne se voit avant que les deux se soient ajoutés, et « Ajouter un ami » le dit :
+  chacun copie son code, l'envoie à l'autre et colle celui qu'il reçoit.
 - **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
-  (parmi les affichées, hors sortie) et si l'appli est ouverte (« en ligne » ou
-  « absent »). Rien d'autre.
+  (parmi les affichées, hors sortie), ce qu'on lui envoie (cadeaux, lettres) et si
+  l'appli est ouverte (« en ligne » ou « absent »). Rien d'autre.
 - **AMI-03** On n'envoie une créature qu'à un ami en ligne ; une créature déjà chez
   lui y reste. L'hôte peut la renvoyer. Retirer un ami la fait rentrer.
 - **AMI-04** Visiteurs : 6 au plus, sur l'écran d'accueil. Caresser, nourrir ou jouer
@@ -334,7 +406,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   plus à offrir (œuf éclos), il ne part plus : on demande seulement s'il était
   arrivé. Pendant ce temps, aucun autre objet ni œuf ne
   part de cet appareil.
-- **CAD-04** Objet offert (un accessoire non porté ou un souvenir) : un exemplaire par
+- **CAD-04** Objet offert (un cosmétique non porté ou un objet) : un exemplaire par
   envoi, depuis « Options » d'un ami ou en touchant l'objet dans le carton, même vers
   un ami absent. Une créature libre, s'il y en a une, va le prendre au carton et sort
   de l'écran avec, puis revient. Mis sur une créature pendant l'envoi, il lui est
@@ -342,8 +414,27 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **CAD-05** Les cadeaux reçus se voient dans Amis, avec « Ouvrir » ; les friandises
   arrivent seules.
 - **CAD-06** Œuf offert, après confirmation : seulement un œuf pas éclos, jamais sa
-  dernière créature. Il part avec espèce, couleur, rareté et allure, rend son
-  accessoire s'il en a un, et ne revient pas avec une vieille copie de la partie.
+  dernière créature. Il part avec espèce, couleur, rareté et allure, rend ses
+  cosmétiques, et ne revient pas avec une vieille copie de la partie.
+- **CAD-07** L'œuf offert pour le Discord (CPT-04) reste chez son maître : il ne se
+  donne pas.
+- **CAD-08** Tout objet et cosmétique se donne. Un dernier exemplaire, un épique ou un
+  légendaire demande une confirmation.
+
+- **LET-01** Lettre : 200 caractères au plus et un timbre parmi six (cœur, étoile,
+  patte, soleil, fleur, lune), vers un ami même absent, depuis ses « Options » ou par
+  « Répondre ». La porteuse est obligatoire et choisie : une créature affichée,
+  éclose, ni en sortie, ni chez un ami, ni occupée ; sans elle, rien ne part. Même
+  limite d'attente que les cadeaux (CAD-03) ; un nouvel essai après un silence du
+  serveur n'arrive pas deux fois. La lettre ne rapporte pas d'XP.
+- **LET-02** La porteuse emporte la lettre dans la bouche (ou le bec) si elle est sur
+  cet écran, puis revient, disponible. Chez le destinataire, à l'accueil, la créature
+  attend près du carton, la lettre dans la bouche, une à la fois, jusqu'à ce qu'on la
+  touche : elle repart et le mot s'affiche, avec « Répondre ». Porteuse inconnue de
+  cette version : la lettre s'ouvre depuis Amis, comme un cadeau.
+- **LET-03** Une lettre lue va dans la boîte à lettres (onglet Amis), une seule fois.
+- **LET-04** La boîte garde les 20 dernières, avec la sauvegarde. Le serveur garde le
+  texte, non chiffré, jusqu'à l'ouverture, puis dans la sauvegarde synchronisée.
 
 ## 11. Synchro, serveur, téléphone et notifications
 
@@ -378,9 +469,15 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SYNC-07** Le serveur refuse et note un envoi où baisse l'XP du joueur ou d'une
   créature encore présente (une créature offerte peut disparaître). L'appareil
   reprend alors ce qui lui manque, sans rien demander au joueur.
+- **SYNC-08** Sur PC, l'adresse du serveur est préremplie (`https://creatures.nukeapps.fr`) ;
+  une adresse déjà saisie est gardée, et un code sans adresse (synchro coupée) le reste.
+- **SYNC-09** Le serveur annonce son adresse publique (`PUBLIC_URL`) : l'application
+  PC l'adopte d'elle-même, après avoir vérifié que le jeu y répond et y annonce la même adresse, avec le même code de
+  synchro. La page du téléphone reste à son adresse.
 - **SRV-01** Le serveur n'interprète pas la sauvegarde pour jouer (il la lit pour
   les notifications et SYNC-07) ; il n'écrit jamais
-  le code de synchro, seulement son empreinte. 50 espaces par défaut, 1 Mo par
+  le code de synchro en clair : son empreinte, et pour un compte (CPT-02) une copie
+  chiffrée avec un secret gardé hors des données. 50 espaces par défaut, 1 Mo par
   sauvegarde.
 - **TEL-01** La page fonctionne seule : dès le premier œuf elle se crée un code. Le
   « lien de ta partie » la retrouve ailleurs.
@@ -390,16 +487,39 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   mène et réveille les créatures (SYNC-01).
 - **TEL-03** La page garde l'écran allumé et son décor suit l'heure (jour, soir,
   nuit).
-- **NOTIF-01** Page fermée, aucune notification par défaut ; au choix 1 ou 3 par jour
-  au plus, entre 9 h et 21 h chez le joueur : nouvel œuf, éclosion, nouvel âge, faim,
-  envie de jouer. Rien si l'écran est visible.
+- **NOTIF-01** Page fermée, aucune notification par défaut ; entre 9 h et 21 h chez le
+  joueur. Rien si l'écran est visible.
+- **NOTIF-02** On choisit par sujet, au plus par jour : aucune, 1, 3 ou un nombre libre
+  jusqu'à 20. Sujets : lettres ; attention (faim, envie de jouer) ; amis (friandises,
+  objets, œufs reçus) ; grandes nouvelles (nouvel œuf, éclosion, nouvel âge). Le texte
+  d'une lettre et son auteur n'y figurent pas. Un ancien réglage « 1 » ou « 3 par
+  jour » vaut pour l'attention et les grandes nouvelles.
+
+### Comptes
+
+- **CPT-01** Compte facultatif, par Discord, réglé sur le serveur (sans réglage, rien
+  ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
+  chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus.
+- **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
+  les réglages permettent de la reprendre sur un autre appareil (sur PC,
+  l'adresse est préremplie, SYNC-08). Si l'appareil a déjà
+  une autre partie, une confirmation est demandée avant de la quitter.
+- **CPT-03** Un compte garde une seule partie, une partie n'a qu'un compte. « Retirer
+  le compte » (second clic) détache les deux ; la partie reste.
+- **CPT-04** Les membres du serveur Discord du jeu (règles acceptées) reçoivent un œuf
+  **rare** offert, ouvert depuis les cadeaux : une fois par compte Discord et une fois
+  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Son
+  tirage est fixé à l'envoi, comme un œuf rare ordinaire (GEN-04 ; une créature
+  unique obtenue entre-temps n'en sort plus).
+- **CPT-05** De Discord, le serveur ne garde qu'une empreinte du numéro de compte : ni
+  pseudo, ni e-mail, ni jeton d'accès.
 
 ## 12. Vie privée et sauvegarde
 
 - **VIE-01** Le nom du programme au premier plan est classé puis oublié. Ni nom de
   programme ni titre de fenêtre ne sort du PC ; la synchro envoie l'état des
   créatures et une catégorie d'activité, que le serveur n'écrit pas.
-- **VIE-02** Ni compte, ni e-mail, ni position.
+- **VIE-02** Ni e-mail, ni position. Aucun compte n'est nécessaire pour jouer (CPT-01).
 - **SAUV-01** Sauvegarde locale écrite sans risque de fichier à moitié. Illisible :
   mise de côté avant d'en repartir. Impossible à lire : rien n'est écrit.
 - **SAUV-02** Toute ancienne sauvegarde reste lisible : un champ manquant prend une
@@ -437,14 +557,16 @@ Rien ici n'est un comportement actuel ni un accord pour le coder.
   posée : un palier ne redonne jamais un œuf.
 - **INT-02** Reproduction : mise de côté. Contrainte posée : elle ne contourne pas le
   tirage de rareté (GEN-04).
-- **INT-03** Objets en double : les échanger contre de l'XP et les fusionner en
-  objets rares, avec des échanges entre amis. Règles à fixer.
+- **INT-03** Échanger les doubles contre de l'XP : laissé de côté pour l'instant.
 - **INT-05** Refaire le système d'envoi de cadeaux : noté, pas lancé.
 - **INT-06** Remplacer les apparences d'aptitude par des cosmétiques rapportés au
   hasard, pour égaliser mobile et PC : noté, pas lancé.
 - **INT-07** Rythme des œufs : « peut-être à revoir ».
 - **INT-08** Téléphone posé en « hub » pour plusieurs usages ; sources en ligne
   (GitHub, Steam) ; IA locale (hors périmètre) : idées, rien de lancé.
+- **INT-09** Plusieurs trouvailles par sortie (une seule pour l'instant, à revoir
+  selon le nombre d'objets) ; liste d'envies visible des amis ; récompense quand une
+  page de carnet est complète.
 
 ## Écarts connus
 
