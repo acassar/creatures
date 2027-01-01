@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyAction, parseAction } from '../src/core/actions'
 import { itemBook } from '../src/core/book'
 import { visitorCreature, visitorOf } from '../src/core/friends'
-import { fuse } from '../src/core/fusion'
+import { fusable, fuse } from '../src/core/fusion'
 import { newGame, startGame, update } from '../src/core/game'
 import { give } from '../src/core/gifts'
 import {
@@ -140,5 +140,14 @@ describe('dons', () => {
     expect(precious(have('wings', 5), 'wings')).toBe(true)
     // Celui qu'on porte compte comme un exemplaire.
     expect(precious(wear(have('cap', 2), 1, 'cap'), 'cap')).toBe(false)
+  })
+})
+
+describe('fusion et envoi en attente', () => {
+  it('[FUS-01] ne compte pas l’exemplaire d’un envoi resté sans réponse', () => {
+    const state = have('clover', 3)
+    expect(fusable(state, 'clover', null)).toBe(true)
+    expect(fusable(state, 'clover', 'clover')).toBe(false)
+    expect(fusable(addItem(state, 'clover'), 'clover', 'clover')).toBe(true)
   })
 })

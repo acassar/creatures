@@ -49,6 +49,8 @@ export function createOutbox(storage: Pick<Storage, 'getItem' | 'setItem' | 'rem
     }
   }
   return {
+    /** L'envoi resté sans réponse. */
+    held: (): Offer | null => read()?.offer ?? null,
     /** Un seul à la fois : ce qui attend ne peut pas partir aussi chez un autre. */
     async give(to: string, offer: Offer, gift: GiftContent): Promise<GiftReply> {
       if (read()) return { ok: false, reason: 'pending' }

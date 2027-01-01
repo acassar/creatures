@@ -4,7 +4,7 @@ import { applyAction, type Action } from './core/actions'
 import type { Friend, Visitor } from './core/friends'
 import { giftableEggs, type GiftContent, type Offer, type Parcel } from './core/gifts'
 import { drain, isActive, localDate, newGame, offerStarters, tick } from './core/game'
-import { worn } from './core/items'
+import { worn, type ItemId } from './core/items'
 import { newSyncKey } from './core/link'
 import { comeBack } from './core/outings'
 import { DEFAULT_SETTINGS, parseSave } from './core/save'
@@ -175,7 +175,7 @@ export function useGame() {
       sinceSave += elapsed
       if (now - triedAt >= RESEND_MS && sync.resends()) {
         triedAt = now
-        void outbox.resend()
+        void outbox.resend().finally(readHeld)
       }
       if (drawn || sinceSave >= 5) await persist()
     } finally {
@@ -194,7 +194,11 @@ export function useGame() {
 
   /** Un geste du joueur ; suiveur, il est aussi transmis au meneur. */
   function act(action: Action) {
-    if (following.value) sync.send(action)
+    if (following.value) {
+      sync.send(action)
+      // La fusion tire au sort : c'est le meneur qui tire, son état arrive ensuite.
+      if (action.kind === 'fuse') return
+    }
     apply((s) => applyAction(s, action, today()))
   }
 
@@ -218,6 +222,13 @@ export function useGame() {
     },
     settled: (reply, offer) => (late.value = { reply, egg: offer.kind === 'egg' }),
   })
+  /** L'objet de cet envoi : on ne le fusionne pas tant que son sort est inconnu. */
+  const pendingItem = ref<ItemId | null>(null)
+  function readHeld() {
+    const offer = outbox.held()
+    pendingItem.value = offer?.kind === 'item' ? offer.item : null
+  }
+  watch(friendCode, readHeld, { immediate: true })
   let triedAt = 0
   /** Le sort d'un envoi resté en attente, pour l'annoncer. */
   const late = ref<{ reply: GiftReply; egg: boolean } | null>(null)
@@ -242,6 +253,7 @@ export function useGame() {
       return await outbox.give(code, choice, gift)
     } finally {
       offering.value = false
+      readHeld()
     }
   }
 
@@ -367,6 +379,7 @@ export function useGame() {
     openParcel,
     offer,
     offering,
+    pendingItem,
     late,
     meeting,
     greeted,

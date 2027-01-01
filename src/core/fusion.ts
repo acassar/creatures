@@ -22,6 +22,10 @@ import type { GameState, Variant } from './types'
 export const canFuse = (state: GameState, id: ItemId): id is ObjectId =>
   isObject(id) && itemRarity(id) !== 'legendary' && (state.items[id] ?? 0) >= FUSION_COUNT
 
+/** `held` : l'objet d'un envoi sans réponse, dont un exemplaire est peut-être déjà parti. */
+export const fusable = (state: GameState, id: ItemId, held: ItemId | null): id is ObjectId =>
+  canFuse(state, id) && state.items[id]! - (held === id ? 1 : 0) >= FUSION_COUNT
+
 /** Les raretés possibles : selon le lieu pour un souvenir commun, sinon selon la rareté. */
 function odds(id: ObjectId) {
   const rarity = itemRarity(id)

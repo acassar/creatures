@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import type { Friend } from '../core/friends'
 import type { Sample } from '../core/toy'
-import { canFuse } from '../core/fusion'
+import { fusable } from '../core/fusion'
 import {
   isAccessory,
   itemName,
@@ -30,6 +30,8 @@ const props = defineProps<{
   give: (code: string, item: ItemId) => Promise<GiftReply>
   /** Un envoi est en cours. */
   sending: boolean
+  /** L'objet d'un envoi resté sans réponse. */
+  held: ItemId | null
 }>()
 const emit = defineEmits<{
   wear: [id: number, accessory: AccessoryId]
@@ -86,8 +88,9 @@ function toggle(id: ItemId) {
 /** L'ami choisi pour un don à confirmer. */
 const confirming = ref('')
 /** La trouvaille de la dernière fusion faite depuis ce carton. */
-const since = Date.now()
-const fused = computed(() => (props.state.fused && props.state.fused.at >= since ? props.state.fused.item : null))
+// L'heure de la fusion est celle du meneur : on la compare à elle-même, pas à la nôtre.
+const before = props.state.fused?.at
+const fused = computed(() => (props.state.fused?.at !== before ? (props.state.fused?.item ?? null) : null))
 async function send(code: string, id: ItemId) {
   if (precious(props.state, id) && confirming.value !== code) return void (confirming.value = code)
   confirming.value = ''
@@ -162,7 +165,7 @@ async function send(code: string, id: ItemId) {
           <small :class="['tier', `rarity-${itemRarity(i.id)}`]">{{ itemTier(i.id) }}</small>
         </span>
       </button>
-      <button v-if="canFuse(state, i.id)" :disabled="sending" @click="emit('fuse', i.id as ObjectId)">
+      <button v-if="fusable(state, i.id, held)" :disabled="sending" @click="emit('fuse', i.id as ObjectId)">
         {{ t(`Fusionner ${FUSION_COUNT}`, `Fuse ${FUSION_COUNT}`, `${FUSION_COUNT} verschmelzen`) }}
       </button>
       <button v-if="isAccessory(i.id)" :disabled="!taker || sending" @click="emit('wear', taker!.id, i.id)">

@@ -905,6 +905,7 @@ onUnmounted(() => {
         :friends="friends"
         :give="giveItem"
         :sending="game.offering.value"
+        :held="game.pendingItem.value"
         @wear="onTake"
         @fuse="(item) => game.act({ kind: 'fuse', item })"
         @toss="onToss"

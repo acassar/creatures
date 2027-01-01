@@ -286,6 +286,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   une silhouette sans nom, avec sa rareté et comment l'avoir.
 - **FUS-01** Trois objets identiques du carton (hors légendaires ; jamais un
   cosmétique) se fusionnent en une trouvaille. Aucune garantie contre la malchance.
+  Tant que l'envoi d'un objet reste sans réponse, un de ses exemplaires ne compte
+  pas. Depuis un appareil qui suit, c'est le meneur qui tire.
 - **FUS-02** La rareté obtenue, jamais plus basse que celle fusionnée :
 
   | Fusion | Rare | Épique | Légendaire |
