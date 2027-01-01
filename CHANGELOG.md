@@ -5,6 +5,7 @@ Ce que chaque version apporte aux joueurs.
 ## 0.5 — à venir
 
 - À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
+- L'éclosion et les animations changent selon la rareté de ta créature.
 
 ## 0.4 (1er janvier 2027)
 
