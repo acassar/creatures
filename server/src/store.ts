@@ -22,6 +22,10 @@ export interface Stored {
   parcels?: Parcel[]
   /** Derniers envois reçus : un renvoi faute de réponse est reconnu. */
   received?: string[]
+  /** Empreinte du compte Discord qui garde cette partie. */
+  account?: string
+  /** Cette partie a reçu l'œuf offert : pas deux, même avec un autre compte. */
+  welcomed?: boolean
 }
 
 /** Un fichier par espace, nommé d'après l'empreinte du code : le code n'est pas écrit. */

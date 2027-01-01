@@ -963,6 +963,9 @@ onUnmounted(() => {
       <StarterPanel
         :starters="state.starters"
         :name="state.name"
+        :url="settings.sync.url"
+        :sync-key="settings.sync.key"
+        @resume="game.resume"
         @start="game.start"
         @busy="choosing = $event"
         @join="panel = 'settings'"
@@ -1082,6 +1085,8 @@ onUnmounted(() => {
           :sync-status="syncStatus"
           :version="game.version.value"
           :alerts-refused="alertsRefused"
+          :has-game="state.creatures.length > 0"
+          @resume="game.resume"
           @update="game.updateSettings"
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />

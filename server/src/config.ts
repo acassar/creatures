@@ -1,5 +1,29 @@
+/** Les comptes restent éteints tant que tout n'est pas réglé. */
+function discord() {
+  const {
+    DISCORD_CLIENT_ID: clientId,
+    DISCORD_CLIENT_SECRET: clientSecret,
+    DISCORD_GUILD_ID: guildId,
+    PUBLIC_URL: url,
+    ACCOUNT_SECRET: secret,
+    DISCORD_API: api = 'https://discord.com',
+  } = process.env
+  if (!clientId || !clientSecret || !guildId || !url || !secret) return undefined
+  if (secret.length < 32) {
+    console.warn('ACCOUNT_SECRET trop court (32 caractères au moins) : comptes éteints.')
+    return undefined
+  }
+  const publicUrl = url.replace(/\/+$/, '')
+  // L'application PC n'ouvre que cette forme (voir src-tauri/src/desktop.rs).
+  if (!/^https:\/\/[A-Za-z0-9.:-]+$/.test(publicUrl)) {
+    console.warn('PUBLIC_URL doit être https://ton-domaine, sans chemin : sinon l’appli PC n’ouvrira pas la connexion.')
+  }
+  return { clientId, clientSecret, guildId, publicUrl, secret, api }
+}
+
 export function config() {
   return {
+    discord: discord(),
     port: Number(process.env.PORT ?? 3000),
     dataDir: process.env.DATA_DIR ?? 'data',
     /** La page du téléphone (l'interface construite) ; absente, rien n'est servi. */

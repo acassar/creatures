@@ -56,13 +56,10 @@ pub async fn open_guide(app: AppHandle, title: String) -> Result<(), String> {
 }
 
 /// Un lien dans le navigateur par défaut : la vue web n'en ouvre pas elle-même.
-/// Seules les invitations Discord passent.
+/// Seules les invitations Discord et la page de connexion du serveur passent.
 #[tauri::command]
 pub fn open_link(url: String) -> Result<(), String> {
-    let invite = url.strip_prefix("https://discord.gg/");
-    if !invite
-        .is_some_and(|code| !code.is_empty() && code.chars().all(|c| c.is_ascii_alphanumeric()))
-    {
+    if !allowed_link(&url) {
         return Err("lien refusé".into());
     }
     let opener = if cfg!(windows) {
@@ -75,6 +72,25 @@ pub fn open_link(url: String) -> Result<(), String> {
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())
+}
+
+/// `https://discord.gg/<code>`, ou `https://<serveur>/discord/aller/<hexadécimal>` :
+/// ni paramètres ni caractères que l'explorateur pourrait comprendre autrement.
+fn allowed_link(url: &str) -> bool {
+    let plain = |text: &str, extra: &str| {
+        !text.is_empty()
+            && text
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || extra.contains(c))
+    };
+    if let Some(code) = url.strip_prefix("https://discord.gg/") {
+        return plain(code, "");
+    }
+    url.strip_prefix("https://")
+        .and_then(|rest| rest.split_once("/discord/aller/"))
+        .is_some_and(|(host, state)| {
+            plain(host, ".-:") && !state.is_empty() && state.chars().all(|c| c.is_ascii_hexdigit())
+        })
 }
 
 /// Les entrées du menu, gardées pour les traduire.
@@ -256,4 +272,22 @@ pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
     tray(app)?;
     watch_window(app.handle().clone());
     Ok(())
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::allowed_link;
+
+    #[test]
+    fn only_discord_invites_and_the_sign_in_page_open() {
+        assert!(allowed_link("https://discord.gg/7CBfyQEbKS"));
+        assert!(allowed_link("https://jeu.example.fr/discord/aller/0a1b"));
+        assert!(!allowed_link("https://jeu.example.fr/autre"));
+        assert!(!allowed_link(
+            "https://jeu.example.fr/discord/aller/0a1b?x=1"
+        ));
+        assert!(!allowed_link("https://a@b.fr/discord/aller/0a1b"));
+        assert!(!allowed_link("http://jeu.example.fr/discord/aller/0a1b"));
+        assert!(!allowed_link("file:///discord/aller/0a1b"));
+    }
 }

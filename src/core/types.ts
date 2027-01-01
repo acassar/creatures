@@ -86,6 +86,8 @@ export interface Creature {
   outfit: Outfit
   /** Partie en sortie : absente de l'écran. Ses jauges baissent ; seul le repos les fige. */
   outing: Outing | null
+  /** Œuf offert pour le Discord : il reste chez son maître. */
+  bound?: true
 }
 
 export interface GameState {

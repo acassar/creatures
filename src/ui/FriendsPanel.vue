@@ -212,6 +212,7 @@ function label({ gift }: Parcel) {
     const name = itemName(gift.item)
     return t(`un objet : ${name}`, `an item: ${name}`, `einen Gegenstand: ${name}`)
   }
+  if (gift.kind === 'welcome') return t('un œuf rare', 'a rare egg', 'ein seltenes Ei')
   if (gift.kind === 'letter') return t('une lettre', 'a letter', 'einen Brief')
   return gift.kind === 'egg'
     ? t('un œuf', 'an egg', 'ein Ei')

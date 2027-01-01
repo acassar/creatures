@@ -273,7 +273,14 @@ export function useGame() {
     const { url, key } = settings.value.sync
     const phone = bridge.device === 'phone'
     if (phone && changed) localStorage.setItem(JOIN_KEY, key)
-    sync.connect(url, key, bridge.device, screen, phone && localStorage.getItem(JOIN_KEY) === key)
+    // Noté par un téléphone, ou en reprenant la partie d'un compte.
+    sync.connect(url, key, bridge.device, screen, localStorage.getItem(JOIN_KEY) === key)
+  }
+
+  /** La partie du compte : c'est elle qu'on prend, même moins avancée que celle d'ici. */
+  function resume(key: string) {
+    localStorage.setItem(JOIN_KEY, key)
+    updateSettings({ sync: { url: settings.value.sync.url, key } })
   }
 
   function updateSettings(patch: Partial<Settings>) {
@@ -399,6 +406,7 @@ export function useGame() {
     persist,
     apply,
     updateSettings,
+    resume,
     care: (id: number, need: Need) => act({ kind: 'care', id, need }),
     // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
     start: (name: string, shell: Shell) => {

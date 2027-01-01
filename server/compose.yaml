@@ -9,6 +9,12 @@ services:
       - '127.0.0.1:${PORT:-3000}:3000'
     environment:
       MAX_SPACES: ${MAX_SPACES:-50}
+      # Comptes Discord (voir README) : éteints tant que ces valeurs sont vides.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      ACCOUNT_SECRET: ${ACCOUNT_SECRET:-}
     volumes:
       - data:/data
 volumes:

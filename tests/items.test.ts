@@ -134,7 +134,7 @@ describe('fusion', () => {
 })
 
 describe('dons', () => {
-  it('[CAD-07] confirme le dernier exemplaire et les grandes raretés', () => {
+  it('[CAD-08] confirme le dernier exemplaire et les grandes raretés', () => {
     expect(precious(have('cap'), 'cap')).toBe(true)
     expect(precious(have('cap', 2), 'cap')).toBe(false)
     expect(precious(have('wings', 5), 'wings')).toBe(true)
