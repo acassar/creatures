@@ -1,6 +1,6 @@
-// Version d'une exécution de la CI : majeur et mineur du dépôt, puis son numéro.
+// Version de l'application PC : celle écrite dans tauri.conf.json. Une version qui
+// n'a pas encore de publication est à construire puis publier (MAJ-01).
 import { readFileSync } from 'node:fs'
 
 const config = new URL('../src-tauri/tauri.conf.json', import.meta.url)
-const [major, minor] = JSON.parse(readFileSync(config, 'utf8')).version.split('.')
-console.log(`${major}.${minor}.${process.env.GITHUB_RUN_NUMBER ?? 0}`)
+console.log(JSON.parse(readFileSync(config, 'utf8')).version)

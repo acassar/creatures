@@ -407,8 +407,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 ## 13. Versions, langues et guide
 
-- **MAJ-01** Chaque changement sur `main` publie une version signée. L'application PC
-  la cherche au lancement puis toutes les heures et l'installe seule, jamais
+- **MAJ-01** L'application PC n'est construite et publiée, signée, qu'à la sortie
+  d'une version (correctif compris) : quand le numéro de `tauri.conf.json` change.
+  Elle la cherche au lancement puis toutes les heures et l'installe seule, jamais
   par-dessus un plein écran, un menu ouvert ou des créatures cachées. La page prend
   la version du serveur au rechargement et affiche son numéro et sa date de
   construction.
