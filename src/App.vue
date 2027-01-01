@@ -19,6 +19,7 @@ import { friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import { mood } from './core/game'
 import { plays, TOY_SIZE, type Sample } from './core/toy'
+import { sealed } from './core/flair'
 import type { Place } from './core/outings'
 import { isHome } from './home'
 import { DAILY_MEETINGS, stageFor } from './core/rules'
@@ -101,6 +102,12 @@ const watching = computed(
 )
 /** Son éclosion reste à montrer : jusque-là, elle ne joue pas, ne court pas, ne s'ouvre pas. */
 const unhatched = (r: Resident) => !r.owner && hatches.due(r.creature)
+/** Ce que listes, carnet et menus montrent : l'éclosion à voir y est encore un œuf. */
+const seen = computed(() => ({ ...state.value, creatures: sealed(state.value.creatures, hatches.due) }))
+/** Pour les amis : on ne l'offre ni ne l'envoie avant de l'avoir vue. */
+const friendly = computed(() => ({ ...state.value, creatures: state.value.creatures.filter((c) => !hatches.due(c)) }))
+/** Ici et pas encore éclose à l'écran : son menu attend, comme un toucher. */
+const waiting = (id: number) => residents.value.some((r) => r.creature.id === id && unhatched(r))
 /** Ailleurs que sur le bureau, rien ne permettrait de les faire revenir. */
 const canHide = bridge.device === 'desktop'
 /** Par créature : le soin en cours, son numéro (pour rejouer les effets) et sa place. */
@@ -129,7 +136,7 @@ const meeting = window.setInterval(() => {
 }, 20_000)
 onUnmounted(() => window.clearInterval(meeting))
 
-const shown = computed(() => state.value.creatures.filter((c) => c.shown))
+const shown = computed(() => seen.value.creatures.filter((c) => c.shown))
 const here = computed(() => residents.value.filter((r) => !r.owner && !r.exit))
 /** Celle dont on a ouvert le panneau, ou la première présente ici. */
 const current = computed<CreatureState | undefined>(
@@ -156,7 +163,7 @@ const news = computed(() => {
 })
 const brought = ref<(Brought & { item: ItemId; egg?: boolean }) | null>(null)
 /** Relue à chaque fois : renommée, l'annonce suit. */
-const broughtBy = computed(() => state.value.creatures.find((c) => c.id === brought.value?.id))
+const broughtBy = computed(() => seen.value.creatures.find((c) => c.id === brought.value?.id))
 const showBrought = computed(
   () => !!brought.value && !!broughtBy.value && showsBrought(brought.value, panel.value, current.value?.id),
 )
@@ -174,6 +181,7 @@ function openNews() {
 }
 /** Depuis la liste du menu général, y compris pour celle qui n'est pas là. */
 function openCreature(id: number) {
+  if (waiting(id)) return
   selected.value = id
   panel.value = 'status'
 }
@@ -727,6 +735,7 @@ onUnmounted(() => {
       :exit="r.exit"
       :cue="cues[r.key]"
       :errand="errands[r.key] ?? chase[r.key]"
+      :sealed="unhatched(r)"
       :hatching="unhatched(r) && !r.exit && watching && !travel.covered(places[r.key])"
       @hatched="hatches.done(r.creature)"
       @select="open(r)"
@@ -897,7 +906,7 @@ onUnmounted(() => {
       </p>
       <BoxPanel
         v-if="panel === 'box'"
-        :state="state"
+        :state="seen"
         :friends="friends"
         :give="giveItem"
         :sending="game.offering.value"
@@ -929,11 +938,11 @@ onUnmounted(() => {
         <button @click="openGuide">
           {{ t('Guide : XP, œufs et raretés', 'Guide: XP, eggs and rarities', 'Anleitung: XP, Eier, Seltenheit') }}
         </button>
-        <CollectionPanel :state="state" :whereabouts="whereabouts" @show="game.show" @open="openCreature" />
+        <CollectionPanel :state="seen" :waiting="waiting" :whereabouts="whereabouts" @show="game.show" @open="openCreature" />
       </template>
       <FriendsPanel
         v-else-if="panel === 'friends'"
-        :state="state"
+        :state="friendly"
         :code="friendCode"
         :friends="friends"
         :parcels="game.parcels.value"
