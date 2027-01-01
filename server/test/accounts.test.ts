@@ -114,6 +114,22 @@ test('[CPT-01] sans le code affiché dans le navigateur, le billet ne donne rien
   expect(await (await request('/finish', ALICE, 'POST', { ticket, code })).json()).toEqual({ result: 'expired' })
 })
 
+test('[CPT-01] le même retour de Discord reçu deux fois redonne le même code', async () => {
+  const { url } = await (await request('/start', '', 'POST')).json()
+  const to = new URL((await fetch(url, { redirect: 'manual' })).headers.get('location')!)
+  const back = async (who: string) => {
+    const page = await (await request(`/retour?state=${to.searchParams.get('state')}&code=${who}`)).text()
+    return /class="code">(\d{6})</.exec(page)?.[1]
+  }
+  // En même temps, puis encore après.
+  const [first, second] = await Promise.all([back('alice'), back('alice')])
+  expect(first).toMatch(/^\d{6}$/)
+  expect(second).toBe(first)
+  expect(await back('alice')).toBe(first)
+  // Un autre accord sur la même demande ne le montre pas.
+  expect(await back('bob')).toBeUndefined()
+})
+
 test('[CPT-03] [CPT-04] un membre relie sa partie et reçoit un seul œuf', async () => {
   const parcels = await game(ALICE)
   expect(await signIn('alice', ALICE)).toEqual({ result: 'linked', egg: 'sent' })

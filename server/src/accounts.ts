@@ -40,6 +40,8 @@ interface Pending {
   tries: number
   who?: Identity
   code?: string
+  /** Le retour de Discord en cours ou déjà traité, et le code montré. */
+  back?: { code: string; shown: Promise<string> }
 }
 
 const LASTS_MS = 10 * 60_000
@@ -80,16 +82,23 @@ export class Accounts {
   /**
    * Retour de Discord. Rend le code à recopier dans le jeu : il prouve que la
    * personne qui a accepté est bien celle qui a demandé, et pas quelqu'un à qui
-   * on aurait envoyé le lien.
+   * on aurait envoyé le lien. Le même retour reçu deux fois (page rechargée,
+   * changement de navigateur) redonne le même code : Discord, lui, refuserait de
+   * l'échanger à nouveau.
    */
   async confirm(state: string, code: string): Promise<string | null> {
     const pending = this.byState(state)
-    if (!pending || pending.who || !code) return null
-    const who = await this.identify(code)
-    if (pending.who) return null
-    pending.who = who
-    pending.code = String(randomInt(1_000_000)).padStart(6, '0')
-    return pending.code
+    if (!pending || !code) return null
+    if (pending.back) return pending.back.code === code ? pending.back.shown : null
+    const shown = this.identify(code).then((who) => {
+      pending.who = who
+      pending.code = String(randomInt(1_000_000)).padStart(6, '0')
+      return pending.code
+    })
+    pending.back = { code, shown }
+    // Discord n'a pas répondu : le même retour pourra réessayer.
+    shown.catch(() => (pending.back = undefined))
+    return shown
   }
 
   /** Billet et code : le compte Discord, une seule fois. */

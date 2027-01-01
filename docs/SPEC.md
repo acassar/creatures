@@ -504,7 +504,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **CPT-01** Compte facultatif, par Discord, réglé sur le serveur (sans réglage, rien
   ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
-  chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus.
+  chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus. Le même retour
+  de Discord reçu deux fois réaffiche le même code.
 - **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
   les réglages permettent de la reprendre sur un autre appareil (sur PC,
   l'adresse est préremplie, SYNC-08). Si l'appareil a déjà
