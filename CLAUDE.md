@@ -26,8 +26,13 @@ touchées **avant** de coder.
   voit la différence, une ligne sous la version « à venir » de `CHANGELOG.md`.
 - Une correction urgente part de `main` et vise `main`, avec sa ligne sous la
   version en cours. Puis `main` est fusionnée dans `dev`.
+- L'application PC n'est construite et publiée que quand le numéro de
+  `tauri.conf.json` n'a pas encore de publication (MAJ-01). Un correctif qui doit
+  arriver sur PC est donc une version corrective : passe le dernier chiffre au
+  suivant (0.5.0 → 0.5.1) dans les cinq fichiers ci-dessous, et dis-le au
+  propriétaire.
 - La version sort seulement quand le propriétaire le demande (« on sort ») : sur
-  `dev`, on date son entrée du changelog et on passe le numéro dans
+  `dev`, on date son entrée du changelog et on passe le numéro (`0.5.0`) dans
   `src-tauri/tauri.conf.json`, `package.json`, `package-lock.json`,
   `src-tauri/Cargo.toml` et `Cargo.lock` ; puis une PR `dev` → `main`, fusionnée par
   un **commit de fusion** (pas de squash, sinon les branches divergent). Donne alors
