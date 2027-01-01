@@ -1,0 +1,13 @@
+# Changelog
+
+Ce que chaque version apporte aux joueurs.
+
+## 0.4 (1er janvier 2027)
+
+- Lance des objets à tes créatures : elles courent jouer avec.
+- Grenouille, axolotl, hibou, renard, pieuvre et panda roux redessinés.
+- Envoie des objets et des œufs à tes amis.
+- Chaque œuf a sa rareté, et un guide est dans Collection.
+- La nuit, les créatures dorment et leurs besoins baissent moins vite.
+- Le menu général est séparé du menu de la créature.
+- L'XP est mieux protégée entre tes appareils.
