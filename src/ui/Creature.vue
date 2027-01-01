@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { worn } from '../core/items'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { HATCH_SHOW, TRICK_EVERY_MS, TRICK_MS, flairOf, showsOff } from '../core/flair'
 import { mood, requests } from '../core/game'
 import type { Cue } from '../core/scenes'
 import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
@@ -20,6 +21,7 @@ import {
   type AnimationName,
   type Icon,
 } from './sprites'
+import Flair from './Flair.vue'
 import Smell from './Smell.vue'
 
 const props = defineProps<{
@@ -50,6 +52,8 @@ const props = defineProps<{
   errand?: { x: number; carry: string | null }
   /** Position d'apparition, pour une créature qui n'arrive que porter une friandise. */
   from?: number
+  /** Son éclosion reste à montrer, et on peut la voir. */
+  hatching?: boolean
 }>()
 const emit = defineEmits<{
   select: []
@@ -57,6 +61,8 @@ const emit = defineEmits<{
   drag: [dragging: boolean]
   /** Arrivée à un bord qu'elle veut passer. */
   edge: [side: Side]
+  /** Son éclosion a été montrée jusqu'au bout. */
+  hatched: []
 }>()
 
 /** Les humeurs où elle se promène ; dans les autres, elle reste sur place. */
@@ -113,8 +119,35 @@ const stage = computed(() => stageFor(props.creature.xp))
 const currentMood = computed(() =>
   mood(props.creature, props.away, props.owner || props.errand ? undefined : Date.now()),
 )
+/** La rareté qui se voit : elle règle l'éclosion et les animations. */
+const tier = computed(() => flairOf(props.creature.species, props.creature.variant))
+
+/** L'éclosion : l'œuf tremble, puis éclate. Interrompue, elle reprendra du début. */
+const hatch = ref<'shake' | 'burst' | null>(null)
+let hatchTimer: number | undefined
+watch(
+  () => !!props.hatching,
+  (due) => {
+    window.clearTimeout(hatchTimer)
+    hatch.value = due ? 'shake' : null
+    if (!due) return
+    // Moins d'animations demandées : elle est simplement éclose.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hatch.value = null
+      return emit('hatched')
+    }
+    const { shake, burst } = HATCH_SHOW[tier.value]
+    hatchTimer = window.setTimeout(() => {
+      hatch.value = 'burst'
+      hatchTimer = window.setTimeout(() => emit('hatched'), burst)
+    }, shake)
+  },
+  { immediate: true },
+)
+
 const walking = computed(
   () =>
+    !hatch.value &&
     (travelling.value || moving.value || (target.value !== null && !props.action)) &&
     !dragging.value &&
     stage.value !== 'egg',
@@ -145,6 +178,7 @@ const POSES = {
 } as const
 
 const animation = computed(() => {
+  if (hatch.value) return hatch.value === 'shake' ? EGG_ANIMATIONS.crack : ANIMATIONS.joy
   if (stage.value === 'egg') {
     // L'œuf se fissure dans le dernier tiers avant d'éclore.
     return props.creature.xp > (STAGE_XP.baby * 2) / 3 ? EGG_ANIMATIONS.crack : EGG_ANIMATIONS.idle
@@ -161,17 +195,46 @@ const animation = computed(() => {
 
 /** Ce qu'elle vit à l'instant : un soin en cours passe avant l'humeur. */
 const scene = computed(() => {
+  if (hatch.value) return `hatch-${hatch.value}`
   if (stage.value === 'egg') return 'egg'
   if (held.value) return 'held'
   return props.action ?? props.cue?.pose ?? currentMood.value
 })
 
+/** Un compagnon peu commun fait de lui-même un tour quand tout va bien. */
+const CONTENT = ['happy', 'curious', 'playful', 'cuddly', 'dreamy']
+const showing = ref(false)
+let trickTimer: number | undefined
+function planTrick() {
+  const { min, max } = TRICK_EVERY_MS
+  trickTimer = window.setTimeout(() => {
+    showing.value = showsOff(tier.value) && CONTENT.includes(scene.value) && !walking.value && !props.paused
+    trickTimer = window.setTimeout(() => {
+      showing.value = false
+      planTrick()
+    }, TRICK_MS)
+  }, min + Math.random() * (max - min))
+}
+/** Sa rareté se voit à chaque joie, et dans ses tours. */
+const trick = computed(
+  () =>
+    showsOff(tier.value) &&
+    !walking.value &&
+    // Un saut de scène ou un atterrissage passent avant.
+    !props.cue?.leap &&
+    !landed.value &&
+    (['joy', 'eat', 'play', 'celebrate'].includes(props.action ?? scene.value) ||
+      (showing.value && CONTENT.includes(scene.value))) &&
+    !['egg', 'held', 'hatch-shake', 'hatch-burst'].includes(scene.value),
+)
+
 const need = computed<Icon>(() => (requests(props.creature)[0] === 'play' ? 'ball' : 'apple'))
 
 const bubble = computed<Icon | null>(() =>
-  ['request', 'bored', 'sulk', 'angry'].includes(scene.value) ||
-  // En pleine scène, elle réclame toujours.
-  (props.cue && currentMood.value === 'request')
+  !hatch.value &&
+  (['request', 'bored', 'sulk', 'angry'].includes(scene.value) ||
+    // En pleine scène, elle réclame toujours.
+    (props.cue && currentMood.value === 'request'))
     ? need.value
     : null,
 )
@@ -207,8 +270,10 @@ const mirrored = computed(() => facingLeft.value !== (scene.value === 'sulk'))
 // Les accessoires des aptitudes apparaissent à partir de l'enfance.
 const layers = computed(() => {
   const { species, variant, shell, egg } = props.creature
-  const base = sheetUrl(species, stage.value, variant, shell, egg)
-  if (stage.value === 'egg') return [base]
+  // Tant que l'œuf tremble, c'est encore la coquille qu'on voit.
+  const shownStage = hatch.value === 'shake' ? 'egg' : stage.value
+  const base = sheetUrl(species, shownStage, variant, shell, egg)
+  if (shownStage === 'egg' || stage.value === 'egg') return [base]
   const { outfit } = props.creature
   // Ce qu'on lui met prend la place de l'accessoire d'aptitude au même endroit.
   const hidden = [
@@ -274,6 +339,7 @@ function ask(side: Side) {
 }
 
 onMounted(() => {
+  planTrick()
   const dt = 0.05
   moveTimer = window.setInterval(() => {
     if (crossing) {
@@ -296,6 +362,13 @@ onMounted(() => {
         target.value = props.errand.x
         step(props.errand.x, RUN_SPEED * dt)
       } else target.value = null
+      return
+    }
+    // Une éclosion se regarde sur place.
+    if (hatch.value) {
+      target.value = null
+      outing = null
+      if (lift.value > 0) lift.value = Math.max(0, lift.value - 900 * dt)
       return
     }
     // La fenêtre peut avoir changé de taille (résolution, écran).
@@ -344,7 +417,8 @@ onMounted(() => {
       return
     }
     if (target.value === null) {
-      if (Math.random() >= 0.006) return
+      // Un tour commencé se finit sur place.
+      if (showing.value || Math.random() >= 0.006) return
       const sides = (['left', 'right'] as const).filter((s) => props.neighbors[s])
       const free = !props.owner && !bounds && Date.now() - born > SETTLE_MS
       if (free && sides.length && Math.random() < TRAVEL_ODDS) {
@@ -371,6 +445,8 @@ onUnmounted(() => {
   window.clearInterval(frameTimer)
   window.clearInterval(moveTimer)
   window.clearTimeout(landTimer)
+  window.clearTimeout(hatchTimer)
+  window.clearTimeout(trickTimer)
 })
 
 function step(goal: number, move: number) {
@@ -434,7 +510,9 @@ function up() {
         class="body"
         :class="[
           `body-${scene}`,
-          `aura-${stage === 'egg' ? creature.egg : creature.variant}`,
+          `aura-${stage === 'egg' || hatch === 'shake' ? creature.egg : creature.variant}`,
+          (hatch || trick) && `flair-body-${tier}`,
+          trick && 'trick',
           cue?.leap && `leap-${cue.leap}`,
           { landed },
         ]"
@@ -448,15 +526,18 @@ function up() {
           @pointercancel="up"
         />
       </div>
+      <Flair v-if="hatch === 'burst'" :tier="tier" kind="hatch" :ms="HATCH_SHOW[tier].burst" />
+      <Flair v-else-if="trick && !paused" :key="`trick-${turn}`" :tier="tier" kind="trick" />
+      <Flair v-else-if="walking && !errand && showsOff(tier)" :tier="tier" kind="trail" :facing-left="facingLeft" />
       <div v-if="effect && !paused && !(errand && walking)" :key="`${scene}-${turn}`" class="effects" :class="`effects-${scene}`">
         <img v-for="n in effect[1]" :key="n" :src="iconUrl(effect[0])" :class="`fx fx-${n}`" alt="" />
       </div>
-      <div v-if="stage !== 'egg' && glints" class="effects glints">
+      <div v-if="stage !== 'egg' && hatch !== 'shake' && glints" class="effects glints">
         <img v-for="n in glints" :key="n" :src="iconUrl('spark')" :class="`fx fx-${n}`" alt="" />
       </div>
     </div>
     <Smell
-      v-if="stage !== 'egg' && SPECIES[creature.species].smelly"
+      v-if="stage !== 'egg' && !hatch && SPECIES[creature.species].smelly"
       :id="creature.id"
       :x="x"
       :bottom="ground + lift"

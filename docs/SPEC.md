@@ -139,6 +139,19 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   une espèce rare peut ne jamais venir.
 - **RARE-04** La couleur est visible à l'éclosion. Une épique scintille (2 éclats),
   une légendaire davantage (4).
+- **RARE-05** L'éclosion est animée selon la rareté qui se voit (la plus haute de
+  l'espèce et de la couleur) : l'œuf tremble puis éclate, plus longtemps et avec plus
+  d'effets d'un cran à l'autre (commune 2,8 s, rare 4 s, épique 5,6 s, légendaire
+  7,4 s). Chaque appareil la montre une fois, quand la créature y est visible : un
+  œuf éclos application fermée ou au repos éclate sous les yeux au retour. Un œuf
+  jamais vu en coquille sur l'appareil ne la rejoue pas. Elle attend aussi que le
+  joueur soit actif. Jusqu'à la fin, la créature ne se touche pas, ne court pas et ne
+  joue pas. Si l'appareil demande moins d'animations, l'éclosion et les tours ne
+  sont pas joués.
+- **RARE-06** Au-delà de la commune, la même rareté anime aussi les joies (caresse,
+  repas, jeu, fête), un tour fait de soi-même toutes les 15 à 35 s d'humeur contente,
+  et une traînée à la marche : bond et anneau (rare), pirouette (épique), salto et
+  gerbe dorée (légendaire).
 
 ## 5. La créature mystère
 
@@ -157,6 +170,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   (première après 1 à 3 min, puis toutes les 4 à 8 min, 3 au plus à l'écran, 15 min
   de vie) qu'on ramasse d'un clic. Pas de crotte endormie (ni la nuit), tenue, en voyage ou en
   scène. C'est un spectacle : rien n'est enregistré ni ne change le jeu.
+- **MYS-06** Elle a ses propres animations, au-dessus de la légendaire (RARE-05,
+  RARE-06) : éclosion de 11,5 s avec faux calme, arc-en-ciel, confettis, traces de
+  pattes, mouches et son nom en grand ; ensuite des tours et des traces de pattes à
+  elle. Rien n'en paraît ailleurs que sur la créature elle-même (MYS-03).
 
 ## 6. Soins et humeurs
 
@@ -235,6 +252,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
   la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
   rapporté jusqu'à sa fermeture.
+- **SORT-06** Après les trois lieux, une case « ? » marquée « Bientôt » annonce que
+  d'autres se préparent. Elle ne se touche pas.
 - **OBJ-01** Accessoire avec 15 % (jardin), 35 % (forêt) ou 60 % (plage) de chance,
   sinon un souvenir du lieu : 45 % pour chacun des deux communs, 10 % pour le rare. Un
   accessoire déjà possédé (rangé ou porté) n'est jamais rapporté de nouveau.
@@ -318,8 +337,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
   avancé ; le reste est en silhouette, et la créature mystère non obtenue n'est qu'un
   « ? » (MYS-03).
+- **AFF-06** Après les espèces, le carnet a une case « ? » marquée « Bientôt » :
+  d'autres créatures se préparent. Elle ne compte pas dans les totaux.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
-  page : il ouvre l'invitation au serveur du jeu dans le navigateur.
+  page : il ouvre l'invitation au serveur du jeu dans le navigateur. L'accueil de la
+  première connexion (OEUF-01) présente aussi le serveur, avec le même bouton.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.
@@ -347,7 +369,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **AMI-01** Les amis passent par le serveur, le même pour tous. Code d'ami de 12
   caractères, qui ne permet pas de retrouver le code de synchro ; 20 amis au plus.
-  Rien ne se voit avant que les deux se soient ajoutés.
+  Rien ne se voit avant que les deux se soient ajoutés, et « Ajouter un ami » le dit :
+  chacun copie son code, l'envoie à l'autre et colle celui qu'il reçoit.
 - **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
   (parmi les affichées, hors sortie) et si l'appli est ouverte (« en ligne » ou
   « absent »). Rien d'autre.
