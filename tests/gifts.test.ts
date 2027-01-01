@@ -26,13 +26,13 @@ describe('cadeaux', () => {
 
   it('[CAD-04] [CAD-06] un objet ou un accessoire mis pendant l’envoi n’est pas gardé en double', () => {
     const state = hatched()
-    state.creatures[0]!.wearing = 'crown'
+    state.creatures[0]!.outfit = { head: 'crown' }
     const after = applyAction(state, { kind: 'give', code, offer: { kind: 'item', item: 'crown' } }, today)
-    expect(after.creatures[0]!.wearing).toBeNull()
+    expect(after.creatures[0]!.outfit).toEqual({})
     expect(after.items.crown).toBeUndefined()
 
     const two = addEgg(hatched(), () => 0)
-    two.creatures[1]!.wearing = 'cap'
+    two.creatures[1]!.outfit = { head: 'cap' }
     const left = applyAction(two, { kind: 'give', code, offer: { kind: 'egg', id: 2 } }, today)
     expect(left.items.cap).toBe(1)
   })

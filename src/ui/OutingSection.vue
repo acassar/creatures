@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
-import { ACCESSORIES, type AccessoryId } from '../core/items'
+import { ACCESSORIES, SLOTS, type AccessoryId, type Slot } from '../core/items'
 import { outAlready, PLACES, type Place } from '../core/outings'
 import { title } from '../core/title'
 import { t } from '../i18n'
+import { itemTier, SLOT_NAMES } from './labels'
 import { OUTING_XP, stageFor } from '../core/rules'
 import type { Creature, GameState } from '../core/types'
 
@@ -12,7 +13,7 @@ const props = defineProps<{ state: GameState; creature: Creature }>()
 const emit = defineEmits<{
   leave: [place: Place]
   recall: []
-  wear: [accessory: AccessoryId | null]
+  wear: [accessory: AccessoryId | null, slot: Slot]
 }>()
 
 const places = Object.entries(PLACES) as [Place, (typeof PLACES)[Place]][]
@@ -31,10 +32,14 @@ const remaining = computed(() => {
 })
 /** Une autre créature dehors : celle-ci attend son retour. */
 const other = computed(() => (props.creature.outing ? undefined : outAlready(props.state)))
-const owned = computed(() =>
-  (Object.keys(ACCESSORIES) as AccessoryId[]).filter(
-    (a) => props.state.items[a] || props.creature.wearing === a,
-  ),
+/** Par emplacement, ce qu'elle peut y porter ; ceux où l'on n'a rien sont cachés. */
+const wardrobe = computed(() =>
+  SLOTS.map((slot) => ({
+    slot,
+    owned: (Object.keys(ACCESSORIES) as AccessoryId[]).filter(
+      (a) => ACCESSORIES[a].slot === slot && (props.state.items[a] || props.creature.outfit[slot] === a),
+    ),
+  })).filter((w) => w.owned.length),
 )
 </script>
 
@@ -70,9 +75,9 @@ const owned = computed(() =>
       <p class="note">
         {{
           t(
-            'Elle revient avec un souvenir, parfois un accessoire, très rarement un œuf.',
-            'It comes back with a souvenir, sometimes an accessory, very rarely an egg.',
-            'Sie kommt mit einem Andenken zurück, manchmal mit einem Accessoire, ganz selten mit einem Ei.',
+            'Elle revient avec un souvenir, parfois un cosmétique, très rarement un œuf.',
+            'It comes back with a souvenir, sometimes a cosmetic, very rarely an egg.',
+            'Sie kommt mit einem Andenken zurück, manchmal mit einem Kosmetik, ganz selten mit einem Ei.',
           )
         }}
       </p>
@@ -84,16 +89,16 @@ const owned = computed(() =>
         <button disabled>?<small>{{ t('Bientôt', 'Soon', 'Bald') }}</small></button>
       </div>
     </template>
-    <label v-if="owned.length">
-      {{ t('Accessoire porté', 'Accessory worn', 'Getragenes Accessoire') }}
+    <label v-for="w in wardrobe" :key="w.slot">
+      {{ SLOT_NAMES[w.slot] }}
       <select
-        :value="creature.wearing ?? ''"
+        :value="creature.outfit[w.slot] ?? ''"
         @change="
-          emit('wear', (($event.target as HTMLSelectElement).value || null) as AccessoryId | null)
+          emit('wear', (($event.target as HTMLSelectElement).value || null) as AccessoryId | null, w.slot)
         "
       >
-        <option value="">{{ t('Aucun', 'None', 'Keines') }}</option>
-        <option v-for="a in owned" :key="a" :value="a">{{ ACCESSORIES[a].name }}</option>
+        <option value="">{{ t('Rien', 'Nothing', 'Nichts') }}</option>
+        <option v-for="a in w.owned" :key="a" :value="a">{{ ACCESSORIES[a].name }} · {{ itemTier(a) }}</option>
       </select>
     </label>
   </template>

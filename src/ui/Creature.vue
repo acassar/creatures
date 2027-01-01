@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { worn } from '../core/items'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { HATCH_SHOW, TRICK_EVERY_MS, TRICK_MS, flairOf, showsOff } from '../core/flair'
 import { mood, requests } from '../core/game'
@@ -72,7 +73,8 @@ const emit = defineEmits<{
 /** Les humeurs où elle se promène ; dans les autres, elle reste sur place. */
 const WANDERING: Mood[] = ['happy', 'request', 'curious', 'playful', 'cuddly', 'excited', 'grumpy']
 
-const HATS = ['cap', 'flower', 'crown']
+/** Les couvre-chefs cachent le béret ; tout ce qui va sur le visage, les lunettes. */
+const HIDES_BERET = ['cap', 'flower', 'crown', 'straw', 'bobble', 'partyhat', 'wizard', 'pirate', 'halo']
 const SCALE = 3
 const SIZE = FRAME * SCALE
 const WALK_SPEED = 40
@@ -288,14 +290,18 @@ const layers = computed(() => {
   const { species, variant, shell, egg } = props.creature
   const base = sheetUrl(species, stage.value, variant, shell, egg)
   if (stage.value === 'egg') return [base]
-  const { wearing } = props.creature
+  const { outfit } = props.creature
   // Ce qu'on lui met prend la place de l'accessoire d'aptitude au même endroit.
-  const hidden = wearing === 'glasses' ? 'code' : wearing && HATS.includes(wearing) ? 'creative' : null
+  const hidden = [
+    outfit.face && 'code',
+    outfit.head && HIDES_BERET.includes(outfit.head) && 'creative',
+  ]
   const aptitudes = stage.value === 'baby' ? [] : visibleAptitudes(props.creature)
   const layers = aptitudes
-    .filter((a) => a !== hidden)
+    .filter((a) => !hidden.includes(a))
     .map((a) => accessoryUrl(species, stage.value, a))
-  if (wearing) layers.push(wornUrl(species, stage.value, wearing))
+  // Du corps vers la tête : ce qui est plus haut passe par-dessus.
+  for (const id of worn(outfit).reverse()) layers.push(wornUrl(species, stage.value, id))
   // La première couche est au-dessus.
   return [...layers.reverse(), base]
 })

@@ -99,8 +99,9 @@ comme sur téléphone : dans sa propre fenêtre sur PC, en plein écran ailleurs
 ## Sorties
 
 Depuis le panneau d'une créature éclose, envoie-la au jardin (1 h), en forêt (3 h)
-ou à la plage (6 h). Une seule créature peut être dehors à la fois. Elle revient avec un souvenir, parfois un accessoire, qu'elle range dans le carton, à lui faire
-porter (plus souvent après une longue sortie). Pendant ce temps ses jauges baissent
+ou à la plage (6 h). Une seule créature peut être dehors à la fois. Elle revient avec un souvenir, parfois un cosmétique, qu'elle range dans le carton (à lui faire
+porter : plus souvent après une longue sortie). Réunir les trois souvenirs d'un lieu (le troisième est rare) fait
+rapporter son cosmétique ★ à la sortie suivante. Pendant ce temps ses jauges baissent
 comme à la maison. C'est compté en temps réel, avec ou sans PC, application fermée comprise. La
 rappeler avant l'heure la fait rentrer les mains vides.
 
@@ -189,8 +190,8 @@ Le bouton **Options** d'un ami propose :
 - **Envoyer une friandise** (à volonté) : une de tes créatures en prend une au carton,
   sort de l'écran et va la déposer dans le sien. S'il n'est pas là, elle arrivera à sa
   prochaine visite. Le serveur en garde 5 au plus par ami en attente.
-- **Envoyer un objet** : un exemplaire d'un objet du carton (accessoire non porté ou souvenir)
-  change de maison. Ton ami l'ouvre depuis son écran Amis.
+- **Envoyer un objet** : un exemplaire d'un objet ou d'un cosmétique du carton
+  change de maison (on confirme le dernier exemplaire et les grandes raretés). Ton ami l'ouvre depuis son écran Amis.
 - **Offrir un œuf** pas encore éclos : il part pour de bon (on confirme), avec sa rareté. Il
   faut qu'une autre créature reste chez toi.
 - **Envoyer ma créature** : un écran pour choisir laquelle, et pour combien de temps.
@@ -198,7 +199,9 @@ Le bouton **Options** d'un ami propose :
 ## Carton
 
 Un petit carton posé sur le sol (on peut le glisser ailleurs) recueille les trouvailles
-des sorties ; touche-le pour qu'une créature vienne mettre un accessoire. Touche un objet du carton
+des sorties ; touche-le pour qu'une créature vienne mettre un cosmétique
+(quatre emplacements : chapeau, visage, cou, corps). Trois objets identiques se fusionnent en une trouvaille
+plus rare. Les carnets « Objets » et « Cosmétiques » sont dans Collection. Touche un objet du carton
 pour l'envoyer à un ami, doublons compris.
 
 Quand un ami envoie une friandise, sa créature vient la déposer et le carton brille.

@@ -1,5 +1,8 @@
 /** Ce qu'on dit après l'envoi d'un objet ou d'un œuf à un ami. */
+import { itemName, owned, type ItemId } from '../core/items'
 import { t } from '../i18n'
+import type { GameState } from '../core/types'
+import { itemTier } from './labels'
 import type { GiftReply } from '../sync'
 
 export function giftMessage(reply: GiftReply, egg = false): string {
@@ -47,4 +50,20 @@ export function giftMessage(reply: GiftReply, egg = false): string {
   return egg
     ? t('L’œuf n’est pas parti.', 'The egg was not sent.', 'Das Ei ging nicht raus.')
     : t('L’objet n’est pas parti.', 'The item was not sent.', 'Der Gegenstand ging nicht raus.')
+}
+
+/** Avant de donner un dernier exemplaire ou plus que « rare ». */
+export function giftWarning(state: GameState, id: ItemId): string {
+  const name = itemName(id)
+  return owned(state, id) < 2
+    ? t(
+        `C’est ton seul exemplaire : ${name} (${itemTier(id)}).`,
+        `It is your only one: ${name} (${itemTier(id)}).`,
+        `Das ist dein einziges Exemplar: ${name} (${itemTier(id)}).`,
+      )
+    : t(
+        `C’est un objet précieux : ${name} (${itemTier(id)}).`,
+        `This is a precious item: ${name} (${itemTier(id)}).`,
+        `Das ist ein wertvoller Gegenstand: ${name} (${itemTier(id)}).`,
+      )
 }

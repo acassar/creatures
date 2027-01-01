@@ -1584,6 +1584,48 @@ details.day[open] + .track.day {
   touch-action: none;
 }
 
+/* Cinq onglets : sur un petit écran, ils passent à la ligne. */
+.panel .tabs.wrap {
+  flex: none;
+  flex-wrap: wrap;
+}
+.panel .tabs.wrap button {
+  flex: 1 0 auto;
+}
+/* Carnets des objets et des cosmétiques ; la rareté teinte le bas et le nom. */
+.tier {
+  display: block;
+  color: var(--tint, inherit);
+  font-weight: 700;
+}
+.panel .book {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.book li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 2px solid transparent;
+  border-bottom: 4px solid var(--tint, #8a8fa3);
+  border-radius: 8px;
+  text-align: center;
+  line-height: 1.2;
+}
+.book li.special {
+  border: 2px dashed var(--tint, #8a4fd6);
+}
+.book li.missing .thing {
+  filter: brightness(0);
+  opacity: 0.25;
+}
+
 /* ── Les animations de rareté ──────────────────────────────────────────── */
 .flair-body-common { --tint: #fff4c9; }
 .flair-body-rare, .flair-rare { --tint: #4fc3ff; }

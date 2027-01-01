@@ -2,13 +2,24 @@
 import { computed, ref } from 'vue'
 import type { Friend } from '../core/friends'
 import type { Sample } from '../core/toy'
-import { isAccessory, itemName, type AccessoryId, type ItemId } from '../core/items'
+import { fusable } from '../core/fusion'
+import {
+  isAccessory,
+  itemName,
+  itemRarity,
+  precious,
+  type AccessoryId,
+  type ItemId,
+  type ObjectId,
+} from '../core/items'
+import { FUSION_COUNT } from '../core/rules'
 import { stageFor } from '../core/rules'
 import { title } from '../core/title'
 import type { Creature, GameState } from '../core/types'
 import { t } from '../i18n'
 import type { GiftReply } from '../sync'
-import { giftMessage } from './giftReply'
+import { giftMessage, giftWarning } from './giftReply'
+import { itemTier } from './labels'
 import { itemUrl } from './sprites'
 
 /** Les trouvailles des sorties, rangées dans le carton. */
@@ -19,9 +30,12 @@ const props = defineProps<{
   give: (code: string, item: ItemId) => Promise<GiftReply>
   /** Un envoi est en cours. */
   sending: boolean
+  /** L'objet d'un envoi resté sans réponse. */
+  held: ItemId | null
 }>()
 const emit = defineEmits<{
   wear: [id: number, accessory: AccessoryId]
+  fuse: [item: ObjectId]
   /** L'objet est tiré hors de la liste : il suit le pointeur et se lance. */
   toss: [item: ItemId, e: PointerEvent, from: Sample]
 }>()
@@ -69,8 +83,17 @@ function toggle(id: ItemId) {
   if (tossed) return void (tossed = false)
   open.value = open.value === id ? null : id
   result.value = ''
+  confirming.value = ''
 }
+/** L'ami choisi pour un don à confirmer. */
+const confirming = ref('')
+/** La trouvaille de la dernière fusion faite depuis ce carton. */
+// L'heure de la fusion est celle du meneur : on la compare à elle-même, pas à la nôtre.
+const before = props.state.fused?.at
+const fused = computed(() => (props.state.fused?.at !== before ? (props.state.fused?.item ?? null) : null))
 async function send(code: string, id: ItemId) {
+  if (precious(props.state, id) && confirming.value !== code) return void (confirming.value = code)
+  confirming.value = ''
   result.value = ''
   const reply = await props.give(code, id)
   result.value = giftMessage(reply)
@@ -106,6 +129,27 @@ async function send(code: string, id: ItemId) {
       )
     }}
   </p>
+  <p v-if="items.length" class="note">
+    {{
+      t(
+        `${FUSION_COUNT} objets identiques se fusionnent en une trouvaille plus rare.`,
+        `${FUSION_COUNT} identical items fuse into a rarer find.`,
+        `${FUSION_COUNT} gleiche Gegenstände verschmelzen zu einem selteneren Fund.`,
+      )
+    }}
+  </p>
+  <p v-if="fused" class="brought" role="status">
+    <img :src="itemUrl(fused)" alt="" />
+    <span>
+      {{
+        t(
+          `La fusion a donné : ${itemName(fused)} (${itemTier(fused)}).`,
+          `The fusion gave: ${itemName(fused)} (${itemTier(fused)}).`,
+          `Die Verschmelzung ergab: ${itemName(fused)} (${itemTier(fused)}).`,
+        )
+      }}
+    </span>
+  </p>
   <label v-if="takers.length > 1">
     {{ t('Qui se sert', 'Who takes it', 'Wer bedient sich') }}
     <select :value="taker?.id" @change="chosen = Number(($event.target as HTMLSelectElement).value)">
@@ -116,7 +160,13 @@ async function send(code: string, id: ItemId) {
     <div class="row">
       <button class="pick" :aria-expanded="open === i.id" @pointerdown="down(i.id, $event)" @click="toggle(i.id)">
         <img class="thing" :src="itemUrl(i.id)" alt="" draggable="false" />
-        <span>{{ itemName(i.id) }}<template v-if="i.count > 1"> × {{ i.count }}</template></span>
+        <span>
+          {{ itemName(i.id) }}<template v-if="i.count > 1"> × {{ i.count }}</template>
+          <small :class="['tier', `rarity-${itemRarity(i.id)}`]">{{ itemTier(i.id) }}</small>
+        </span>
+      </button>
+      <button v-if="fusable(state, i.id, held)" :disabled="sending" @click="emit('fuse', i.id as ObjectId)">
+        {{ t(`Fusionner ${FUSION_COUNT}`, `Fuse ${FUSION_COUNT}`, `${FUSION_COUNT} verschmelzen`) }}
       </button>
       <button v-if="isAccessory(i.id)" :disabled="!taker || sending" @click="emit('wear', taker!.id, i.id)">
         {{ t('Mettre', 'Wear', 'Anziehen') }}
@@ -145,6 +195,13 @@ async function send(code: string, id: ItemId) {
       <button v-for="f in receivers" :key="f.code" :disabled="sending" @click="send(f.code, i.id)">
         {{ f.name || t('Ami sans pseudo', 'Friend without a nickname', 'Freund ohne Spitznamen') }}
       </button>
+      <template v-if="confirming">
+        <p class="note">{{ giftWarning(state, i.id) }}</p>
+        <button :disabled="sending" @click="send(confirming, i.id)">
+          {{ t('Envoyer quand même', 'Send anyway', 'Trotzdem schicken') }}
+        </button>
+        <button @click="confirming = ''">{{ t('Garder', 'Keep it', 'Behalten') }}</button>
+      </template>
     </div>
   </template>
   <p v-if="result" class="note" role="status">{{ result }}</p>

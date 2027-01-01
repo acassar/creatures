@@ -9,6 +9,7 @@ import accessories
 import items
 import marks
 import species
+import wardrobe
 from rig import H, render, stroke
 
 OUT = Path(__file__).resolve().parents[2] / 'src' / 'assets' / 'sprites'
@@ -101,8 +102,13 @@ ANIMATIONS = {
 # L'échelle de dessin du rig, par âge.
 STAGES = {'baby': 'bebe', 'child': 'enfant', 'teen': 'ado', 'adult': 'adulte', 'senior': 'senior'}
 APTITUDES = ['code', 'game', 'creative', 'music']
-# Les accessoires à porter (src/core/items.ts), dès le stade bébé.
+# Les cosmétiques à porter (src/core/items.ts), dès le stade bébé.
 WORN = ['bow', 'cap', 'scarf', 'flower', 'glasses', 'crown']
+WARDROBE = [
+    'straw', 'leafcape', 'buoy', 'bobble', 'partyhat', 'wizard', 'pirate', 'halo',
+    'roundglasses', 'mustache', 'mask', 'starglasses', 'bowtie', 'bell', 'pearls', 'medal',
+    'backpack', 'sweater', 'herocape', 'armor', 'wings',
+]
 
 
 def draw(name, variant, stage, frame, anchors=None):
@@ -302,6 +308,7 @@ def main():
     for name in ['elephant', *species.SPECIES]:
         for stage, pose in STAGES.items():
             anchors = []
+            bases = []
             for variant in VARIANTS:
                 rows = []
                 for frames in ANIMATIONS.values():
@@ -311,6 +318,7 @@ def main():
                         row.append(draw(name, variant, pose, frame, found))
                         if variant == 'common':
                             anchors.append(found)
+                            bases.append(row[-1])
                     rows.append(row)
                 sheet(rows).save(OUT / f'{name}-{stage}-{variant}.png')
             # Les accessoires suivent les poses, quelle que soit la couleur.
@@ -320,6 +328,12 @@ def main():
                     [accessories.draw(aptitude, N, next(left)) for _ in frames]
                     for frames in ANIMATIONS.values()
                 ]).save(OUT / f'acc-{name}-{stage}-{aptitude}.png')
+            for item in WARDROBE:
+                left = iter(zip(anchors, bases))
+                sheet([
+                    [wardrobe.draw(item, N, *next(left)) for _ in frames]
+                    for frames in ANIMATIONS.values()
+                ]).save(OUT / f'acc-{name}-{stage}-{item}.png')
     for name, rows in items.ICONS.items():
         items.icon(rows).save(OUT / f'item-{name}.png')
     for name, rows in ICONS.items():

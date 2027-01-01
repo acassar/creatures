@@ -58,6 +58,8 @@ export function raise(kept: GameState, other: GameState): GameState {
     ...kept,
     creatures,
     uniques,
+    // Les carnets ne perdent rien.
+    seen: [...new Set([...kept.seen, ...other.seen])],
     playerXp: Math.max(kept.playerXp, other.playerXp),
     autoXp: Math.max(kept.autoXp, other.autoXp),
     day: mergeDay(kept.day, other.day),

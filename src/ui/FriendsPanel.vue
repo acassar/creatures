@@ -4,14 +4,14 @@ import type { Action } from '../core/actions'
 import type { Friend } from '../core/friends'
 import { cleanCode, friendRefusal, type FriendRefusal } from '../core/game'
 import { giftableEggs, type Parcel } from '../core/gifts'
-import { itemName, type ItemId } from '../core/items'
+import { itemName, precious, type ItemId } from '../core/items'
 import type { Stamp } from '../core/letters'
 import { MAX_FRIENDS, stageFor } from '../core/rules'
 import { title } from '../core/title'
 import type { Creature, GameState } from '../core/types'
 import { lang, t, words } from '../i18n'
 import CopyField from './CopyField.vue'
-import { giftMessage } from './giftReply'
+import { giftMessage, giftWarning } from './giftReply'
 import LetterForm from './LetterForm.vue'
 import { EGG_NAMES } from './labels'
 import Portrait from './Portrait.vue'
@@ -137,11 +137,16 @@ const given = ref('')
 function chooseItem(code: string) {
   gifting.value = code
   chosenItem.value = ''
+  sure.value = false
   given.value = ''
 }
+/** Un dernier exemplaire ou une grande rareté : on confirme. */
+const sure = ref(false)
 async function sendItem() {
   const item = chosenItem.value
   if (!item || !props.state.items[item]) return
+  if (precious(props.state, item) && !sure.value) return void (sure.value = true)
+  sure.value = false
   given.value = ''
   const code = gifting.value
   const reply = await props.give(code, item)
@@ -245,7 +250,7 @@ function label({ gift }: Parcel) {
       <legend>{{ t('Quel objet', 'Which item', 'Welcher Gegenstand') }}</legend>
       <div>
         <label v-for="id in items" :key="id">
-          <input v-model="chosenItem" type="radio" name="item" :value="id" />
+          <input v-model="chosenItem" type="radio" name="item" :value="id" @change="sure = false" />
           <img class="thing" :src="itemUrl(id)" alt="" />
           {{ itemName(id) }} × {{ state.items[id] }}
         </label>
@@ -260,9 +265,10 @@ function label({ gift }: Parcel) {
         )
       }}
     </p>
+    <p v-if="sure && chosenItem" class="note">{{ giftWarning(state, chosenItem) }}</p>
     <div class="row">
       <button :disabled="!chosenItem || !state.items[chosenItem] || giving" @click="sendItem">
-        {{ t('Envoyer', 'Send', 'Losschicken') }}
+        {{ sure ? t('Envoyer quand même', 'Send anyway', 'Trotzdem schicken') : t('Envoyer', 'Send', 'Losschicken') }}
       </button>
       <button :disabled="giving" @click="gifting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
     </div>

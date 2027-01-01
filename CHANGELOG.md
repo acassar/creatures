@@ -11,6 +11,11 @@ Ce que chaque version apporte aux joueurs.
 - « Ajouter un ami » explique qu’il faut échanger les deux codes.
 - Écris des lettres à tes amis : une créature les porte dans sa bouche.
 - Les notifications se règlent par sujet : lettres, attention, amis, grandes nouvelles.
+- Quatre emplacements pour habiller tes créatures : chapeau, visage, cou et corps.
+- 27 cosmétiques et 21 objets, de commun à légendaire.
+- Fusionne trois objets identiques pour en trouver un plus rare.
+- Réunis les trois souvenirs d'un lieu pour gagner son cosmétique ★.
+- Deux nouveaux carnets : les objets et les cosmétiques.
 
 ## 0.4 (1er janvier 2027)
 
