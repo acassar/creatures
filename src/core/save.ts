@@ -55,6 +55,7 @@ function parseCreature(raw: any, id: number): Creature {
     shown: raw?.shown !== false,
     wearing: isAccessory(raw?.wearing) ? raw.wearing : null,
     outing: parseOuting(raw?.outing),
+    ...(raw?.bound === true && { bound: true as const }),
   }
 }
 

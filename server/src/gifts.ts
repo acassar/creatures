@@ -9,6 +9,8 @@ export type GiftContent =
   | { kind: 'treat'; courier?: Visitor }
   | { kind: 'egg'; species: string; variant: string; shell?: number; egg?: string }
   | { kind: 'item'; item: string }
+  /** L'œuf rare offert pour le Discord : seul le serveur en envoie (voir accounts.ts). */
+  | { kind: 'welcome' }
   | { kind: 'letter'; text: string; stamp: string; courier: Visitor }
 
 export interface Parcel {

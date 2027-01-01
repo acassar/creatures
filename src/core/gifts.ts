@@ -4,7 +4,7 @@
  * changent de maison. Le serveur les garde jusqu'à l'ouverture.
  */
 import { visitorCreature, type Visitor } from './friends'
-import { newCreature, nextId, reward, shownCount, update, withUnique } from './game'
+import { addEgg, newCreature, nextId, reward, shownCount, update, withUnique } from './game'
 import { addItem, isItem, type ItemId } from './items'
 import { isStamp, keepLetters, letterText, type Stamp } from './letters'
 import { MAX_SHOWN, stageFor, AWAKE_SECONDS, TREAT_XP } from './rules'
@@ -17,6 +17,8 @@ export type GiftContent =
   /** `egg` : la rareté de l'œuf. */
   | { kind: 'egg'; species: Species; variant: Variant; shell?: Shell; egg?: Variant }
   | { kind: 'item'; item: ItemId }
+  /** L'œuf rare offert pour le Discord, envoyé par le serveur. */
+  | { kind: 'welcome' }
   /** `courier` absent : une porteuse inconnue de cette version. */
   | { kind: 'letter'; text: string; stamp: Stamp; courier?: Visitor }
 
@@ -51,6 +53,7 @@ export function parseGift(raw: any): GiftContent | null {
     return { kind: 'egg', species: raw.species, variant: raw.variant, ...shell, ...egg }
   }
   if (raw?.kind === 'item' && isItem(raw.item)) return { kind: 'item', item: raw.item }
+  if (raw?.kind === 'welcome') return { kind: 'welcome' }
   return null
 }
 
@@ -67,10 +70,22 @@ export function parseParcel(raw: any): Parcel | null {
   return { id: raw.id, from: raw.from, name: typeof raw.name === 'string' ? raw.name : '', gift }
 }
 
+/** Une suite de tirages fixée par un texte. */
+function seeded(text: string): () => number {
+  let a = 2166136261
+  for (const char of text) a = Math.imul(a ^ char.charCodeAt(0), 16777619)
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 /** Les œufs qu'on peut offrir : il reste toujours une créature à la maison. */
 export function giftableEggs(state: GameState): Creature[] {
   if (state.creatures.length < 2) return []
-  return state.creatures.filter((c) => stageFor(c.xp) === 'egg')
+  return state.creatures.filter((c) => stageFor(c.xp) === 'egg' && !c.bound)
 }
 
 /** Ce que devient ma partie une fois le cadeau reçu par le serveur. */
@@ -101,6 +116,12 @@ export function openGift(state: GameState, parcel: Parcel, now: number = Date.no
   const next = { ...state, opened, trades: state.trades + 1 }
   const gift = parcel.gift
   if (gift.kind === 'item') return addItem(next, gift.item)
+  if (gift.kind === 'welcome') {
+    // Tiré d'après le numéro du colis : le même sur chaque appareil, sans nouvel essai.
+    const added = addEgg(next, seeded(parcel.id), 'rare')
+    const creatures = added.creatures.map((c, i) => (i === added.creatures.length - 1 ? { ...c, bound: true as const } : c))
+    return { ...added, creatures }
+  }
   if (gift.kind === 'egg') {
     const egg = newCreature(nextId(state), gift.species, () => 0)
     egg.variant = colorOf(gift.species, gift.variant)

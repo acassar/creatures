@@ -6,6 +6,7 @@ import { newSyncKey, splitSyncLink } from '../core/link'
 import { choice, setLang, t, words } from '../i18n'
 import type { Alerts, Demand, Settings } from '../core/types'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
+import AccountSection from './AccountSection.vue'
 import AlertsSection from './AlertsSection.vue'
 import CopyField from './CopyField.vue'
 
@@ -14,8 +15,10 @@ const props = defineProps<{
   syncStatus: SyncStatus
   version: string
   alertsRefused: boolean
+  /** Une partie est commencée sur cet appareil. */
+  hasGame: boolean
 }>()
-const emit = defineEmits<{ update: [patch: Partial<Settings>] }>()
+const emit = defineEmits<{ update: [patch: Partial<Settings>]; resume: [key: string] }>()
 
 const STATUS = words<SyncStatus>({
   off: ['Synchro désactivée.', 'Sync is off.', 'Synchronisierung ist aus.'],
@@ -142,6 +145,8 @@ function saveSync() {
       {{ t('Elles ont besoin de la synchro (le serveur).', 'They need sync (the server).', 'Sie brauchen die Synchronisierung (den Server).') }}
     </p>
   </template>
+
+  <AccountSection :url="settings.sync.url" :sync-key="settings.sync.key" :has-game="hasGame" @resume="emit('resume', $event)" />
 
   <h3>{{ t('Synchro entre appareils', 'Sync between devices', 'Synchronisierung zwischen Geräten') }}</h3>
   <p class="note" role="status">{{ STATUS[syncStatus] }}</p>
