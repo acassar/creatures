@@ -4,6 +4,7 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.6 — à venir
 
+- La fusion d’objets a son animation, plus festive quand la trouvaille est rare.
 - Des petits sons, à activer dans les réglages.
 - Le jeu précise que l’œuf rare se reçoit aussi en rejoignant le Discord plus tard.
 

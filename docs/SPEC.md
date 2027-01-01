@@ -310,6 +310,13 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   seulement ceux qui ne viennent ni des lieux ni des trios, et jamais l'objet fusionné.
   Avec des objets rares, 5 % des fusions donnent d'abord le cosmétique ★ d'un trio
   déjà débloqué.
+- **FUS-04** La fusion s'anime dans le carton ouvert : les trois objets tournent de
+  plus en plus vite en se rejoignant, puis la trouvaille surgit à la couleur de sa
+  rareté, plus longtemps et avec plus d'effets d'un cran à l'autre (rare 1,5 s,
+  épique 2 s, légendaire 2,8 s avant de surgir). Jusque-là, ni son nom ni son
+  exemplaire ne paraissent dans la liste, et aucune autre fusion ne se lance. Toucher
+  l'animation l'abrège. Seul l'appareil qui a demandé la fusion la montre ; si
+  l'appareil demande moins d'animations, le résultat s'affiche directement.
 - **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
   l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir. Sur
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
