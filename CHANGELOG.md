@@ -4,6 +4,8 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.6 — à venir
 
+- Le menu d’une créature a un bouton « Menu » pour ouvrir le menu général.
+
 ## 0.5 (1er janvier 2027)
 
 - Les sorties et le carnet annoncent un lieu et une créature à venir.
