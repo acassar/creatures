@@ -247,6 +247,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
   la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
   rapporté jusqu'à sa fermeture.
+- **SORT-06** Après les trois lieux, une case « ? » marquée « Bientôt » annonce que
+  d'autres se préparent. Elle ne se touche pas.
 - **OBJ-01** Accessoire avec 15 % (jardin), 35 % (forêt) ou 60 % (plage) de chance,
   sinon un souvenir du lieu. Un accessoire déjà possédé (rangé ou porté) n'est
   jamais rapporté de nouveau.
@@ -296,6 +298,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
   avancé ; le reste est en silhouette, et la créature mystère non obtenue n'est qu'un
   « ? » (MYS-03).
+- **AFF-06** Après les espèces, le carnet a une case « ? » marquée « Bientôt » :
+  d'autres créatures se préparent. Elle ne compte pas dans les totaux.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
   page : il ouvre l'invitation au serveur du jeu dans le navigateur. L'accueil de la
   première connexion (OEUF-01) présente aussi le serveur, avec le même bouton.

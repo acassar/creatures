@@ -4,6 +4,7 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.5 — à venir
 
+- Les sorties et le carnet annoncent un lieu et une créature à venir.
 - À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
 - L'éclosion et les animations changent selon la rareté de ta créature.
 
