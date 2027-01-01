@@ -514,7 +514,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   le compte » (second clic) détache les deux ; la partie reste.
 - **CPT-04** Les membres du serveur Discord du jeu (règles acceptées) reçoivent un œuf
   **rare** offert, ouvert depuis les cadeaux : une fois par compte Discord et une fois
-  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Son
+  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Avant la
+  connexion, le jeu dit qu'on peut le recevoir après avoir rejoint le Discord, par
+  « Recevoir mon œuf ». Son
   tirage est fixé à l'envoi, comme un œuf rare ordinaire (GEN-04 ; une créature
   unique obtenue entre-temps n'en sort plus).
 - **CPT-05** De Discord, le serveur ne garde qu'une empreinte du numéro de compte : ni
