@@ -820,6 +820,7 @@ onUnmounted(() => {
         @start="game.start"
         @busy="choosing = $event"
         @join="panel = 'settings'"
+        @discord="bridge.openLink(DISCORD_URL)"
       />
     </section>
     <section

@@ -284,7 +284,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-06** Après les espèces, le carnet a une case « ? » marquée « Bientôt » :
   d'autres créatures se préparent. Elle ne compte pas dans les totaux.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
-  page : il ouvre l'invitation au serveur du jeu dans le navigateur.
+  page : il ouvre l'invitation au serveur du jeu dans le navigateur. L'accueil de la
+  première connexion (OEUF-01) présente aussi le serveur, avec le même bouton.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.

@@ -13,6 +13,7 @@ const props = defineProps<{ starters: Variant[]; name: string }>()
 const emit = defineEmits<{
   start: [name: string, shell: Shell]
   join: []
+  discord: []
   /** Une saisie est en cours : une relance la ferait perdre. */
   busy: [busy: boolean]
 }>()
@@ -84,5 +85,11 @@ function start() {
   <button :disabled="!ready" @click="start">{{ t('Adopter cet œuf', 'Adopt this egg', 'Dieses Ei adoptieren') }}</button>
   <button @click="emit('join')">
     {{ t("J'ai déjà une partie sur un autre appareil", 'I already have a game on another device', 'Ich habe schon ein Spiel auf einem anderen Gerät') }}
+  </button>
+  <p class="note">
+    {{ t('Le jeu a son serveur Discord : viens nous y retrouver.', 'The game has its own Discord server: come and join us.', 'Das Spiel hat seinen eigenen Discord-Server: Komm vorbei.') }}
+  </p>
+  <button type="button" @click="emit('discord')">
+    {{ t('Rejoindre le Discord', 'Join the Discord', 'Zum Discord-Server') }}
   </button>
 </template>
