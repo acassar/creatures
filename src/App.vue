@@ -5,6 +5,7 @@ import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName, type AccessoryId, type ItemId } from './core/items'
 import {
   DISCORD_URL,
+  versionTag,
   isGeneral,
   menuOnRelaunch,
   MENU_WIDTH,
@@ -1165,6 +1166,8 @@ onUnmounted(() => {
       <button v-if="canHide && isGeneral(panel) && panel !== 'account'" class="hide" @click="setHidden(true)">
         {{ t('Cacher les créatures', 'Hide the creatures', 'Kreaturen ausblenden') }}
       </button>
+      <!-- Les réglages l'affichent déjà en entier. -->
+      <small v-if="panel !== 'settings'" class="version">{{ versionTag(game.version.value) }}</small>
     </section>
     <section
       v-else-if="visited && !fullscreen"

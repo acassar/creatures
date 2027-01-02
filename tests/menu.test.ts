@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DISCORD_URL, isGeneral, menuOnRelaunch, placeMenu, showsBrought, spotAt } from '../src/core/menu'
+import { DISCORD_URL, isGeneral, menuOnRelaunch, placeMenu, showsBrought, spotAt, versionTag } from '../src/core/menu'
 
 describe('les deux menus', () => {
   it("[BUR-04] relancer l'appli ouvre le menu général", () => {
@@ -14,6 +14,12 @@ describe('les deux menus', () => {
     expect(isGeneral('status')).toBe(false)
     expect(isGeneral('box')).toBe(false)
     expect(isGeneral('settings')).toBe(true)
+  })
+
+  it('[AFF-08] le pied des menus montre le numéro seul, sur PC comme sur la page', () => {
+    expect(versionTag('0.6.0')).toBe('v0.6.0')
+    expect(versionTag('0.6 · 02/01/2027 15:00:00')).toBe('v0.6')
+    expect(versionTag('')).toBe('')
   })
 
   it('[AFF-05] le bouton Discord ouvre une invitation que le bureau accepte', () => {
