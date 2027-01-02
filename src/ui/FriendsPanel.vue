@@ -424,9 +424,9 @@ function label({ gift }: Parcel) {
       <p class="note">
         {{
           t(
-            "Une fois amis, envoyez-vous des lettres, des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
-            'Once you are friends, send each other letters, treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look and whether your app is open, nothing else.',
-            'Sobald ihr befreundet seid, schickt euch Briefe, Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
+            "Une fois amis, envoyez-vous des lettres, des friandises, des objets, des œufs et des créatures (bouton « Options »). Ils voient ton pseudo, l'apparence et le nom de tes créatures affichées et si ton appli est ouverte, rien d'autre.",
+            'Once you are friends, send each other letters, treats, items, eggs and creatures (“Options” button). They see your nickname, how your shown creatures look, their names and whether your app is open, nothing else.',
+            'Sobald ihr befreundet seid, schickt euch Briefe, Leckerlis, Gegenstände, Eier und Kreaturen (Knopf „Optionen“). Die anderen sehen nur deinen Spitznamen, das Aussehen und die Namen deiner angezeigten Kreaturen und ob deine App geöffnet ist.',
           )
         }}
       </p>
