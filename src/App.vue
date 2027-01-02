@@ -19,6 +19,7 @@ import { friendOf, friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import { plays, TOY_SIZE, type Sample, type ToyId } from './core/toy'
 import { hatchDue, sealed } from './core/flair'
+import { behind, type Pile } from './core/tap'
 import type { Parcel } from './core/gifts'
 import type { Stamp } from './core/letters'
 import type { Place } from './core/outings'
@@ -116,6 +117,10 @@ const actions = reactive<Record<string, { name: AnimationName | null; turn: numb
 const positions = reactive<Record<number, number>>({})
 /** Le milieu de chacune, visiteurs compris. */
 const lefts: Record<string, number> = {}
+/** Sur téléphone, la hauteur de chacune dans le pré ou le ciel. */
+const depths: Record<string, number> = {}
+/** Devant : à portée de l'objet, du carton et de sa partenaire. */
+const near = (key: string) => (depths[key] ?? 0) < 24
 const places = reactive<Record<string, number>>({})
 function moved(r: Resident, x: number) {
   places[r.key] = x + 72
@@ -324,7 +329,7 @@ const { errands, run, busy } = useErrands(lefts, (key) => {
   if (key === DELIVERY) return !!delivery.value
   if (key === POSTMAN) return !!postman.value
   return residents.value.some((r) => r.key === key && !r.exit)
-})
+}, near)
 
 // Le carton : sa place est propre à l'appareil, en part de la largeur.
 const BOX_WIDTH = 96
@@ -566,6 +571,7 @@ const toyUrl = (id: ToyId) => (id === 'ball' ? iconUrl('ball') : itemUrl(id))
 const toyName = (id: ToyId) => (id === 'ball' ? t('Balle', 'Ball', 'Ball') : itemName(id))
 const { toy, chase, poses, grab } = useToy({
   xs: lefts,
+  near,
   players: () =>
     residents.value
       .filter(
@@ -609,6 +615,7 @@ function onToss(item: ToyId, e: PointerEvent, from: Sample) {
 const scenes = useScenes({
   residents,
   xs: lefts,
+  near,
   free: (r) =>
     !actions[r.key]?.name &&
     !busy(r.key) &&
@@ -709,6 +716,50 @@ function select(c: CreatureState) {
   }
 }
 
+// Toucher plusieurs fois au même endroit passe à ce qui est derrière.
+let pile: Pile | null = null
+let swallow = false
+function choose(key: string) {
+  if (key === 'box') {
+    if (panel.value !== 'box') openBox()
+    return
+  }
+  if (key === POSTMAN) return read()
+  const r = residents.value.find((x) => x.key === key)
+  if (r) open(r)
+}
+/** Avant tout le reste : le menu ouvert peut recouvrir l'endroit touché. */
+function onTapDown(e: PointerEvent) {
+  swallow = false
+  if (e.button !== 0) return
+  const next = behind(pile, e.clientX, e.clientY, Date.now())
+  if (next) {
+    pile = next
+    swallow = true
+    e.stopPropagation()
+    e.preventDefault()
+    return choose(next.keys[next.index]!)
+  }
+  pile = null
+  // Un bouton de menu posé par-dessus une créature reste un bouton.
+  if (!(e.target as Element).closest('[data-tap]')) return
+  const keys = document
+    .elementsFromPoint(e.clientX, e.clientY)
+    .map((el) => el.closest<HTMLElement>('[data-tap]')?.dataset.tap)
+    .filter((k) => k !== undefined)
+  pile = { keys: [...new Set(keys)], index: 0, x: e.clientX, y: e.clientY, at: Date.now() }
+}
+function onTapMove(e: PointerEvent) {
+  // Un glissement n'est pas un toucher.
+  if (pile && !swallow && e.buttons && Math.hypot(e.clientX - pile.x, e.clientY - pile.y) > 5) pile = null
+}
+function onTapClick(e: MouseEvent) {
+  if (!swallow) return
+  swallow = false
+  e.stopPropagation()
+  e.preventDefault()
+}
+
 // La fenêtre laisse passer les clics hors des éléments marqués `.hit`.
 let sent = ''
 let regionTimer: number | undefined
@@ -753,6 +804,9 @@ watch(menuOpen, (open) => {
   else if (history.state?.menu) history.back()
 })
 onMounted(() => {
+  window.addEventListener('pointerdown', onTapDown, true)
+  window.addEventListener('pointermove', onTapMove, true)
+  window.addEventListener('click', onTapClick, true)
   window.addEventListener('pointerdown', onPointerDown)
   window.addEventListener('popstate', closeMenu)
   window.addEventListener('resize', onResize)
@@ -762,6 +816,9 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('pointerdown', onTapDown, true)
+  window.removeEventListener('pointermove', onTapMove, true)
+  window.removeEventListener('click', onTapClick, true)
   window.removeEventListener('pointerdown', onPointerDown)
   window.removeEventListener('popstate', closeMenu)
   window.removeEventListener('resize', onResize)
@@ -848,6 +905,9 @@ onUnmounted(() => {
       :sealed="unhatched(r)"
       :hatching="unhatched(r) && !r.exit && watching && !travel.covered(places[r.key])"
       :muted="muted || !!travel.covered(places[r.key])"
+      :tap="r.key"
+      :front="r.owner ? guest === r.key : panel === 'status' && current?.id === r.creature.id"
+      @depth="depths[r.key] = $event"
       @hatched="game.act({ kind: 'hatched', id: r.creature.id })"
       @select="open(r)"
       @move="moved(r, $event)"
@@ -872,6 +932,7 @@ onUnmounted(() => {
       :enter="null"
       :exit="null"
       :errand="errands[DELIVERY]"
+      @depth="depths[DELIVERY] = $event"
       :muted="muted || !!travel.covered(places[DELIVERY])"
       @move="places[DELIVERY] = (lefts[DELIVERY] = $event) + 72"
       @drag="onDrag"
@@ -896,6 +957,8 @@ onUnmounted(() => {
       :exit="null"
       :errand="errands[POSTMAN] ?? (postman.leaving ? undefined : { x: postX(), carry: null })"
       :letter="!postman.leaving"
+      :tap="POSTMAN"
+      @depth="depths[POSTMAN] = $event"
       :muted="muted || !!travel.covered(places[POSTMAN])"
       @select="read"
       @move="places[POSTMAN] = (lefts[POSTMAN] = $event) + 72"

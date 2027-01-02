@@ -5,6 +5,8 @@ Ce que chaque version apporte aux joueurs.
 ## 0.6.1 (à venir)
 
 - Les créatures en visite affichent le nom que leur maître leur a donné.
+- Sur téléphone, le pré monte jusqu’à mi-écran : tes créatures s’y promènent, plus petites au loin, et le hibou et le dragon volent dans le ciel.
+- Touche plusieurs fois au même endroit pour atteindre ce qui se cache derrière.
 
 ## 0.6 (2 janvier 2027)
 
