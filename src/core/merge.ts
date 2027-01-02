@@ -4,7 +4,7 @@
  */
 import { shownCount, withUnique } from './game'
 import { keepLetters } from './letters'
-import { MAX_SHOWN } from './rules'
+import { MAX_SHOWN, STAGE_XP } from './rules'
 import type { Creature, GameState } from './types'
 
 /** Ce qui ne change jamais chez une créature ; un numéro seul peut servir deux fois. */
@@ -14,6 +14,9 @@ const same = (a: Creature, b: Creature) =>
 /** Deux parties sans aucune créature commune ne se mélangent pas. */
 export const sameGame = (a: GameState, b: GameState) =>
   a.creatures.some((c) => b.creatures.some((other) => same(c, other)))
+
+/** Son éclosion a été montrée : éclose, et plus à découvrir. */
+const revealed = (c: Creature) => c.xp >= STAGE_XP.baby && !c.unseen
 
 const highest = <T extends Record<string, number>>(a: T, b: T): T =>
   Object.fromEntries(Object.entries(a).map(([k, v]) => [k, Math.max(v, b[k] ?? 0)])) as T
@@ -38,8 +41,11 @@ export function raise(kept: GameState, other: GameState): GameState {
   const creatures = kept.creatures.map((c) => {
     const twin = other.creatures.find((x) => same(c, x))
     if (!twin) return c
+    const { unseen, ...rest } = c
+    const hidden = (unseen || twin.unseen) && !revealed(c) && !revealed(twin)
     return {
-      ...c,
+      ...rest,
+      ...(hidden && { unseen: true as const }),
       xp: Math.max(c.xp, twin.xp),
       aptitudes: highest(c.aptitudes, twin.aptitudes),
       ...(later && { gauges: twin.gauges }),

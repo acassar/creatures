@@ -40,6 +40,15 @@ describe('mise à jour automatique', () => {
     expect(install).not.toHaveBeenCalled()
     stop()
   })
+  it('[MAJ-01] refait au bout de 5 min une recherche ratée au lancement', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const find = vi.fn(async () => Promise.reject(new Error('hors ligne')))
+    const stop = autoUpdate({ find, busy: () => false, save: async () => {} })
+    await vi.advanceTimersByTimeAsync(RETRY_MS)
+    expect(find).toHaveBeenCalledTimes(2)
+    stop()
+  })
+
   it('remplace une version en attente par la plus récente', async () => {
     const calls: string[] = []
     let latest = 1

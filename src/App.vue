@@ -19,7 +19,7 @@ import { friendOf, friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
 import { mood } from './core/game'
 import { plays, TOY_SIZE, type Sample } from './core/toy'
-import { sealed } from './core/flair'
+import { hatchDue, sealed } from './core/flair'
 import type { Parcel } from './core/gifts'
 import type { Stamp } from './core/letters'
 import type { Place } from './core/outings'
@@ -45,7 +45,6 @@ import { iconUrl, itemUrl, type AnimationName } from './ui/sprites'
 import { useAlerts } from './useAlerts'
 import { sendingRun, useErrands } from './useErrands'
 import { useGame } from './useGame'
-import { useHatches } from './useHatches'
 import { useScenes } from './useScenes'
 import { useToy } from './useToy'
 import { useTravel, type Resident } from './useTravel'
@@ -94,7 +93,6 @@ watchEffect(
       (choosing.value && !state.value.creatures.length)),
 )
 // Une éclosion n'est montrée que devant quelqu'un : ni cachée, ni page en arrière-plan.
-const hatches = useHatches(game.state, game.ready)
 const pageVisible = ref(document.visibilityState === 'visible')
 const seePage = () => (pageVisible.value = document.visibilityState === 'visible')
 document.addEventListener('visibilitychange', seePage)
@@ -103,9 +101,9 @@ const watching = computed(
   () => pageVisible.value && !hidden.value && !game.fullscreen.value && !state.value.away,
 )
 /** Son éclosion reste à montrer : jusque-là, elle ne joue pas, ne court pas, ne s'ouvre pas. */
-const unhatched = (r: Resident) => !r.owner && hatches.due(r.creature)
+const unhatched = (r: Resident) => !r.owner && hatchDue(r.creature)
 /** Éclosion à voir sur cet appareil ; partie sur un autre écran, elle se montre telle quelle. */
-const pending = (c: CreatureState) => hatches.due(c) && !travel.status(c.id).away
+const pending = (c: CreatureState) => hatchDue(c) && !travel.status(c.id).away
 /** Ce que listes, carnet et menus montrent : l'éclosion à voir y est encore un œuf. */
 const seen = computed(() => ({ ...state.value, creatures: sealed(state.value.creatures, pending) }))
 /** Ici et pas encore éclose à l'écran : son menu attend, comme un toucher. */
@@ -384,7 +382,7 @@ const couriers = computed(() =>
     (c) =>
       !c.outing &&
       stageFor(c.xp) !== 'egg' &&
-      !hatches.due(c) &&
+      !hatchDue(c) &&
       !errands[own(c.id)] &&
       !friendOf(world.value?.pins[c.id]?.to ?? ''),
   ),
@@ -828,7 +826,7 @@ onUnmounted(() => {
       :errand="errands[r.key] ?? chase[r.key]"
       :sealed="unhatched(r)"
       :hatching="unhatched(r) && !r.exit && watching && !travel.covered(places[r.key])"
-      @hatched="hatches.done(r.creature)"
+      @hatched="game.act({ kind: 'hatched', id: r.creature.id })"
       @select="open(r)"
       @move="moved(r, $event)"
       @edge="r.owner || travel.cross(r.creature.id, $event)"
