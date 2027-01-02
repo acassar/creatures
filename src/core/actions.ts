@@ -4,6 +4,7 @@ import {
   encounter,
   meet,
   rename,
+  reveal,
   setFriend,
   setName,
   setShown,
@@ -23,7 +24,7 @@ import type { Activity, GameState, Need, Shell } from './types'
  * partie ce qu'il ne connaît pas (cadeau qui revient, sortie aussitôt annulée).
  * À augmenter avec chaque nouveau geste ou champ de la partie.
  */
-export const STATE_LEVEL = 11
+export const STATE_LEVEL = 12
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }
@@ -42,6 +43,7 @@ export type Action =
   | { kind: 'give'; code: string; offer: Offer }
   | { kind: 'open'; parcel: Parcel }
   | { kind: 'snack'; id: number; treat: string }
+  | { kind: 'hatched'; id: number }
 
 export function applyAction(state: GameState, action: Action, today: string): GameState {
   switch (action.kind) {
@@ -75,6 +77,8 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return openGift(state, action.parcel)
     case 'snack':
       return snack(state, action.id, action.treat, today)
+    case 'hatched':
+      return reveal(state, action.id)
   }
 }
 
@@ -132,6 +136,8 @@ export function parseAction(raw: any): Action | null {
     }
     case 'snack':
       return id !== null && typeof raw.treat === 'string' ? { kind: 'snack', id, treat: raw.treat } : null
+    case 'hatched':
+      return id !== null ? { kind: 'hatched', id } : null
     case 'meet':
       return typeof raw.code === 'string' ? { kind: 'meet', code: raw.code } : null
     default:
