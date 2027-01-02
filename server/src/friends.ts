@@ -5,6 +5,9 @@
 import { createHash } from 'node:crypto'
 import { creatureId } from './world.js'
 
+/** La même limite que dans l’appli (`MAX_FRIENDS`, AMI-01). */
+const MAX_FRIENDS = 50
+
 export interface Visitor {
   /** Numéro chez son maître : absent des anciens clients, qui ne l'envoient pas. */
   id?: number
@@ -67,7 +70,7 @@ export function parseProfile(raw: any): Profile | null {
   if (!word(raw?.name) || !Array.isArray(raw.friends) || !Array.isArray(raw.creatures)) return null
   return {
     name: raw.name,
-    friends: raw.friends.filter((f: unknown) => typeof f === 'string' && /^[0-9a-f]{12}$/.test(f)).slice(0, 20),
+    friends: raw.friends.filter((f: unknown) => typeof f === 'string' && /^[0-9a-f]{12}$/.test(f)).slice(0, MAX_FRIENDS),
     creatures: raw.creatures
       .map(parseVisitor)
       .filter((c: Visitor | null) => c !== null)

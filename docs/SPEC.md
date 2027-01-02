@@ -47,7 +47,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `FIRST_HATCH_MS` | 60000 |
 | `MAX_SHOWN` | 3 |
 | `MAX_NAME` | 20 |
-| `MAX_FRIENDS` | 20 |
+| `MAX_FRIENDS` | 50 |
 | `LETTER_MAX` | 200 |
 | `MAX_LETTERS` | 20 |
 | `ALERT_MAX` | 20 |
@@ -414,7 +414,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 ## 10. Amis, rencontres et cadeaux
 
 - **AMI-01** Les amis passent par le serveur, le même pour tous. Code d'ami de 12
-  caractères, qui ne permet pas de retrouver le code de synchro ; 20 amis au plus.
+  caractères, qui ne permet pas de retrouver le code de synchro ; 50 amis au plus.
   Rien ne se voit avant que les deux se soient ajoutés, et « Ajouter un ami » le dit :
   chacun copie son code, l'envoie à l'autre et colle celui qu'il reçoit.
 - **AMI-02** Un ami voit le pseudo, l'apparence et le nom (AFF-03) des créatures

@@ -42,7 +42,7 @@ export const LETTER_MAX = 200
 export const MAX_LETTERS = 20
 /** Notifications d'un sujet par jour, au plus. */
 export const ALERT_MAX = 20
-export const MAX_FRIENDS = 20
+export const MAX_FRIENDS = 50
 export const IDLE_AFTER_SECONDS = 300
 export const REQUEST_BELOW = 30
 /** La nuit, à l'heure du joueur, elles dorment et les jauges baissent moins vite. */
