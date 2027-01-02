@@ -13,6 +13,7 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.5 (1er janvier 2027)
 
+- Sur téléphone, la liste du carton défile sans lancer d’objet : tire-le de côté pour le lancer.
 - Les sorties et le carnet annoncent un lieu et une créature à venir.
 - À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.
 - L'éclosion et les animations changent selon la rareté de ta créature.
