@@ -5,6 +5,7 @@ Ce que chaque version apporte aux joueurs.
 ## 0.7 (à venir)
 
 - Le numéro de version s’affiche en petit en bas des menus.
+- Tu peux avoir jusqu’à 50 amis, au lieu de 20.
 - Sur téléphone, le pré monte jusqu’à mi-écran : tes créatures s’y promènent, plus petites au loin, et le hibou et le dragon volent dans le ciel.
 - Touche plusieurs fois au même endroit pour atteindre ce qui se cache derrière.
 

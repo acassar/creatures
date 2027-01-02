@@ -328,8 +328,8 @@ describe('ajout d’un ami', () => {
     expect(panel).toContain('Ihr müsst eure Codes tauschen')
   })
 
-  it('[AMI-01] refuse le 21e ami', () => {
-    const friends = Array.from({ length: 20 }, (_, i) => i.toString(16).padStart(12, '0'))
+  it('[AMI-01] refuse le 51e ami', () => {
+    const friends = Array.from({ length: 50 }, (_, i) => i.toString(16).padStart(12, '0'))
     expect(refusal(code, friends.slice(1))).toBeNull()
     expect(refusal(code, friends)).toBe('full')
     expect(refusal(friends[3]!, friends)).toBe('duplicate')
