@@ -12,6 +12,8 @@ export interface Visitor {
   stage: string
   variant: string
   aptitudes: string[]
+  /** Le nom que son maître lui a donné. */
+  nickname?: string
   wearing?: string
   /** Les cosmétiques portés, un par emplacement. */
   worn?: string[]
@@ -52,6 +54,7 @@ export function parseVisitor(c: any): Visitor | null {
     stage: c.stage,
     variant: c.variant,
     aptitudes: c.aptitudes.filter(word).slice(0, 4),
+    ...(word(c.nickname) && c.nickname && { nickname: c.nickname }),
     ...(word(c.wearing) && { wearing: c.wearing }),
     ...(Array.isArray(c.worn) && { worn: c.worn.filter(word).slice(0, 4) }),
     ...([1, 2, 3].includes(c.shell) && { shell: c.shell as number }),

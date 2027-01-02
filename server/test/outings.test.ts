@@ -1,3 +1,4 @@
+import { parseVisitor } from '../src/friends.js'
 import { describe, expect, it } from 'vitest'
 import { summarize } from '../src/summary.js'
 
@@ -25,5 +26,15 @@ describe('résumé pendant une sortie', () => {
       },
     })
     expect(summarize(two, 9000)).toMatchObject({ id: 1, need: 'hunger' })
+  })
+})
+
+describe('nom d’une visiteuse', () => {
+  const sent = { id: 1, species: 'cat', stage: 'adult', variant: 'common', aptitudes: [] }
+
+  it('[AFF-03] passe au serveur, et un nom trop long ou vide est écarté', () => {
+    expect(parseVisitor({ ...sent, nickname: 'Pistache' })?.nickname).toBe('Pistache')
+    expect(parseVisitor({ ...sent, nickname: 'x'.repeat(21) })).not.toHaveProperty('nickname')
+    expect(parseVisitor({ ...sent, nickname: '' })).not.toHaveProperty('nickname')
   })
 })

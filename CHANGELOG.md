@@ -2,8 +2,9 @@
 
 Ce que chaque version apporte aux joueurs.
 
-## 0.7 (à venir)
+## 0.6.1 (à venir)
 
+- Les créatures en visite affichent le nom que leur maître leur a donné.
 - Le numéro de version s’affiche en petit en bas des menus.
 
 ## 0.6 (2 janvier 2027)
