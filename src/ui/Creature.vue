@@ -9,6 +9,7 @@ import { CROSS_MS, floorAt, type Floor, type Side } from '../core/world'
 import { STAGE_XP, stageFor, visibleAptitudes } from '../core/rules'
 import { playSound } from '../sound'
 import { SPECIES } from '../core/species'
+import { givenName } from '../core/title'
 import type { Creature, Mood } from '../core/types'
 import {
   ANIMATIONS,
@@ -543,7 +544,9 @@ function up() {
   <!-- Une seule racine : `v-show` doit la cacher avec ses crottes. -->
   <div>
     <div class="creature" :style="{ left: `${x}px`, bottom: `${ground + lift}px` }">
-      <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">{{ owner }}</div>
+      <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">
+        {{ givenName(creature) ? `${givenName(creature)} · ${owner}` : owner }}
+      </div>
       <div v-if="paused" class="bubble">⏸</div>
       <div v-else-if="errand?.carry && !envelope" class="carried"><img :src="errand.carry" alt="" /></div>
       <div v-else-if="bubble && !errand" class="bubble" :class="`bubble-${scene}`">

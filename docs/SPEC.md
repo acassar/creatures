@@ -367,7 +367,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   redémarrage. Tant qu'un plein écran couvre cette place, il revient à sa place
   d'origine.
 - **AFF-03** Nom d'une créature : 20 caractères au plus, vide = nom de l'espèce. Il
-  suit la synchro et n'est pas montré aux amis.
+  suit la synchro. Les amis le voient quand la créature est chez eux (visite, friandise
+  ou lettre qu'elle porte) : à côté du pseudo de son maître et en tête de son panneau.
 - **AFF-04** Le carnet montre les espèces et couleurs **écloses**, avec l'âge le plus
   avancé ; le reste est en silhouette, et la créature mystère non obtenue n'est qu'un
   « ? » (MYS-03).
@@ -410,8 +411,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   caractères, qui ne permet pas de retrouver le code de synchro ; 20 amis au plus.
   Rien ne se voit avant que les deux se soient ajoutés, et « Ajouter un ami » le dit :
   chacun copie son code, l'envoie à l'autre et colle celui qu'il reçoit.
-- **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
-  (parmi les affichées, hors sortie), ce qu'on lui envoie (cadeaux, lettres) et si
+- **AMI-02** Un ami voit le pseudo, l'apparence et le nom (AFF-03) des créatures
+  qu'on lui envoie (parmi les affichées, hors sortie), ce qu'on lui envoie (cadeaux, lettres) et si
   l'appli est ouverte (« en ligne » ou « absent »). Rien d'autre.
 - **AMI-03** On envoie une créature à un ami, même absent : elle l'attend chez lui et il
   la trouve en ouvrant l'appli. La durée d'un ordre court dès l'envoi (DEP-03). L'hôte

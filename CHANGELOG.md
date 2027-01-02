@@ -16,6 +16,7 @@ Ce que chaque version apporte aux joueurs.
 - Le jeu précise que l’œuf rare se reçoit aussi en rejoignant le Discord plus tard.
 - Le retour d’une sortie, une fois ouvert sur un appareil, ne s’annonce plus sur les autres.
 - Les lettres sont plus aérées, autour du timbre comme entre les boutons.
+- Les créatures en visite affichent le nom que leur maître leur a donné.
 
 ## 0.5 (1er janvier 2027)
 
