@@ -4,6 +4,7 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.6 (2 janvier 2027)
 
+- Correction : sur PC, le carton ouvre son menu juste au-dessus de lui, et non plus à côté d’une créature.
 - L’accueil propose « Nouvelle partie » ou « Se connecter », par Discord ou avec le lien de ta partie.
 - « Mon compte », dans les réglages, réunit la sauvegarde en ligne, Discord, « Jouer ailleurs » et la reprise d’une autre partie, avec des messages plus clairs.
 - On te montre la partie avant de la reprendre, et rien n’est remplacé sans ton accord.

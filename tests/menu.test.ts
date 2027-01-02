@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DISCORD_URL, isGeneral, menuOnRelaunch, placeMenu, showsBrought, spotAt } from '../src/core/menu'
+import { boxMenuLeft, DISCORD_URL, isGeneral, menuOnRelaunch, placeMenu, showsBrought, spotAt } from '../src/core/menu'
 
 describe('les deux menus', () => {
   it("[BUR-04] relancer l'appli ouvre le menu général", () => {
@@ -14,6 +14,14 @@ describe('les deux menus', () => {
     expect(isGeneral('status')).toBe(false)
     expect(isGeneral('box')).toBe(false)
     expect(isGeneral('settings')).toBe(true)
+  })
+
+  it('[OBJ-03] sur PC, le menu du carton s’ouvre au-dessus de lui, sans sortir de l’écran', () => {
+    const screen = { left: 1920, width: 1920 }
+    // Carton de 96 au milieu : le menu de 340 est centré sur lui.
+    expect(boxMenuLeft(2800, 96, screen)).toBe(2678)
+    expect(boxMenuLeft(1920, 96, screen)).toBe(1928)
+    expect(boxMenuLeft(3744, 96, screen)).toBe(3492)
   })
 
   it('[AFF-05] le bouton Discord ouvre une invitation que le bureau accepte', () => {

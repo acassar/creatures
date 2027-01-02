@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } f
 import { bridge, type Region, type TrayAction } from './bridge'
 import { itemName, type AccessoryId, type ItemId } from './core/items'
 import {
+  boxMenuLeft,
   DISCORD_URL,
   isGeneral,
   menuOnRelaunch,
@@ -296,12 +297,20 @@ function menuDown(e: PointerEvent) {
   window.addEventListener('pointerup', up)
   window.addEventListener('pointercancel', up)
 }
+/** Sur PC, le carton ouvre son menu juste au-dessus de lui. */
+const overBox = computed(() => {
+  const floor = boxFloor.value
+  if (!canHide || floor?.covered) return null
+  const area = { left: floor?.left ?? 0, width: floor?.width ?? width.value }
+  return { left: `${boxMenuLeft(boxLeft.value, BOX_WIDTH, area)}px`, ...above((floor?.lift ?? 0) + BOX_HEIGHT) }
+})
 /** Celui d'une créature la suit ; absente, il se pose comme le menu général. */
-const place = computed(() =>
-  isGeneral(panel.value) || (panel.value === 'status' && !here.value.some((r) => r.creature.id === current.value?.id))
+const place = computed(() => {
+  if (panel.value === 'box' && overBox.value) return overBox.value
+  return isGeneral(panel.value) || (panel.value === 'status' && !here.value.some((r) => r.creature.id === current.value?.id))
     ? (chosen.value ?? general.value)
-    : { left: `${panelLeft.value}px`, ...above(monitor.value?.lift) },
-)
+    : { left: `${panelLeft.value}px`, ...above(monitor.value?.lift) }
+})
 /** En sortie ou ailleurs : ce que la liste des compagnons dit de chacune. */
 const whereabouts = (c: CreatureState) =>
   c.outing ? t('En sortie', 'Out on a trip', 'Unterwegs') : travel.status(c.id).place
@@ -328,6 +337,7 @@ const { errands, run, busy } = useErrands(lefts, (key) => {
 
 // Le carton : sa place est propre à l'appareil, en part de la largeur.
 const BOX_WIDTH = 96
+const BOX_HEIGHT = 66
 const BOX_KEY = 'creatures-box'
 const width = ref(window.innerWidth)
 const height = ref(window.innerHeight)
