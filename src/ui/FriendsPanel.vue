@@ -191,7 +191,7 @@ const nameShown = (code: string) =>
 /** Après « für », l'allemand veut un autre cas. */
 const nameFor = (code: string) => nameOf(code)?.name || t('mon ami', 'my friend', 'meinen Freund')
 function sendCreature() {
-  if (!pick.value || nameOf(visiting.value)?.online === false) return
+  if (!pick.value) return
   const duration = typeof minutes.value === 'number' && minutes.value > 0 ? minutes.value : null
   emit('visit', pick.value.id, visiting.value, duration)
 }
@@ -229,9 +229,9 @@ function label({ gift }: Parcel) {
   <p v-if="!code" class="note">
     {{
       t(
-        "Les amis passent par le serveur : active d'abord la synchro dans Réglages.",
-        'Friends go through the server: first turn on sync in Settings.',
-        'Freunde laufen über den Server: Aktiviere zuerst die Synchronisierung in den Einstellungen.',
+        "Les amis passent par le serveur : active d'abord la sauvegarde en ligne dans Réglages › Mon compte.",
+        'Friends go through the server: first turn on online saving in Settings › My account.',
+        'Freunde laufen über den Server: Aktiviere zuerst die Online-Sicherung unter Einstellungen › Mein Konto.',
       )
     }}
   </p>
@@ -331,8 +331,11 @@ function label({ gift }: Parcel) {
       }}
       <input v-model.number="minutes" type="number" min="1" max="43200" placeholder="∞" />
     </label>
+    <p v-if="nameOf(visiting)?.online === false" class="note">
+      {{ t('Absent : elle l’attendra chez lui.', 'Offline: your creature will wait there.', 'Offline: Deine Kreatur wartet dort.') }}
+    </p>
     <div class="row">
-      <button :disabled="!pick || nameOf(visiting)?.online === false" @click="sendCreature">
+      <button :disabled="!pick" @click="sendCreature">
         {{ t('Envoyer', 'Send', 'Losschicken') }}
       </button>
       <button @click="visiting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
@@ -384,7 +387,7 @@ function label({ gift }: Parcel) {
           <button @click="chooseEgg(f)">
             {{ t('Offrir un œuf', 'Give an egg', 'Ei schenken') }}
           </button>
-          <button :disabled="nameOf(f)!.online === false" @click="visiting = f">
+          <button @click="visiting = f">
             {{ t('Envoyer ma créature', 'Send my creature', 'Meine Kreatur schicken') }}
           </button>
         </template>
@@ -397,7 +400,9 @@ function label({ gift }: Parcel) {
       <summary>{{ t('Boîte à lettres', 'Mailbox', 'Briefkasten') }} ({{ letters.length }})</summary>
       <div v-for="l in letters" :key="l.id">
         <p class="note">{{ l.name || t('Ami', 'Friend', 'Freund') }} · {{ day(l.at) }}</p>
-        <p class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${l.stamp}`)" alt="" />{{ l.text }}</p>
+        <p class="letter-paper">
+          <span>{{ l.text }}</span><img class="stamp" :src="iconUrl(`stamp-${l.stamp}`)" alt="" />
+        </p>
         <button v-if="canReply(l.from)" @click="writing = l.from">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
       </div>
     </details>

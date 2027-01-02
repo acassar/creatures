@@ -7,10 +7,14 @@ import {
   playedOut,
   plays,
   pulls,
+  throwHabit,
   TOY_SIZE,
   within,
+  type Habit,
   type Toy,
+  type ToyId,
 } from '../src/core/toy'
+import { TOY_FRESH_MS } from '../src/core/rules'
 
 const run = (toy: Toy, seconds: number, width = 800, ceiling = 400) => {
   const path = [toy]
@@ -47,10 +51,21 @@ describe("l'objet lancé", () => {
     expect(path[path.length - 1]).toMatchObject({ h: 0, vx: 0, vy: 0 })
   })
 
-  it('[JEU-02] ni œuf, ni endormie, ni boudeuse, ni fâchée', () => {
-    expect(plays('egg', 'happy')).toBe(false)
-    for (const feeling of ['sleep', 'sulk', 'angry'] as const) expect(plays('adult', feeling)).toBe(false)
-    for (const feeling of ['happy', 'bored', 'request'] as const) expect(plays('baby', feeling)).toBe(true)
+  it('[JEU-02] toute créature éclose joue, un œuf non', () => {
+    expect(plays('egg')).toBe(false)
+    expect(plays('baby')).toBe(true)
+  })
+
+  it('[JEU-05] changer d’objet garde le plein ; le même rapporte de moins en moins', () => {
+    let habit: Habit | null = null
+    const throwIt = (item: ToyId, at: number) => {
+      const next = throwHabit(habit, item, at)
+      habit = next.habit
+      return next.points
+    }
+    expect(['ball', 'shell', 'ball', 'acorn'].map((i) => throwIt(i as ToyId, 0))).toEqual([10, 10, 10, 10])
+    expect([1, 2, 3, 4, 5].map(() => throwIt('acorn', 0))).toEqual([8, 6, 4, 2, 2])
+    expect(throwIt('acorn', TOY_FRESH_MS)).toBe(10)
   })
 
   it('[JEU-03] rapporté après 6 touches ou 20 s ; seul, après 4 s', () => {

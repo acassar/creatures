@@ -4,6 +4,7 @@
  */
 import { shownCount, withUnique } from './game'
 import { keepLetters } from './letters'
+import { seeFound } from './outings'
 import { MAX_SHOWN, STAGE_XP } from './rules'
 import type { Creature, GameState } from './types'
 
@@ -64,6 +65,8 @@ export function raise(kept: GameState, other: GameState): GameState {
     ...kept,
     creatures,
     uniques,
+    // Un retour déjà ouvert sur l'autre copie le reste.
+    found: other.found?.seen ? seeFound(kept, other.found.at).found : kept.found,
     // Les carnets ne perdent rien.
     seen: [...new Set([...kept.seen, ...other.seen])],
     playerXp: Math.max(kept.playerXp, other.playerXp),

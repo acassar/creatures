@@ -128,6 +128,12 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (space) await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== endpoint))
   }
 
+  /** La sauvegarde d'un code et la version qui l'a écrite ; `null` : aucune partie. */
+  async peek(key: string): Promise<{ data: string | null; level: number }> {
+    const space = await this.saved(key)
+    return { data: space?.stored.data ?? null, level: space?.stored.level ?? 0 }
+  }
+
   /** Un espace déjà enregistré : un code inconnu ne crée rien. */
   private async saved(key: string): Promise<Space | null> {
     if (key.length < MIN_KEY_LENGTH || key.length > 200) return null
@@ -424,13 +430,6 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const from = space.members.get(socket.id)?.screen
     if (!from || !creatureId(id) || typeof to !== 'string') return
     const friend = friendOf(to)
-    // Parti pendant qu'elle marchait : l'ordre est annulé, elle reste ici.
-    if (friend && space.world.pins[id]?.to === to && !(await this.reachable(space, friend))) {
-      delete space.world.pins[id]
-      this.tell(space)
-      await this.keep(space)
-      return
-    }
     if (!cross(space.world, this.screens(space), this.home(space), from, id, to)) return
     this.tell(space)
     if (friend) {
@@ -447,8 +446,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (!creatureId(id) || typeof to !== 'string') return
     if (minutes !== null && typeof minutes !== 'number') return
     const friend = friendOf(to)
-    // Chez un ami seulement si vous vous êtes ajoutés tous les deux, et s'il est là.
-    if (friend && !(await this.reachable(space, friend))) return
+    // Chez un ami seulement si vous vous êtes ajoutés tous les deux ; absent, elle l'attend.
+    if (friend && !(await this.mutual(space, friend))) return
     const before = friendOf(space.world.pins[id]?.to ?? '')
     if (!send(space.world, id, to, minutes, Date.now())) return
     this.tell(space)
@@ -688,8 +687,8 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     return written
   }
 
-  private async reachable(space: Space, friend: string): Promise<boolean> {
-    return (await this.visitors(space)).some((f) => f.code === friend && f.online)
+  private async mutual(space: Space, friend: string): Promise<boolean> {
+    return (await this.visitors(space)).some((f) => f.code === friend)
   }
 
   /** Son appli est ouverte quelque part : ni page masquée, ni vue repliée. */

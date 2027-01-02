@@ -52,6 +52,8 @@ export interface Pending {
   ticket: string
   url: string
   at: number
+  /** Demandée pour retrouver une partie, et non pour relier celle d'ici. */
+  join?: boolean
 }
 
 export function readPending(server: string, now = Date.now()): Pending | null {

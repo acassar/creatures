@@ -1,3 +1,5 @@
+import { packState, unpackState } from '../src/core/actions'
+import { raise } from '../src/core/merge'
 import { describe, expect, it } from 'vitest'
 import { applyAction, parseAction } from '../src/core/actions'
 import { profileOf, visitorCreature } from '../src/core/friends'
@@ -23,6 +25,22 @@ describe('sorties', () => {
     expect(only(back).outing).toBeNull()
     expect(back.items).toEqual({ flower: 1 })
     expect(back.found).toEqual({ id: 1, item: 'flower', at: 3 * HOUR })
+  })
+
+  it("[SORT-05] l'annonce ouverte sur un appareil ne se montre plus sur les autres", () => {
+    const back = comeBack(leave(hatched(), 1, 'garden', 0), HOUR, () => 0.99)
+    const action = parseAction({ kind: 'found', at: HOUR })!
+    const seen = applyAction(back, action, TODAY)
+    expect(seen.found).toMatchObject({ seen: true })
+    // Gardé à la sauvegarde, et reçu tel quel par les autres appareils.
+    expect(unpackState(packState(seen), TODAY)!.found).toMatchObject({ seen: true })
+    // Une copie qui ne le sait pas encore ne la fait pas revenir.
+    expect(raise(back, seen).found).toMatchObject({ seen: true })
+    expect(raise(seen, back).found).toMatchObject({ seen: true })
+    // Un retour plus récent s'annonce, lui.
+    const next = comeBack(leave(seen, 1, 'garden', HOUR), 2 * HOUR, () => 0.99)
+    expect(next.found).not.toHaveProperty('seen')
+    expect(applyAction(next, action, TODAY).found).not.toHaveProperty('seen')
   })
 
   it('[OBJ-01] rapporte un souvenir quand les accessoires sont déjà là', () => {

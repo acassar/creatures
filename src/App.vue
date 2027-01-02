@@ -17,8 +17,7 @@ import {
 } from './core/menu'
 import { friendOf, friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
-import { mood } from './core/game'
-import { plays, TOY_SIZE, type Sample } from './core/toy'
+import { plays, TOY_SIZE, type Sample, type ToyId } from './core/toy'
 import { hatchDue, sealed } from './core/flair'
 import type { Parcel } from './core/gifts'
 import type { Stamp } from './core/letters'
@@ -36,12 +35,14 @@ import FriendsPanel from './ui/FriendsPanel.vue'
 import OutingSection from './ui/OutingSection.vue'
 import GuestPanel from './ui/GuestPanel.vue'
 import Guide from './ui/Guide.vue'
+import AccountPanel from './ui/AccountPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
 import ScreensPanel from './ui/ScreensPanel.vue'
 import StatusPanel from './ui/StatusPanel.vue'
 import TravelPanel from './ui/TravelPanel.vue'
 import { iconUrl, itemUrl, type AnimationName } from './ui/sprites'
+import { playSound } from './sound'
 import { useAlerts } from './useAlerts'
 import { sendingRun, useErrands } from './useErrands'
 import { useGame } from './useGame'
@@ -152,12 +153,13 @@ const allAway = computed(
 /** Toutes parties en sortie : il ne reste personne à toucher. */
 const allOut = computed(() => shown.value.length > 0 && shown.value.every((c) => c.outing))
 
-// Le retour d'une sortie s'annonce une fois par appareil, même page rouverte.
+// Le retour d'une sortie s'annonce jusqu'à ce qu'on l'ouvre, sur un appareil ou un
+// autre. Noté aussi ici : celui qui suit n'attend pas la réponse du meneur.
 const FOUND_KEY = 'creatures-found'
 const seenFound = ref(Number(localStorage.getItem(FOUND_KEY)) || 0)
 const news = computed(() => {
   const found = state.value.found
-  if (!found || found.at === seenFound.value) return null
+  if (!found || found.seen || found.at === seenFound.value) return null
   const creature = state.value.creatures.find((c) => c.id === found.id)
   if (!creature) return null
   const { item, at, egg, also } = found
@@ -170,6 +172,15 @@ const broughtBy = computed(() => seen.value.creatures.find((c) => c.id === broug
 const showBrought = computed(
   () => !!brought.value && !!broughtBy.value && showsBrought(brought.value, panel.value, current.value?.id),
 )
+/** Rien ne sonne pour des créatures cachées ou sous un plein écran (AFF-07). */
+const muted = computed(() => hidden.value || game.fullscreen.value)
+// Un retour de sortie, un cadeau ou une lettre : un carillon.
+watch(
+  () => [news.value?.at, ...game.parcels.value.map((p) => p.id)].filter((id) => id !== undefined),
+  (now, was) => {
+    if (!muted.value && now.some((id) => !was.includes(id))) playSound('news')
+  },
+)
 function openNews() {
   const { creature, at } = news.value!
   // L'annonce disparaît : le menu qu'elle ouvre redit ce qui a été rapporté.
@@ -177,6 +188,7 @@ function openNews() {
   brought.value = { id: creature.id, item, egg, names, list: !creature.shown }
   seenFound.value = at
   localStorage.setItem(FOUND_KEY, String(at))
+  game.act({ kind: 'found', at })
   guest.value = null
   // Mise au repos depuis : pas de menu à elle, la liste.
   if (!creature.shown) return void (panel.value = 'collection')
@@ -458,6 +470,12 @@ function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
 /** La friandise dont on lit le mot, puis celle qui tombe du carton. */
 const received = ref<{ id: string; from: string } | null>(null)
 // Un menu qui s'ouvre prend la place du mot et du panneau de la visiteuse.
+// Le lien d'une autre partie, ouvert ici : « Mon compte » la montre avant tout.
+watch(
+  () => game.incoming.value,
+  (link) => link && (panel.value = 'account'),
+  { immediate: true },
+)
 watch(panel, (open) => {
   if (open) guest.value = received.value = reading.value = null
   else brought.value = null
@@ -544,33 +562,36 @@ function onLift(key: string, active: boolean) {
   lifted.value = active ? key : null
   onDrag(active)
 }
+const toyUrl = (id: ToyId) => (id === 'ball' ? iconUrl('ball') : itemUrl(id))
+const toyName = (id: ToyId) => (id === 'ball' ? t('Balle', 'Ball', 'Ball') : itemName(id))
 const { toy, chase, poses, grab } = useToy({
   xs: lefts,
   players: () =>
     residents.value
-      .filter((r) => {
-        const mine = !r.owner
-        const feeling = mood(r.creature, mine && state.value.away, mine ? Date.now() : undefined)
-        return (
+      .filter(
+        (r) =>
           !r.exit &&
-          plays(stageFor(r.creature.xp), feeling) &&
+          plays(stageFor(r.creature.xp)) &&
           lifted.value !== r.key &&
           !actions[r.key]?.name &&
           !busy(r.key) &&
           !unhatched(r) &&
           !travel.leaveTo(r) &&
-          !travel.covered(places[r.key]) &&
-          (!mine || !settings.value.paused)
-        )
-      })
+          !travel.covered(places[r.key]),
+      )
       .map((r) => ({ key: r.key, area: playArea(r) })),
   box: atBox,
   ground: (x) => travel.floor(x)?.lift ?? 0,
   margin: homeMargin,
   gone: (item, x) =>
-    !state.value.items[item] || hidden.value || fullscreen.value || !!travel.covered(x),
-  image: itemUrl,
+    (item !== 'ball' && !state.value.items[item]) || hidden.value || fullscreen.value || !!travel.covered(x),
+  image: toyUrl,
   drag: onDrag,
+  // Les visiteuses jouent aussi, sans rien changer à la partie de leur maître.
+  played: (key, points) => {
+    const r = residents.value.find((x) => x.key === key)
+    if (r && !r.owner) game.act({ kind: 'toy', id: r.creature.id, points })
+  },
   overBox: (x, y) => !!document.elementsFromPoint(x, y).some((el) => el.closest('.box')),
 })
 /** Sorti du menu, le geste le laisse là, invisible, puis le ferme au lâcher. */
@@ -581,7 +602,7 @@ watch(throwing, (now, was) => {
   fromList.value = false
   panel.value = null
 })
-function onToss(item: ItemId, e: PointerEvent, from: Sample) {
+function onToss(item: ToyId, e: PointerEvent, from: Sample) {
   fromList.value = true
   grab(item, e, from)
 }
@@ -826,6 +847,7 @@ onUnmounted(() => {
       :errand="errands[r.key] ?? chase[r.key]"
       :sealed="unhatched(r)"
       :hatching="unhatched(r) && !r.exit && watching && !travel.covered(places[r.key])"
+      :muted="muted || !!travel.covered(places[r.key])"
       @hatched="game.act({ kind: 'hatched', id: r.creature.id })"
       @select="open(r)"
       @move="moved(r, $event)"
@@ -850,6 +872,7 @@ onUnmounted(() => {
       :enter="null"
       :exit="null"
       :errand="errands[DELIVERY]"
+      :muted="muted || !!travel.covered(places[DELIVERY])"
       @move="places[DELIVERY] = (lefts[DELIVERY] = $event) + 72"
       @drag="onDrag"
     />
@@ -873,6 +896,7 @@ onUnmounted(() => {
       :exit="null"
       :errand="errands[POSTMAN] ?? (postman.leaving ? undefined : { x: postX(), carry: null })"
       :letter="!postman.leaving"
+      :muted="muted || !!travel.covered(places[POSTMAN])"
       @select="read"
       @move="places[POSTMAN] = (lefts[POSTMAN] = $event) + 72"
       @drag="onDrag"
@@ -884,15 +908,19 @@ onUnmounted(() => {
       :style="{ left: `${Math.max(8, Math.min(boxLeft - 72, width - 248))}px`, bottom: `${(boxFloor?.lift ?? 0) + 92}px` }"
     >
       <p>{{ t(`Lettre de ${reading.name || 'un ami'}`, `Letter from ${reading.name || 'a friend'}`, `Brief von ${reading.name || 'einem Freund'}`) }}</p>
-      <div class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${reading.stamp}`)" alt="" />{{ reading.text }}</div>
-      <button v-if="canReply" @click="reply">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
-      <button @click="reading = null">{{ t('Fermer', 'Close', 'Schließen') }}</button>
+      <div class="letter-paper">
+        <span>{{ reading.text }}</span><img class="stamp" :src="iconUrl(`stamp-${reading.stamp}`)" alt="" />
+      </div>
+      <div class="actions">
+        <button v-if="canReply" @click="reply">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
+        <button @click="reading = null">{{ t('Fermer', 'Close', 'Schließen') }}</button>
+      </div>
     </section>
     <img
       v-if="toy && toy.phase !== 'carried'"
       :class="['toy', 'hit', toy.phase]"
-      :src="itemUrl(toy.item)"
-      :alt="itemName(toy.item)"
+      :src="toyUrl(toy.item)"
+      :alt="toyName(toy.item)"
       draggable="false"
       :style="{
         left: `${toy.x - TOY_SIZE / 2}px`,
@@ -970,12 +998,13 @@ onUnmounted(() => {
       <StarterPanel
         :starters="state.starters"
         :name="state.name"
+        :state="state"
         :url="settings.sync.url"
         :sync-key="settings.sync.key"
-        @resume="game.resume"
+        @join="game.join"
+        @abandon="game.abandon"
         @start="game.start"
         @busy="choosing = $event"
-        @join="panel = 'settings'"
         @discord="bridge.openLink(DISCORD_URL)"
       />
     </section>
@@ -988,6 +1017,9 @@ onUnmounted(() => {
         <strong class="title">{{
           panel === 'box' ? t('Le carton', 'The box', 'Der Karton') : t('Compagnon', 'Companion', 'Gefährte')
         }}</strong>
+        <button v-if="panel === 'status'" class="general" @click="panel = 'collection'">
+          ☰ {{ t('Menu', 'Menu', 'Menü') }}
+        </button>
         <button class="close" :aria-label="t('Fermer le menu', 'Close menu', 'Menü schließen')" :title="t('Fermer', 'Close', 'Schließen')" @click="panel = null">
           ×
         </button>
@@ -1003,7 +1035,11 @@ onUnmounted(() => {
           :title="t('Déplacer le menu', 'Move the menu', 'Menü verschieben')"
           aria-hidden="true"
         >⠿</span>
-        <nav class="tabs">
+        <template v-if="panel === 'account'">
+          <button @click="panel = 'settings'">‹ {{ t('Réglages', 'Settings', 'Einstellungen') }}</button>
+          <strong class="title">{{ t('Mon compte', 'My account', 'Mein Konto') }}</strong>
+        </template>
+        <nav v-else class="tabs">
           <button :aria-pressed="panel === 'collection' || panel === 'guide'" @click="panel = 'collection'">
             {{ t('Collection', 'Collection', 'Sammlung') }}
           </button>
@@ -1090,19 +1126,30 @@ onUnmounted(() => {
       <template v-else-if="panel === 'settings'">
         <SettingsPanel
           :settings="settings"
-          :sync-status="syncStatus"
           :version="game.version.value"
           :alerts-refused="alertsRefused"
-          :has-game="state.creatures.length > 0"
-          @resume="game.resume"
+          @account="panel = 'account'"
           @update="game.updateSettings"
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />
       </template>
-      <button v-if="isGeneral(panel)" @click="bridge.openLink(DISCORD_URL)">
+      <AccountPanel
+        v-else-if="panel === 'account'"
+        :state="state"
+        :settings="settings"
+        :sync-status="syncStatus"
+        :outdated="game.outdated.value"
+        :incoming="game.incoming.value"
+        :received="game.received.value"
+        @abandon="game.abandon"
+        @update="game.updateSettings"
+        @join="game.join"
+        @dismiss="game.dismiss"
+      />
+      <button v-if="isGeneral(panel) && panel !== 'account'" @click="bridge.openLink(DISCORD_URL)">
         {{ t('Rejoindre le Discord', 'Join the Discord', 'Zum Discord-Server') }}
       </button>
-      <button v-if="canHide && isGeneral(panel) && state.creatures.length" class="hide" @click="toggleBox">
+      <button v-if="canHide && isGeneral(panel) && panel !== 'account' && state.creatures.length" class="hide" @click="toggleBox">
         {{
           !boxHidden
             ? t('Cacher le carton', 'Hide the box', 'Karton ausblenden')
@@ -1115,7 +1162,7 @@ onUnmounted(() => {
               : t('Montrer le carton', 'Show the box', 'Karton einblenden')
         }}
       </button>
-      <button v-if="canHide && isGeneral(panel)" class="hide" @click="setHidden(true)">
+      <button v-if="canHide && isGeneral(panel) && panel !== 'account'" class="hide" @click="setHidden(true)">
         {{ t('Cacher les créatures', 'Hide the creatures', 'Kreaturen ausblenden') }}
       </button>
     </section>

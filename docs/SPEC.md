@@ -28,6 +28,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `DAILY_CAPS.outings` | 40 |
 | `DAILY_CAPS.friends` | 40 |
 | `CARE_POINTS_PER_XP` | 3 |
+| `TOY_POINTS` | 10 |
+| `TOY_POINTS_STEP` | 2 |
+| `TOY_POINTS_MIN` | 2 |
+| `TOY_FRESH_MS` | 1800000 |
 | `OUTING_XP.garden` | 10 |
 | `OUTING_XP.forest` | 20 |
 | `OUTING_XP.beach` | 30 |
@@ -104,7 +108,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 ## 3. Œufs
 
-- **OEUF-01** À la première connexion : un pseudo et un œuf parmi trois (rond,
+- **OEUF-01** À la première connexion, l'accueil propose « Nouvelle partie » ou « Se
+  connecter » (CPT-06). Nouvelle partie : un pseudo et un œuf parmi trois (rond,
   élancé, pointu). Leurs raretés sont tirées une seule fois, enregistrées et
   visibles ; le contenu reste une surprise. C'est le seul choix d'œuf du jeu.
 - **OEUF-02** Un œuf tous les 1 200 XP du joueur, sans limite de nombre de
@@ -196,8 +201,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SOIN-03** Sous 30, la créature réclame. Un œuf ne réclame rien.
 - **SOIN-04** Seule une créature au repos a ses jauges figées. En sortie, elles
   baissent comme à la maison ; elle ne réclame et ne boude qu'une fois rentrée.
-- **SOIN-05** Nourrir ou jouer remplit la jauge, efface la bouderie et la rend
-  joyeuse un moment. Possible seulement si elle est affichée, éclose et à la maison.
+- **SOIN-05** Nourrir remplit la jauge. Jouer, c'est lancer la balle ou un objet du
+  carton (JEU-01) : il n'y a pas de bouton, et l'amusement remonte d'une part
+  (JEU-05). L'un et l'autre effacent la bouderie et la rendent joyeuse un moment.
+  Possible seulement si elle est affichée, éclose et à la maison.
 - **SOIN-06** Tout soin rapporte selon la quantité remplie, sans seuil : 1 XP pour 3
   points de jauge, arrondi en dessous (plafond 60 par jour).
 - **SOIN-07** Caresser anime la créature sans rien changer à la partie, ni la
@@ -258,7 +265,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   friandise. Ses jauges baissent (SOIN-04).
 - **SORT-04** Rappelée avant l'heure, elle rentre les mains vides et sans XP.
 - **SORT-05** Au retour : un objet (et le cosmétique du trio, OBJ-05), l'XP, une fête, une annonce, et la trouvaille
-  posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
+  posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée sur un appareil, ne
+  se montre plus sur aucun autre. Touchée, elle ouvre le menu de
   la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
   rapporté jusqu'à sa fermeture.
 - **SORT-06** Après les trois lieux, une case « ? » marquée « Bientôt » annonce que
@@ -311,24 +319,36 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   seulement ceux qui ne viennent ni des lieux ni des trios, et jamais l'objet fusionné.
   Avec des objets rares, 5 % des fusions donnent d'abord le cosmétique ★ d'un trio
   déjà débloqué.
+- **FUS-04** La fusion s'anime dans le carton ouvert : les trois objets tournent de
+  plus en plus vite en se rejoignant, puis la trouvaille surgit à la couleur de sa
+  rareté, plus longtemps et avec plus d'effets d'un cran à l'autre (rare 1,5 s,
+  épique 2 s, légendaire 2,8 s avant de surgir). Jusque-là, ni son nom ni son
+  exemplaire ne paraissent dans la liste, et aucune autre fusion ne se lance. Toucher
+  l'animation l'abrège. Seul l'appareil qui a demandé la fusion la montre ; si
+  l'appareil demande moins d'animations, le résultat s'affiche directement.
 - **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
   l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir. Sur
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
   propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
-- **JEU-01** Tout ce que contient le carton (objet ou cosmétique) se lance : on le glisse
+- **JEU-01** Tout ce que contient le carton (objet ou cosmétique) se lance, ainsi que la
+  balle que chacun y trouve (elle ne se donne, ne se fusionne ni ne se porte) : on le glisse
   hors de la liste du carton ouvert, au doigt ou à la souris, et l'élan du geste
   l'envoie. Au doigt, le geste part de côté ou en biais : de haut en bas, il fait
-  défiler la liste sans rien lancer. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
-  relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
+  défiler la liste sans rien lancer. Il tombe, rebondit au sol et sur les bords, et se
+  rattrape pour le relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
 - **JEU-02** Les créatures présentes, écloses et libres (les siennes et les
-  visiteuses) courent après et le poussent. Celles qui dorment, boudent, sont
-  fâchées, sont occupées (soin, course, voyage) ou en pause ne jouent pas.
+  visiteuses) courent après et le poussent, même endormies, boudeuses, fâchées ou en
+  pause. Celles qui sont occupées (soin, course, voyage) ne jouent pas.
 - **JEU-03** Après 6 touches ou 20 s, la plus proche le rapporte au carton. Sans
   personne pour jouer, il rentre seul après 4 s.
-- **JEU-04** Un objet lancé n'est jamais perdu : il reste compté dans le carton, et
-  le jeu ne change rien à la partie (ni jauge, ni XP, ni synchro). Chaque écran ne
-  montre que le sien.
+- **JEU-04** Un objet lancé n'est jamais perdu : il reste compté dans le carton.
+  Chaque écran ne montre que le sien.
+- **JEU-05** Au premier coup qu'elle lui donne à chaque lancer, une créature à soi
+  gagne 10 points d'amusement (XP selon SOIN-06). Relancer le même objet rapporte 2
+  points de moins à chaque fois, jusqu'à 2 ; en changer, ou le laisser 30 min,
+  redonne 10. Ce compte est propre à l'écran. Les visiteuses jouent sans rien y
+  gagner chez leur maître.
 
 ## 9. Affichage, écrans et animations
 
@@ -336,8 +356,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   figées (ni XP, ni jauges, ni éclosion, ni aptitudes).
 - **AFF-02** Deux menus distincts. Toucher une créature ouvre **son** menu (soins,
   nom, sortie, voyage). Le **menu général** a Collection (mes compagnons, prochain
-  œuf, carnet, objets, cosmétiques), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
-  près de l'horloge sur PC, par le bouton « Menu » sur la page. « Mes compagnons »
+  œuf, carnet, objets, cosmétiques), Amis et Réglages (avec le bouton « Mon compte »,
+  CPT-08) ; il s'ouvre en relançant l'appli ou par l'icône
+  près de l'horloge sur PC, par le bouton « Menu » sur la page, et partout par le bouton
+  « Menu » du menu d'une créature, qui le remplace. « Mes compagnons »
   ouvre aussi le menu de chaque créature affichée, même absente de l'écran, et dit
   où elle est. Toucher à côté, Échap ou « retour » ferme. Une créature se fait
   glisser. Sur PC, le menu général se déplace aussi, en faisant glisser son en-tête,
@@ -354,6 +376,11 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-05** Le menu général a un bouton « Rejoindre le Discord », sur PC et sur la
   page : il ouvre l'invitation au serveur du jeu dans le navigateur. L'accueil de la
   première connexion (OEUF-01) présente aussi le serveur, avec le même bouton.
+- **AFF-07** Petits sons, **coupés par défaut** : « Sons » dans les réglages, choix
+  propre à l'appareil. Caresse et autres joies, repas, jeu, fête, demande, éclosion
+  (plus riche avec la rareté ; la créature mystère a le sien), retour de sortie,
+  cadeau ou lettre qui arrive. Rien pour des créatures cachées, sous un plein écran ou
+  page masquée. Le navigateur n'ouvre le son qu'après un premier toucher ou clic.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.
@@ -386,8 +413,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
   (parmi les affichées, hors sortie), ce qu'on lui envoie (cadeaux, lettres) et si
   l'appli est ouverte (« en ligne » ou « absent »). Rien d'autre.
-- **AMI-03** On n'envoie une créature qu'à un ami en ligne ; une créature déjà chez
-  lui y reste. L'hôte peut la renvoyer. Retirer un ami la fait rentrer.
+- **AMI-03** On envoie une créature à un ami, même absent : elle l'attend chez lui et il
+  la trouve en ouvrant l'appli. La durée d'un ordre court dès l'envoi (DEP-03). L'hôte
+  peut la renvoyer. Retirer un ami la fait rentrer.
 - **AMI-04** Visiteurs : 6 au plus, sur l'écran d'accueil. Caresser, nourrir ou jouer
   avec eux n'agit que chez l'hôte.
 - **AMI-05** Rencontre : automatique quand une créature d'un ami est chez nous, ou la
@@ -452,8 +480,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   deux copies, augmente `STATE_LEVEL`.
 - **SYNC-03** À la connexion, la partie la plus avancée l'emporte : avoir des
   créatures, puis l'XP gagnée en jouant (hors XP automatique), puis les dons et
-  cadeaux, le nombre d'œufs, la dernière trouvaille. Rejoindre par un lien prend la
-  partie désignée.
+  cadeaux, le nombre d'œufs, la dernière trouvaille. Rejoindre par un lien ou un code
+  donné à la main prend la partie désignée, sur PC comme sur téléphone.
 - **SYNC-04** Sans serveur, chaque appareil continue seul et se réconcilie au retour.
   Au lancement, on attend le serveur jusqu'à 10 s avant de faire vivre la partie.
 - **SYNC-05** Réunir deux copies d'une même partie (au moins une créature commune)
@@ -503,19 +531,36 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
   chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus. Le même retour
   de Discord reçu deux fois réaffiche le même code.
-- **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
-  les réglages permettent de la reprendre sur un autre appareil (sur PC,
-  l'adresse est préremplie, SYNC-08). Si l'appareil a déjà
-  une autre partie, une confirmation est demandée avant de la quitter.
+- **CPT-02** Le compte garde la partie entière (son code de synchro) : « Se connecter »
+  et « Mon compte » permettent de la reprendre sur un autre appareil (sur PC,
+  l'adresse est préremplie, SYNC-08). Chercher sa partie ne relie jamais celle de
+  l'appareil au compte.
 - **CPT-03** Un compte garde une seule partie, une partie n'a qu'un compte. « Retirer
   le compte » (second clic) détache les deux ; la partie reste.
 - **CPT-04** Les membres du serveur Discord du jeu (règles acceptées) reçoivent un œuf
   **rare** offert, ouvert depuis les cadeaux : une fois par compte Discord et une fois
-  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Son
+  par partie, même après retrait du compte. Quitter le Discord ne le retire pas. Avant la
+  connexion, le jeu dit qu'on peut le recevoir après avoir rejoint le Discord, par
+  « Recevoir mon œuf ». Son
   tirage est fixé à l'envoi, comme un œuf rare ordinaire (GEN-04 ; une créature
   unique obtenue entre-temps n'en sort plus).
 - **CPT-05** De Discord, le serveur ne garde qu'une empreinte du numéro de compte : ni
   pseudo, ni e-mail, ni jeton d'accès.
+
+- **CPT-06** « Se connecter » : par Discord (s'il est réglé) ou avec le lien de la
+  partie, dans un seul champ qui accepte le lien entier ou le code seul et dit ce qui
+  cloche (pas un lien, lien incomplet, aucune partie, serveur muet, appli à mettre à
+  jour).
+- **CPT-07** Avant de reprendre une partie désignée, on la montre (pseudo, créatures,
+  œufs, XP), à côté de celle de l'appareil s'il y en a une : rien n'est remplacé sans
+  confirmation. L'avertissement dit si la partie quittée n'est pas sauvegardée, et
+  sinon donne son lien. Vaut pour un lien collé, un compte Discord, un code saisi dans
+  les champs avancés et un lien ouvert sur une page qui a déjà une autre partie. Un
+  serveur pas à jour ne sait pas la montrer : on le dit, avec la même confirmation.
+- **CPT-08** « Mon compte » (dans les réglages) réunit tout ce qui touche à la
+  connexion : état de la sauvegarde, « Activer la sauvegarde en ligne » sur un PC sans
+  code, « Jouer ailleurs » (lien, QR code sur PC, mise en garde : il ouvre la partie),
+  Discord, « Reprendre une autre partie » et, sous « Avancé », adresse et code.
 
 ## 12. Vie privée et sauvegarde
 

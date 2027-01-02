@@ -111,6 +111,7 @@ function parseState(s: any, today: string): GameState | null {
           at: s.found.at,
           ...(s.found.egg === true && { egg: true }),
           ...(isItem(s.found.also) && { also: s.found.also }),
+          ...(s.found.seen === true && { seen: true }),
         }
       : null
   state.fused =

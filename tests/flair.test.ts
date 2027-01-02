@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HATCH_SHOW, TRICK_EVERY_MS, flairOf, sealed, showsOff } from '../src/core/flair'
+import { FUSION_SHOW, HATCH_SHOW, TRICK_EVERY_MS, flairOf, sealed, showsOff } from '../src/core/flair'
 import { STAGE_XP, stageFor } from '../src/core/rules'
 
 const total = (tier: keyof typeof HATCH_SHOW) => HATCH_SHOW[tier].shake + HATCH_SHOW[tier].burst
@@ -36,5 +36,9 @@ describe('animations de rareté', () => {
     expect(flairOf('dog', 'common')).toBe('unique')
     expect(flairOf('dog', 'legendary')).toBe('unique')
     expect(total('unique')).toBeGreaterThan(total('legendary'))
+  })
+
+  it('[FUS-04] fait durer le tourbillon plus longtemps quand la trouvaille est rare', () => {
+    expect([FUSION_SHOW.rare, FUSION_SHOW.epic, FUSION_SHOW.legendary]).toEqual([1500, 2000, 2800])
   })
 })

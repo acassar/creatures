@@ -336,12 +336,38 @@ export function care(
   random?: () => number,
   now: number = Date.now(),
 ): GameState {
+  return refill(state, id, need, 100, today, random, now)
+}
+
+/** Elle a touché un objet lancé : un peu d'amusement. */
+export function playToy(
+  state: GameState,
+  id: number,
+  points: number,
+  today: string,
+  random?: () => number,
+  now: number = Date.now(),
+): GameState {
+  return refill(state, id, 'play', points, today, random, now)
+}
+
+/** Remplit une jauge d'au plus `points`, avec les effets d'un soin. */
+function refill(
+  state: GameState,
+  id: number,
+  need: Need,
+  points: number,
+  today: string,
+  random: (() => number) | undefined,
+  now: number,
+): GameState {
   const c = state.creatures.find((x) => x.id === id)
   if (!c || !c.shown || c.outing || stageFor(c.xp) === 'egg') return state
-  const earned = Math.floor((100 - c.gauges[need]) / CARE_POINTS_PER_XP)
+  const filled = Math.min(points, 100 - c.gauges[need])
+  const earned = Math.floor(filled / CARE_POINTS_PER_XP)
   const next = update(state, id, (x) => ({
     ...x,
-    gauges: { ...x.gauges, [need]: 100 },
+    gauges: { ...x.gauges, [need]: x.gauges[need] + filled },
     // Un soin suffit à la réconcilier.
     ignoredSeconds: 0,
     temper: null,

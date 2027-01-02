@@ -132,11 +132,17 @@ const gauges = computed(() => [
     </div>
     <div v-if="!creature.outing" class="care">
       <button @click="emit('care', 'hunger')"><img :src="iconUrl('apple')" alt="" />{{ t('Nourrir', 'Feed', 'Füttern') }}</button>
-      <button @click="emit('care', 'play')">
-        <img :src="iconUrl('ball')" alt="" />{{ t('Lancer la balle', 'Throw the ball', 'Ball werfen') }}
-      </button>
       <button @click="emit('pet')"><img :src="iconUrl('heart')" alt="" />{{ t('Caresser', 'Pet', 'Streicheln') }}</button>
     </div>
+    <p v-if="!creature.outing" class="note">
+      {{
+        t(
+          'Pour l’amuser, lance la balle ou un objet du carton.',
+          'To cheer it up, throw the ball or an item from the box.',
+          'Wirf zum Spielen den Ball oder einen Gegenstand aus dem Karton.',
+        )
+      }}
+    </p>
   </template>
   <details class="day">
     <summary>

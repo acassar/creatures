@@ -12,6 +12,14 @@ export const DAILY_BONUS_XP = DAILY_CAPS.care + DAILY_CAPS.outings + DAILY_CAPS.
 export type XpSource = keyof typeof DAILY_CAPS
 /** Nourrir ou jouer : une XP pour tant de points de jauge remplis, sans seuil. */
 export const CARE_POINTS_PER_XP = 3
+/** Amusement rendu par un lancer à chaque créature qui touche l'objet. */
+export const TOY_POINTS = 10
+/** Relancer le même objet rapporte d'autant moins à chaque fois… */
+export const TOY_POINTS_STEP = 2
+/** …sans descendre sous ce minimum. */
+export const TOY_POINTS_MIN = 2
+/** Un objet laissé tranquille aussi longtemps redevient neuf. */
+export const TOY_FRESH_MS = 30 * 60_000
 /** Au retour d'une sortie, selon sa longueur. */
 export const OUTING_XP = { garden: 10, forest: 20, beach: 30 }
 /** Chance qu'une sortie rapporte aussi un œuf, en plus de ceux de l'XP. */

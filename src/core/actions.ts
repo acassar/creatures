@@ -3,6 +3,7 @@ import {
   care,
   encounter,
   meet,
+  playToy,
   rename,
   reveal,
   setFriend,
@@ -13,8 +14,9 @@ import {
 } from './game'
 import { give, openGift, parseOffer, parseParcel, snack, type Offer, type Parcel } from './gifts'
 import { fuse } from './fusion'
+import { TOY_POINTS } from './rules'
 import { isAccessory, isObject, isSlot, wear, type AccessoryId, type ObjectId, type Slot } from './items'
-import { isPlace, leave, recall, type Place } from './outings'
+import { isPlace, leave, recall, seeFound, type Place } from './outings'
 import { parseSave } from './save'
 import type { Activity, GameState, Need, Shell } from './types'
 
@@ -24,10 +26,11 @@ import type { Activity, GameState, Need, Shell } from './types'
  * partie ce qu'il ne connaît pas (cadeau qui revient, sortie aussitôt annulée).
  * À augmenter avec chaque nouveau geste ou champ de la partie.
  */
-export const STATE_LEVEL = 12
+export const STATE_LEVEL = 14
 
 export type Action =
   | { kind: 'care'; id: number; need: Need }
+  | { kind: 'toy'; id: number; points: number }
   | { kind: 'starter'; shell?: Shell; name?: string }
   | { kind: 'shown'; id: number; shown: boolean }
   /** `accessory: null` vide l'emplacement `slot`. */
@@ -35,6 +38,7 @@ export type Action =
   | { kind: 'fuse'; item: ObjectId }
   | { kind: 'outing'; id: number; place: Place }
   | { kind: 'comeback'; id: number }
+  | { kind: 'found'; at: number }
   | { kind: 'name'; name: string }
   | { kind: 'rename'; id: number; nickname: string }
   | { kind: 'friend'; code: string; friend: boolean }
@@ -49,6 +53,8 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
   switch (action.kind) {
     case 'care':
       return care(state, action.id, action.need, today)
+    case 'toy':
+      return playToy(state, action.id, action.points, today)
     case 'starter':
       return startGame(state, undefined, action)
     case 'shown':
@@ -61,6 +67,8 @@ export function applyAction(state: GameState, action: Action, today: string): Ga
       return leave(state, action.id, action.place, Date.now())
     case 'comeback':
       return recall(state, action.id)
+    case 'found':
+      return seeFound(state, action.at)
     case 'name':
       return setName(state, action.name)
     case 'rename':
@@ -90,6 +98,10 @@ export function parseAction(raw: any): Action | null {
       return id !== null && (raw.need === 'hunger' || raw.need === 'play')
         ? { kind: 'care', id, need: raw.need }
         : null
+    case 'toy':
+      return id !== null && typeof raw.points === 'number' && raw.points > 0 && raw.points <= TOY_POINTS
+        ? { kind: 'toy', id, points: raw.points }
+        : null
     case 'starter':
       return {
         kind: 'starter',
@@ -112,6 +124,8 @@ export function parseAction(raw: any): Action | null {
       return id !== null && isPlace(raw.place) ? { kind: 'outing', id, place: raw.place } : null
     case 'comeback':
       return id !== null ? { kind: 'comeback', id } : null
+    case 'found':
+      return typeof raw.at === 'number' ? { kind: 'found', at: raw.at } : null
     case 'name':
       return typeof raw.name === 'string' ? { kind: 'name', name: raw.name } : null
     case 'rename':
