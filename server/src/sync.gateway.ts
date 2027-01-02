@@ -128,6 +128,12 @@ export class SyncGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     if (space) await this.editWatchers(space, (list) => list.filter((w) => w.endpoint !== endpoint))
   }
 
+  /** La sauvegarde d'un code et la version qui l'a écrite ; `null` : aucune partie. */
+  async peek(key: string): Promise<{ data: string | null; level: number }> {
+    const space = await this.saved(key)
+    return { data: space?.stored.data ?? null, level: space?.stored.level ?? 0 }
+  }
+
   /** Un espace déjà enregistré : un code inconnu ne crée rien. */
   private async saved(key: string): Promise<Space | null> {
     if (key.length < MIN_KEY_LENGTH || key.length > 200) return null

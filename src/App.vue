@@ -35,6 +35,7 @@ import FriendsPanel from './ui/FriendsPanel.vue'
 import OutingSection from './ui/OutingSection.vue'
 import GuestPanel from './ui/GuestPanel.vue'
 import Guide from './ui/Guide.vue'
+import AccountPanel from './ui/AccountPanel.vue'
 import SettingsPanel from './ui/SettingsPanel.vue'
 import StarterPanel from './ui/StarterPanel.vue'
 import ScreensPanel from './ui/ScreensPanel.vue'
@@ -469,6 +470,12 @@ function fetch(id: number, then: () => void, name: AnimationName, ms: number) {
 /** La friandise dont on lit le mot, puis celle qui tombe du carton. */
 const received = ref<{ id: string; from: string } | null>(null)
 // Un menu qui s'ouvre prend la place du mot et du panneau de la visiteuse.
+// Le lien d'une autre partie, ouvert ici : « Mon compte » la montre avant tout.
+watch(
+  () => game.incoming.value,
+  (link) => link && (panel.value = 'account'),
+  { immediate: true },
+)
 watch(panel, (open) => {
   if (open) guest.value = received.value = reading.value = null
   else brought.value = null
@@ -991,12 +998,13 @@ onUnmounted(() => {
       <StarterPanel
         :starters="state.starters"
         :name="state.name"
+        :state="state"
         :url="settings.sync.url"
         :sync-key="settings.sync.key"
-        @resume="game.resume"
+        @join="game.join"
+        @abandon="game.abandon"
         @start="game.start"
         @busy="choosing = $event"
-        @join="panel = 'settings'"
         @discord="bridge.openLink(DISCORD_URL)"
       />
     </section>
@@ -1027,7 +1035,11 @@ onUnmounted(() => {
           :title="t('Déplacer le menu', 'Move the menu', 'Menü verschieben')"
           aria-hidden="true"
         >⠿</span>
-        <nav class="tabs">
+        <template v-if="panel === 'account'">
+          <button @click="panel = 'settings'">‹ {{ t('Réglages', 'Settings', 'Einstellungen') }}</button>
+          <strong class="title">{{ t('Mon compte', 'My account', 'Mein Konto') }}</strong>
+        </template>
+        <nav v-else class="tabs">
           <button :aria-pressed="panel === 'collection' || panel === 'guide'" @click="panel = 'collection'">
             {{ t('Collection', 'Collection', 'Sammlung') }}
           </button>
@@ -1114,19 +1126,30 @@ onUnmounted(() => {
       <template v-else-if="panel === 'settings'">
         <SettingsPanel
           :settings="settings"
-          :sync-status="syncStatus"
           :version="game.version.value"
           :alerts-refused="alertsRefused"
-          :has-game="state.creatures.length > 0"
-          @resume="game.resume"
+          @account="panel = 'account'"
           @update="game.updateSettings"
         />
         <ScreensPanel v-if="world" :world="world" :me="screen" @arrange="sync.arrange" />
       </template>
-      <button v-if="isGeneral(panel)" @click="bridge.openLink(DISCORD_URL)">
+      <AccountPanel
+        v-else-if="panel === 'account'"
+        :state="state"
+        :settings="settings"
+        :sync-status="syncStatus"
+        :outdated="game.outdated.value"
+        :incoming="game.incoming.value"
+        :received="game.received.value"
+        @abandon="game.abandon"
+        @update="game.updateSettings"
+        @join="game.join"
+        @dismiss="game.dismiss"
+      />
+      <button v-if="isGeneral(panel) && panel !== 'account'" @click="bridge.openLink(DISCORD_URL)">
         {{ t('Rejoindre le Discord', 'Join the Discord', 'Zum Discord-Server') }}
       </button>
-      <button v-if="canHide && isGeneral(panel) && state.creatures.length" class="hide" @click="toggleBox">
+      <button v-if="canHide && isGeneral(panel) && panel !== 'account' && state.creatures.length" class="hide" @click="toggleBox">
         {{
           !boxHidden
             ? t('Cacher le carton', 'Hide the box', 'Karton ausblenden')
@@ -1139,7 +1162,7 @@ onUnmounted(() => {
               : t('Montrer le carton', 'Show the box', 'Karton einblenden')
         }}
       </button>
-      <button v-if="canHide && isGeneral(panel)" class="hide" @click="setHidden(true)">
+      <button v-if="canHide && isGeneral(panel) && panel !== 'account'" class="hide" @click="setHidden(true)">
         {{ t('Cacher les créatures', 'Hide the creatures', 'Kreaturen ausblenden') }}
       </button>
     </section>

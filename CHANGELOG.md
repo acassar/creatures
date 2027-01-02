@@ -4,6 +4,10 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.6 — à venir
 
+- L’accueil propose « Nouvelle partie » ou « Se connecter », par Discord ou avec le lien de ta partie.
+- « Mon compte », dans les réglages, réunit la sauvegarde en ligne, Discord, « Jouer ailleurs » et la reprise d’une autre partie, avec des messages plus clairs.
+- On te montre la partie avant de la reprendre, et rien n’est remplacé sans ton accord.
+- Sur PC, reprendre une partie par son lien prend bien celle-là : la partie du PC ne passe plus par-dessus.
 - Envoie une créature chez un ami même absent : elle l’attend chez lui.
 - Lancer un objet du carton amuse tes créatures, et changer de jouet rapporte plus. Une balle y attend tout le monde ; elle remplace le bouton « Lancer la balle ».
 - La fusion d’objets a son animation, plus festive quand la trouvaille est rare.

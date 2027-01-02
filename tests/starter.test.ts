@@ -47,7 +47,7 @@ describe('accueil de première connexion', () => {
 
 describe('l’accueil', () => {
   it('[AFF-05] présente le serveur Discord et son bouton', async () => {
-    const html = await renderToString(createSSRApp(StarterPanel, { starters: [], name: '' }))
+    const html = await renderToString(createSSRApp(StarterPanel, { starters: [], name: '', url: '', syncKey: '', state: newGame(today) }))
     expect(html).toContain('Rejoindre le Discord')
   })
 })

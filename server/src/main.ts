@@ -47,6 +47,12 @@ class HealthController {
     return { ok: true }
   }
 
+  /** L'aperçu d'une partie avant de la reprendre : rien n'est créé ni modifié. */
+  @Get('partie')
+  game(@Headers('authorization') authorization = '') {
+    return this.sync.peek(authorization.replace(/^Bearer /, ''))
+  }
+
   @Get('health')
   health() {
     const { address } = config()

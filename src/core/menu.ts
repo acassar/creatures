@@ -2,7 +2,7 @@
  * Deux menus distincts : le menu général (l'appli) et celui d'une créature,
  * ouvert en la touchant. Le carton a le sien.
  */
-export const GENERAL = ['collection', 'friends', 'settings', 'guide'] as const
+export const GENERAL = ['collection', 'friends', 'settings', 'account', 'guide'] as const
 
 /** Invitation permanente au serveur Discord du jeu. */
 export const DISCORD_URL = 'https://discord.gg/7CBfyQEbKS'

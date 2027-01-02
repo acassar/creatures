@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Compte Discord, facultatif : retrouver sa partie, et l'œuf offert aux membres. */
+/**
+ * Compte Discord, facultatif : retrouver sa partie, et l'œuf offert aux membres.
+ * `join` : on cherche la partie du compte, sans rien y relier.
+ */
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   accountState,
@@ -16,8 +19,13 @@ import { bridge } from '../bridge'
 import { DISCORD_URL } from '../core/menu'
 import { t, words } from '../i18n'
 
-const props = defineProps<{ url: string; syncKey: string; hasGame: boolean }>()
-const emit = defineEmits<{ resume: [key: string]; busy: [busy: boolean] }>()
+const props = defineProps<{ url: string; syncKey: string; join?: boolean }>()
+const emit = defineEmits<{
+  /** La partie que le compte garde ; `egg` : un œuf rare vient d'y être déposé. */
+  found: [key: string, egg: boolean]
+  useLink: []
+  busy: [busy: boolean]
+}>()
 
 const enabled = ref(false)
 const linked = ref(false)
@@ -26,35 +34,30 @@ const pending = ref<Pending | null>(null)
 const code = ref('')
 const working = ref(false)
 const message = ref<keyof typeof MESSAGES | null>(null)
-/** La partie du compte, à reprendre seulement après confirmation. */
-const other = ref('')
 const removing = ref(false)
 
 const MESSAGES = words({
   sent: ['Un œuf rare t’attend : ouvre tes cadeaux.', 'A rare egg is waiting for you: open your gifts.', 'Ein seltenes Ei wartet auf dich: Öffne deine Geschenke.'],
   'no-game': [
-    'Aucune partie n’est encore liée à ce compte. Commence à jouer avec la synchro, puis connecte-toi.',
-    'No game is linked to this account yet. Start playing with sync on, then sign in.',
-    'Mit diesem Konto ist noch kein Spiel verbunden. Spiele mit Synchronisierung los und melde dich dann an.',
+    'Aucune partie n’est reliée à ce compte Discord. Sur ton autre appareil : Réglages › Mon compte › Discord. Ou reprends-la avec son lien.',
+    'No game is linked to this Discord account. On your other device: Settings › My account › Discord. Or get it back with its link.',
+    'Mit diesem Discord-Konto ist kein Spiel verbunden. Auf deinem anderen Gerät: Einstellungen › Mein Konto › Discord. Oder hol es mit seinem Link zurück.',
   ],
-  there: [
-    'Un œuf rare t’attend dans la partie du compte : reprends-la pour l’ouvrir.',
-    'A rare egg is waiting in the account’s game: resume it to open it.',
-    'Im Spiel des Kontos wartet ein seltenes Ei: Setz es fort, um es zu öffnen.',
-  ],
-  'game-taken': ['Cette partie est déjà liée à un autre compte Discord.', 'This game is already linked to another Discord account.', 'Dieses Spiel ist schon mit einem anderen Discord-Konto verbunden.'],
-  wrong: ['Code incorrect.', 'Wrong code.', 'Falscher Code.'],
+  'game-taken': ['Cette partie est déjà reliée à un autre compte Discord.', 'This game is already linked to another Discord account.', 'Dieses Spiel ist schon mit einem anderen Discord-Konto verbunden.'],
+  wrong: ['Code incorrect. Vérifie les 6 chiffres.', 'Wrong code. Check the 6 digits.', 'Falscher Code. Prüfe die 6 Ziffern.'],
   expired: ['La demande a expiré : recommence.', 'The request expired: start again.', 'Die Anfrage ist abgelaufen: Fang neu an.'],
-  offline: ['Le serveur ne répond pas. Réessaie.', 'The server is not answering. Try again.', 'Der Server antwortet nicht. Versuch es noch einmal.'],
+  offline: ['Le serveur ne répond pas. Rien n’a changé ici.', 'The server is not answering. Nothing changed here.', 'Der Server antwortet nicht. Hier hat sich nichts geändert.'],
 })
 
-/** Relier une partie en cours demande son code de synchro. */
-const needsSync = computed(() => props.hasGame && !props.syncKey)
+/** Relier une partie demande son code de synchro. */
+const needsSync = computed(() => !props.join && !props.syncKey)
 
 async function refresh() {
   enabled.value = await accountsEnabled(props.url)
-  pending.value = enabled.value ? readPending(props.url) : null
-  if (!enabled.value || !props.syncKey) return void (linked.value = egg.value = false)
+  // Une demande faite pour chercher une partie ne sert pas à relier, et inversement.
+  const asked = enabled.value ? readPending(props.url) : null
+  pending.value = asked && !!asked.join === !!props.join ? asked : null
+  if (!enabled.value || props.join || !props.syncKey) return void (linked.value = egg.value = false)
   try {
     const state = await accountState(props.url, props.syncKey)
     linked.value = state.linked
@@ -65,7 +68,7 @@ async function refresh() {
 }
 onMounted(refresh)
 watch(() => [props.url, props.syncKey], refresh)
-watch([pending, other], () => emit('busy', !!pending.value || !!other.value))
+watch(pending, () => emit('busy', !!pending.value), { immediate: true })
 
 async function guard(task: () => Promise<void>) {
   if (working.value) return
@@ -89,7 +92,7 @@ function cancel() {
 const start = () =>
   guard(async () => {
     const { ticket, url } = await startSignIn(props.url)
-    pending.value = { server: props.url, ticket, url, at: Date.now() }
+    pending.value = { server: props.url, ticket, url, at: Date.now(), join: props.join }
     writePending(pending.value)
     code.value = ''
   })
@@ -97,30 +100,18 @@ const start = () =>
 const finish = () =>
   guard(async () => {
     if (!pending.value) return
-    const reply: SignIn = await finishSignIn(props.url, props.syncKey, pending.value.ticket, code.value)
+    // Chercher une partie ne relie pas celle d'ici au compte.
+    const key = props.join ? '' : props.syncKey
+    const reply: SignIn = await finishSignIn(props.url, key, pending.value.ticket, code.value)
     if (reply.result === 'wrong') return void (message.value = 'wrong')
     cancel()
-    if (reply.result === 'resume') {
-      // Rien à perdre sur cet appareil : on reprend tout de suite.
-      // L'œuf attend dans la partie du compte, pas dans celle-ci.
-      if (reply.egg === 'sent') message.value = 'there'
-      if (props.hasGame) other.value = reply.key!
-      else emit('resume', reply.key!)
-      return
-    }
+    if (reply.result === 'resume') return emit('found', reply.key!, reply.egg === 'sent')
     if (reply.result === 'linked') {
       linked.value = true
       egg.value = reply.egg !== 'not-member'
     }
     message.value = reply.egg === 'sent' ? 'sent' : reply.result === 'linked' ? null : reply.result
   })
-
-function resume() {
-  const key = other.value
-  other.value = ''
-  message.value = null
-  emit('resume', key)
-}
 
 const forget = () =>
   guard(async () => {
@@ -133,23 +124,7 @@ const forget = () =>
 
 <template>
   <div v-if="enabled" class="group">
-    <h3>{{ t('Compte Discord', 'Discord account', 'Discord-Konto') }}</h3>
-    <template v-if="other">
-      <p>
-        {{
-          t(
-            'Ce compte garde déjà une autre partie. La reprendre ici ? Celle de cet appareil ne sera plus affichée.',
-            'This account already keeps another game. Resume it here? The one on this device will no longer be shown.',
-            'Dieses Konto hat schon ein anderes Spiel. Hier fortsetzen? Das Spiel auf diesem Gerät wird nicht mehr angezeigt.',
-          )
-        }}
-      </p>
-      <div class="row">
-        <button @click="resume">{{ t('Reprendre la partie du compte', 'Resume the account’s game', 'Das Spiel des Kontos fortsetzen') }}</button>
-        <button @click="other = ''">{{ t('Garder celle-ci', 'Keep this one', 'Dieses behalten') }}</button>
-      </div>
-    </template>
-    <template v-else-if="pending">
+    <template v-if="pending">
       <p class="note">
         {{ t('Accepte dans Discord, puis recopie ici le code affiché.', 'Accept in Discord, then type the code shown here.', 'Stimme in Discord zu und gib dann den angezeigten Code hier ein.') }}
       </p>
@@ -162,6 +137,12 @@ const forget = () =>
         <button :disabled="working || code.replace(/\D/g, '').length !== 6" @click="finish">{{ t('Valider', 'Confirm', 'Bestätigen') }}</button>
         <button @click="cancel">{{ t('Annuler', 'Cancel', 'Abbrechen') }}</button>
       </div>
+    </template>
+    <template v-else-if="join">
+      <p>{{ t('Connecte-toi avec le compte relié à ta partie.', 'Sign in with the account linked to your game.', 'Melde dich mit dem Konto an, das mit deinem Spiel verbunden ist.') }}</p>
+      <button class="primary" :disabled="working" @click="start">
+        {{ t('Se connecter avec Discord', 'Sign in with Discord', 'Mit Discord anmelden') }}
+      </button>
     </template>
     <template v-else>
       <p class="note">
@@ -205,6 +186,7 @@ const forget = () =>
         </button>
       </template>
     </template>
-    <p v-if="message" class="note" role="status">{{ MESSAGES[message] }}</p>
+    <p v-if="message" :class="['msg', message === 'sent' ? 'ok' : 'err']" role="status">{{ MESSAGES[message] }}</p>
+    <button v-if="message === 'no-game'" @click="emit('useLink')">{{ t('Utiliser un lien', 'Use a link', 'Einen Link benutzen') }}</button>
   </div>
 </template>

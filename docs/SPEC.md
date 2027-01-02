@@ -108,7 +108,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 ## 3. Œufs
 
-- **OEUF-01** À la première connexion : un pseudo et un œuf parmi trois (rond,
+- **OEUF-01** À la première connexion, l'accueil propose « Nouvelle partie » ou « Se
+  connecter » (CPT-06). Nouvelle partie : un pseudo et un œuf parmi trois (rond,
   élancé, pointu). Leurs raretés sont tirées une seule fois, enregistrées et
   visibles ; le contenu reste une surprise. C'est le seul choix d'œuf du jeu.
 - **OEUF-02** Un œuf tous les 1 200 XP du joueur, sans limite de nombre de
@@ -355,7 +356,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   figées (ni XP, ni jauges, ni éclosion, ni aptitudes).
 - **AFF-02** Deux menus distincts. Toucher une créature ouvre **son** menu (soins,
   nom, sortie, voyage). Le **menu général** a Collection (mes compagnons, prochain
-  œuf, carnet, objets, cosmétiques), Amis et Réglages ; il s'ouvre en relançant l'appli ou par l'icône
+  œuf, carnet, objets, cosmétiques), Amis et Réglages (avec le bouton « Mon compte »,
+  CPT-08) ; il s'ouvre en relançant l'appli ou par l'icône
   près de l'horloge sur PC, par le bouton « Menu » sur la page, et partout par le bouton
   « Menu » du menu d'une créature, qui le remplace. « Mes compagnons »
   ouvre aussi le menu de chaque créature affichée, même absente de l'écran, et dit
@@ -478,8 +480,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   deux copies, augmente `STATE_LEVEL`.
 - **SYNC-03** À la connexion, la partie la plus avancée l'emporte : avoir des
   créatures, puis l'XP gagnée en jouant (hors XP automatique), puis les dons et
-  cadeaux, le nombre d'œufs, la dernière trouvaille. Rejoindre par un lien prend la
-  partie désignée.
+  cadeaux, le nombre d'œufs, la dernière trouvaille. Rejoindre par un lien ou un code
+  donné à la main prend la partie désignée, sur PC comme sur téléphone.
 - **SYNC-04** Sans serveur, chaque appareil continue seul et se réconcilie au retour.
   Au lancement, on attend le serveur jusqu'à 10 s avant de faire vivre la partie.
 - **SYNC-05** Réunir deux copies d'une même partie (au moins une créature commune)
@@ -529,10 +531,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   ne s'affiche). La connexion se fait dans le navigateur, qui montre un code à 6
   chiffres à recopier dans le jeu : la demande dure 10 min, 5 essais au plus. Le même retour
   de Discord reçu deux fois réaffiche le même code.
-- **CPT-02** Le compte garde la partie entière (son code de synchro) : l'accueil et
-  les réglages permettent de la reprendre sur un autre appareil (sur PC,
-  l'adresse est préremplie, SYNC-08). Si l'appareil a déjà
-  une autre partie, une confirmation est demandée avant de la quitter.
+- **CPT-02** Le compte garde la partie entière (son code de synchro) : « Se connecter »
+  et « Mon compte » permettent de la reprendre sur un autre appareil (sur PC,
+  l'adresse est préremplie, SYNC-08). Chercher sa partie ne relie jamais celle de
+  l'appareil au compte.
 - **CPT-03** Un compte garde une seule partie, une partie n'a qu'un compte. « Retirer
   le compte » (second clic) détache les deux ; la partie reste.
 - **CPT-04** Les membres du serveur Discord du jeu (règles acceptées) reçoivent un œuf
@@ -544,6 +546,21 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   unique obtenue entre-temps n'en sort plus).
 - **CPT-05** De Discord, le serveur ne garde qu'une empreinte du numéro de compte : ni
   pseudo, ni e-mail, ni jeton d'accès.
+
+- **CPT-06** « Se connecter » : par Discord (s'il est réglé) ou avec le lien de la
+  partie, dans un seul champ qui accepte le lien entier ou le code seul et dit ce qui
+  cloche (pas un lien, lien incomplet, aucune partie, serveur muet, appli à mettre à
+  jour).
+- **CPT-07** Avant de reprendre une partie désignée, on la montre (pseudo, créatures,
+  œufs, XP), à côté de celle de l'appareil s'il y en a une : rien n'est remplacé sans
+  confirmation. L'avertissement dit si la partie quittée n'est pas sauvegardée, et
+  sinon donne son lien. Vaut pour un lien collé, un compte Discord, un code saisi dans
+  les champs avancés et un lien ouvert sur une page qui a déjà une autre partie. Un
+  serveur pas à jour ne sait pas la montrer : on le dit, avec la même confirmation.
+- **CPT-08** « Mon compte » (dans les réglages) réunit tout ce qui touche à la
+  connexion : état de la sauvegarde, « Activer la sauvegarde en ligne » sur un PC sans
+  code, « Jouer ailleurs » (lien, QR code sur PC, mise en garde : il ouvre la partie),
+  Discord, « Reprendre une autre partie » et, sous « Avancé », adresse et code.
 
 ## 12. Vie privée et sauvegarde
 
