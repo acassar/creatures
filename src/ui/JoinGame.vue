@@ -20,6 +20,8 @@ const props = defineProps<{
   state: GameState
   url: string
   syncKey: string
+  /** La partie d'ici est bien enregistrée en ligne, à jour. */
+  online?: boolean
   /** Un lien déjà désigné (page ouverte avec, ou compte Discord). */
   incoming?: Link | null
   /** Un œuf rare vient d'être déposé dans la partie de ce lien (compte Discord). */
@@ -192,9 +194,11 @@ onMounted(async () => {
       <template v-if="playing">
         <p class="msg info">
           {{
-            mine
+            mine && online
               ? t('La partie de cet appareil ne sera plus affichée. Garde son lien si tu veux la retrouver.', 'The game on this device will no longer be shown. Keep its link if you want it back.', 'Das Spiel dieses Geräts wird nicht mehr angezeigt. Bewahre seinen Link auf, wenn du es zurückwillst.')
-              : t('La partie de cet appareil n’est pas sauvegardée en ligne : elle sera perdue.', 'The game on this device is not saved online: it will be lost.', 'Das Spiel dieses Geräts ist nicht online gesichert: Es geht verloren.')
+              : mine
+                ? t('La sauvegarde en ligne de cet appareil n’est pas à jour : ce qui n’y est pas encore sera perdu.', 'The online save of this device is not up to date: what is not there yet will be lost.', 'Die Online-Sicherung dieses Geräts ist nicht aktuell: Was dort noch fehlt, geht verloren.')
+                : t('La partie de cet appareil n’est pas sauvegardée en ligne : elle sera perdue.', 'The game on this device is not saved online: it will be lost.', 'Das Spiel dieses Geräts ist nicht online gesichert: Es geht verloren.')
           }}
         </p>
         <CopyField v-if="mine" :label="t('Lien de la partie de cet appareil', 'Link to this device’s game', 'Link zum Spiel dieses Geräts')" :value="mine" />

@@ -22,11 +22,14 @@ const props = defineProps<{
   outdated: boolean
   /** Le lien d'une autre partie, ouvert sur cette page. */
   incoming: Link | null
+  /** La partie qu'on reprend est-elle arrivée ? `null` : pas encore de réponse. */
+  received: boolean | null
 }>()
 const emit = defineEmits<{
   update: [patch: Partial<Settings>]
   join: [url: string, key: string]
   dismiss: []
+  abandon: [url: string, key: string]
 }>()
 
 type View = 'home' | 'share' | 'discord' | 'join'
@@ -35,8 +38,8 @@ const view = ref<View>('home')
 const target = ref<Link | null>(null)
 /** Le compte vient de déposer un œuf rare dans la partie désignée. */
 const egg = ref(false)
-/** Le pseudo de la partie qu'on vient de reprendre. */
-const resumed = ref<string | null>(null)
+/** La synchro d'avant la reprise en cours, pour y revenir si rien n'arrive. */
+const before = ref<Link | null>(null)
 
 const sync = computed(() => props.settings.sync)
 const saved = computed(() => !!sync.value.url && !!sync.value.key)
@@ -135,11 +138,16 @@ function fromAccount(found: string, sent: boolean) {
   view.value = 'join'
 }
 
-function join(server: string, found: string, name: string) {
-  resumed.value = name
+function join(server: string, found: string) {
+  before.value = { ...sync.value }
   target.value = null
   view.value = 'home'
   emit('join', server, found)
+}
+
+function abandon() {
+  emit('abandon', before.value!.url, before.value!.key)
+  before.value = null
 }
 
 function leave() {
@@ -169,6 +177,7 @@ onMounted(() => {
     :state="state"
     :url="sync.url"
     :sync-key="sync.key"
+    :online="online && !outdated"
     :incoming="incoming ?? target"
     :incoming-egg="egg"
     @join="join"
@@ -212,13 +221,18 @@ onMounted(() => {
   </template>
 
   <template v-else>
-    <p v-if="resumed !== null" :class="['msg', online ? 'ok' : 'info']" role="status">
-      {{
-        online
-          ? t('✓ Partie reprise sur cet appareil.', '✓ Game resumed on this device.', '✓ Spiel auf diesem Gerät fortgesetzt.')
-          : t('Reprise de ta partie…', 'Getting your game back…', 'Dein Spiel wird geholt…')
-      }}
-    </p>
+    <template v-if="before">
+      <p v-if="received" class="msg ok" role="status">
+        {{ t('✓ Partie reprise sur cet appareil.', '✓ Game resumed on this device.', '✓ Spiel auf diesem Gerät fortgesetzt.') }}
+      </p>
+      <template v-else>
+        <p v-if="received === null" class="msg info" role="status">{{ t('Reprise de ta partie…', 'Getting your game back…', 'Dein Spiel wird geholt…') }}</p>
+        <p v-else class="msg err" role="status">
+          {{ t('Aucune partie à ce lien : celle de cet appareil reste là.', 'No game at this link: the one on this device stays.', 'Kein Spiel unter diesem Link: Das Spiel dieses Geräts bleibt.') }}
+        </p>
+        <button class="quiet" @click="abandon">{{ t('Annuler', 'Cancel', 'Abbrechen') }}</button>
+      </template>
+    </template>
     <GameCard v-if="state.creatures.length" :state="state">
       <span :class="['sync', { on: online, off: syncStatus === 'refused' }]" role="status">● {{ STATUS[syncStatus] }}</span>
     </GameCard>

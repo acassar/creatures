@@ -71,8 +71,8 @@ export interface Game {
   outdated?(outdated: boolean): void
   /** Le serveur annonce son adresse : l'application PC l'adopte. */
   moved?(url: string): void
-  /** La première partie de l'espace a été prise en compte. */
-  joined?(): void
+  /** La première partie de l'espace a été prise en compte ; `found` : la partie désignée. */
+  joined?(found: boolean): void
   replace(state: GameState): void
   today(): string
   status(status: SyncStatus): void
@@ -197,7 +197,7 @@ export function createSync(game: Game, open: typeof io = io) {
         }
       }
       // Après la réunion des deux copies : c'est la bonne qu'on peut enregistrer.
-      game.joined?.()
+      game.joined?.(wanted)
     } else if (remote && !message.leader) {
       game.replace(remote)
     }

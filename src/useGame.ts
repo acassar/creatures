@@ -70,13 +70,18 @@ export function useGame() {
     syncStatus.value === 'connecting' && now - connectingSince < CONNECT_WAIT_MS
   // Une coupure redonne le même délai qu'au lancement.
   watch(syncStatus, (next) => next === 'connecting' && (connectingSince = performance.now()))
+  /** La partie désignée est-elle arrivée ? `null` : pas encore de réponse. */
+  const received = ref<boolean | null>(null)
   const sync = createSync({
     state: () => state.value,
     replace: (next) => (state.value = next),
     today,
     // Oublié seulement une fois la partie enregistrée : fermée entre les deux, l'appli
     // repartirait de l'ancienne avec le nouveau code, et l'écraserait.
-    joined: () => void persist().then(() => localStorage.removeItem(JOIN_KEY)),
+    joined: (found) => {
+      if (received.value === null) received.value = found
+      void persist().then(() => localStorage.removeItem(JOIN_KEY))
+    },
     moved: (announced) => void move(announced),
     outdated: (next) => (outdated.value = next),
     status: (next) => {
@@ -281,6 +286,7 @@ export function useGame() {
   /** La partie désignée : c'est elle qu'on prend, même moins avancée que celle d'ici. */
   function join(url: string, key: string) {
     dismiss()
+    received.value = null
     localStorage.setItem(JOIN_KEY, key)
     updateSettings({ sync: { url, key } })
   }
@@ -457,6 +463,7 @@ export function useGame() {
     abandon,
     incoming,
     dismiss,
+    received,
     care: (id: number, need: Need) => act({ kind: 'care', id, need }),
     // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
     start: (name: string, shell: Shell) => {

@@ -78,13 +78,13 @@ describe('la partie rejointe', () => {
         replace: (next) => (state = next),
         today: () => today,
         status: () => {},
-        joined: () => (seen = state.name),
+        joined: (found) => (seen = `${state.name} ${found}`),
       },
       (() => socket) as never,
     )
     sync.connect(server, key, 'desktop', undefined, true)
     const web = startGame(newGame(today), () => 0, { name: 'Web', shell: 2 })
     handlers.space!({ data: packState(web), leader: false })
-    expect(seen).toBe('Web')
+    expect(seen).toBe('Web true')
   })
 })
