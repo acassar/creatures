@@ -88,6 +88,8 @@ export interface Creature {
   outing: Outing | null
   /** Œuf offert pour le Discord : il reste chez son maître. */
   bound?: true
+  /** Éclose, sans qu'aucun appareil ait encore montré son éclosion. */
+  unseen?: true
 }
 
 export interface GameState {

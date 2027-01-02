@@ -214,7 +214,18 @@ const MISSED_MS = 24 * 60 * 60_000
 /** Un œuf affiché se rapproche de l'éclosion, sans compter pour l'œuf suivant. */
 function hatch(c: Creature, gap: number, first: boolean): Creature {
   const gained = (gap / (first ? FIRST_HATCH_MS : HATCH_MS)) * STAGE_XP.baby
-  return { ...c, xp: Math.min(STAGE_XP.baby, c.xp + gained) }
+  const xp = Math.min(STAGE_XP.baby, c.xp + gained)
+  return { ...c, xp, ...(xp >= STAGE_XP.baby && { unseen: true }) }
+}
+
+/** Un appareil a montré l'éclosion : aucun n'a plus à la garder en œuf. */
+export function reveal(state: GameState, id: number): GameState {
+  const creatures = state.creatures.map((c) => {
+    if (c.id !== id || !c.unseen) return c
+    const { unseen: _, ...seen } = c
+    return seen
+  })
+  return { ...state, creatures }
 }
 
 /**

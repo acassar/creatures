@@ -31,9 +31,10 @@ export function autoUpdate(host: {
     try {
       // Même avec une version en attente : une plus récente a pu sortir depuis.
       if (Date.now() - checked >= CHECK_MS || (!pending && host.late?.())) {
-        checked = Date.now()
         await drop()
         pending = await host.find()
+        // Une recherche ratée (pas encore de réseau au lancement) se refait vite.
+        checked = Date.now()
       }
       if (pending && !host.busy()) {
         await host.save()

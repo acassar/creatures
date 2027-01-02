@@ -39,18 +39,8 @@ export const FUSION_REVEAL_MS = 2000
 export const TRICK_MS = 1600
 export const TRICK_EVERY_MS = { min: 15_000, max: 35_000 }
 
-type Seen = { id: number; species: Species; variant: Variant; egg: Variant; shell: number; xp: number }
-
-/** Les numéros recommencent à chaque partie : la clé dit aussi ce que l'œuf contient. */
-export const eggKey = (c: Omit<Seen, 'xp'>) => `${c.id}:${c.species}:${c.variant}:${c.egg}:${c.shell}`
-
-/**
- * Les œufs dont cet appareil n'a pas encore montré l'éclosion : ceux qu'il a vus
- * en coquille, tant qu'ils existent. Une créature déjà éclose n'y entre jamais.
- */
-export function awaiting(seen: string[], creatures: Seen[]): string[] {
-  return creatures.filter((c) => c.xp < STAGE_XP.baby || seen.includes(eggKey(c))).map(eggKey)
-}
+/** Éclose, mais son éclosion reste à montrer. */
+export const hatchDue = (c: { xp: number; unseen?: true }) => !!c.unseen && c.xp >= STAGE_XP.baby
 
 /**
  * La partie telle que l'appareil la montre : une éclosion pas encore vue reste un œuf,
