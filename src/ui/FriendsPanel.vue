@@ -191,7 +191,7 @@ const nameShown = (code: string) =>
 /** Après « für », l'allemand veut un autre cas. */
 const nameFor = (code: string) => nameOf(code)?.name || t('mon ami', 'my friend', 'meinen Freund')
 function sendCreature() {
-  if (!pick.value || nameOf(visiting.value)?.online === false) return
+  if (!pick.value) return
   const duration = typeof minutes.value === 'number' && minutes.value > 0 ? minutes.value : null
   emit('visit', pick.value.id, visiting.value, duration)
 }
@@ -331,8 +331,11 @@ function label({ gift }: Parcel) {
       }}
       <input v-model.number="minutes" type="number" min="1" max="43200" placeholder="∞" />
     </label>
+    <p v-if="nameOf(visiting)?.online === false" class="note">
+      {{ t('Absent : elle l’attendra chez lui.', 'Offline: your creature will wait there.', 'Offline: Deine Kreatur wartet dort.') }}
+    </p>
     <div class="row">
-      <button :disabled="!pick || nameOf(visiting)?.online === false" @click="sendCreature">
+      <button :disabled="!pick" @click="sendCreature">
         {{ t('Envoyer', 'Send', 'Losschicken') }}
       </button>
       <button @click="visiting = ''">{{ t('Retour', 'Back', 'Zurück') }}</button>
@@ -384,7 +387,7 @@ function label({ gift }: Parcel) {
           <button @click="chooseEgg(f)">
             {{ t('Offrir un œuf', 'Give an egg', 'Ei schenken') }}
           </button>
-          <button :disabled="nameOf(f)!.online === false" @click="visiting = f">
+          <button @click="visiting = f">
             {{ t('Envoyer ma créature', 'Send my creature', 'Meine Kreatur schicken') }}
           </button>
         </template>

@@ -409,8 +409,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AMI-02** Un ami voit le pseudo, l'apparence des créatures qu'on lui envoie
   (parmi les affichées, hors sortie), ce qu'on lui envoie (cadeaux, lettres) et si
   l'appli est ouverte (« en ligne » ou « absent »). Rien d'autre.
-- **AMI-03** On n'envoie une créature qu'à un ami en ligne ; une créature déjà chez
-  lui y reste. L'hôte peut la renvoyer. Retirer un ami la fait rentrer.
+- **AMI-03** On envoie une créature à un ami, même absent : elle l'attend chez lui et il
+  la trouve en ouvrant l'appli. La durée d'un ordre court dès l'envoi (DEP-03). L'hôte
+  peut la renvoyer. Retirer un ami la fait rentrer.
 - **AMI-04** Visiteurs : 6 au plus, sur l'écran d'accueil. Caresser, nourrir ou jouer
   avec eux n'agit que chez l'hôte.
 - **AMI-05** Rencontre : automatique quand une créature d'un ami est chez nous, ou la

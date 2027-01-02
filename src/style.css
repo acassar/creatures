@@ -574,10 +574,6 @@ main {
 .panel .destinations label:has(:checked) {
   background: var(--raised);
 }
-.panel .destinations label.absent {
-  opacity: 0.45;
-  cursor: default;
-}
 .panel .destinations input[type='radio'] {
   flex-shrink: 0;
   min-height: 0;

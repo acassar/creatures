@@ -33,7 +33,7 @@ export interface FriendView {
   code: string
   name: string
   creatures: Visitor[]
-  /** Son appli est ouverte : on peut lui envoyer une créature. */
+  /** Son appli est ouverte : affiché « en ligne » ou « absent ». */
   online: boolean
 }
 
