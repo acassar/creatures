@@ -185,7 +185,6 @@ export function createSync(game: Game, open: typeof io = io) {
       // Qui rejoint par un lien prend cette partie, même si la sienne est plus avancée.
       const wanted = joining && !!remote?.creatures.length
       joining = false
-      game.joined?.()
       if (remote && wanted) game.replace(remote)
       else {
         // La copie la plus avancée, sans rien perdre de ce que l'autre a de plus.
@@ -197,6 +196,8 @@ export function createSync(game: Game, open: typeof io = io) {
           socket?.emit('relay', { kind: 'offer', data: packState(local) })
         }
       }
+      // Après la réunion des deux copies : c'est la bonne qu'on peut enregistrer.
+      game.joined?.()
     } else if (remote && !message.leader) {
       game.replace(remote)
     }

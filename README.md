@@ -120,9 +120,9 @@ un bord et entre en même temps par le bord du voisin.
 ## Synchro
 
 Pour partager les créatures entre appareils, installe le [serveur](server/README.md),
-puis dans **Réglages** donne son adresse (sur PC, celle du jeu est préremplie :
-remplace-la pour ton propre serveur), crée un code et reprends le même code sur
-chaque appareil.
+puis dans **Réglages › Mon compte**, « Activer la sauvegarde en ligne » (pour ton
+propre serveur, donne son adresse sous « Avancé »). « Jouer ailleurs » donne le lien de
+ta partie ; sur l'autre appareil, « Se connecter » et colle-le.
 
 ## XP et œufs
 
@@ -156,14 +156,14 @@ adresse, puis menu ⋮ → *Ajouter à l'écran d'accueil* (iPhone : Partager �
 l'écran d'accueil*). Rien d'autre à installer, et elle se met à jour avec le serveur.
 
 **Sans PC**, choisir un pseudo et un œuf suffit. La page se crée seule son code de synchro
-(amis, rencontres, notifications) ; garde le **lien de ta partie** (**Réglages**)
+(amis, rencontres, notifications) ; garde le **lien de ta partie** (**Réglages › Mon compte**)
 pour la retrouver sur un autre téléphone.
 
 **Avec un PC** (application Windows, même code), le téléphone est un écran de plus.
 L'activité au PC ne donne pas d'XP : elle fait les accessoires et les humeurs.
 
 Sur iPhone, la page ajoutée à l'écran d'accueil ne partage pas la sauvegarde de
-Safari : colle le lien de ta partie dans ses réglages.
+Safari : touche « Se connecter » et colle le lien de ta partie.
 
 La page a aussi les notifications (**Réglages**, aucune par défaut), entre 9 h et
 21 h. Chaque sujet (lettres, attention, amis, grandes nouvelles) a son nombre par
@@ -171,7 +171,7 @@ jour : aucune, 1, 3 ou un nombre libre jusqu'à 20.
 
 ## Amis
 
-Onglet **Amis** (la synchro doit être active) : échangez vos codes d'ami. Quand vous
+Onglet **Amis** (la sauvegarde en ligne doit être active) : échangez vos codes d'ami. Quand vous
 vous êtes ajoutés tous les deux, envoyez-vous des créatures (rubrique **Voyage**) :
 une visite, et une rencontre par jour et par ami donne 20 XP (3 par jour au plus, dans
 les 40 XP quotidiens des amis). Ton ami

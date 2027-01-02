@@ -229,9 +229,9 @@ function label({ gift }: Parcel) {
   <p v-if="!code" class="note">
     {{
       t(
-        "Les amis passent par le serveur : active d'abord la synchro dans Réglages.",
-        'Friends go through the server: first turn on sync in Settings.',
-        'Freunde laufen über den Server: Aktiviere zuerst die Synchronisierung in den Einstellungen.',
+        "Les amis passent par le serveur : active d'abord la sauvegarde en ligne dans Réglages › Mon compte.",
+        'Friends go through the server: first turn on online saving in Settings › My account.',
+        'Freunde laufen über den Server: Aktiviere zuerst die Online-Sicherung unter Einstellungen › Mein Konto.',
       )
     }}
   </p>

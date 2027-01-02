@@ -12,6 +12,7 @@ import { nextRequest, phoneStandsBy } from './core/solo'
 import type { Activity, GameState, Need, Settings, Shell } from './core/types'
 import type { Floor, World } from './core/world'
 import { createOutbox } from './gifting'
+import { JOIN_KEY, joins } from './join'
 import { homeSync, isHome, desktopSync } from './home'
 import { createSync, type GiftReply, type Met, type SyncStatus } from './sync'
 import { autoUpdate } from './update'
@@ -25,8 +26,6 @@ const RESEND_MS = 10_000
 
 /** La page ne se crée un code qu'une fois : effacé, il le reste. */
 const AUTO_KEY = 'creatures-auto-key'
-/** Code donné à la main et pas encore rejoint : retenu si la page se ferme avant. */
-const JOIN_KEY = 'creatures-joining'
 const SCREEN_KEY = 'creatures-screen'
 /** La version pour laquelle la page s'est déjà rechargée. */
 const RELOAD_KEY = 'creatures-reloaded'
@@ -73,7 +72,9 @@ export function useGame() {
     state: () => state.value,
     replace: (next) => (state.value = next),
     today,
-    joined: () => localStorage.removeItem(JOIN_KEY),
+    // Oublié seulement une fois la partie enregistrée : fermée entre les deux, l'appli
+    // repartirait de l'ancienne avec le nouveau code, et l'écraserait.
+    joined: () => void persist().then(() => localStorage.removeItem(JOIN_KEY)),
     moved: (announced) => void move(announced),
     outdated: (next) => (outdated.value = next),
     status: (next) => {
@@ -269,20 +270,20 @@ export function useGame() {
     }
   }
 
-  /** `changed` : le code vient d'être donné à la main sur ce téléphone. */
+  /** `changed` : le code vient d'être donné à la main. */
   function connect(changed = false) {
     const { url, key } = settings.value.sync
-    const phone = bridge.device === 'phone'
-    if (phone && changed) localStorage.setItem(JOIN_KEY, key)
-    // Noté par un téléphone, ou en reprenant la partie d'un compte.
-    sync.connect(url, key, bridge.device, screen, localStorage.getItem(JOIN_KEY) === key)
+    sync.connect(url, key, bridge.device, screen, joins(localStorage, key, changed))
   }
 
-  /** La partie du compte : c'est elle qu'on prend, même moins avancée que celle d'ici. */
-  function resume(key: string) {
+  /** La partie désignée : c'est elle qu'on prend, même moins avancée que celle d'ici. */
+  function join(url: string, key: string) {
+    incoming.value = null
     localStorage.setItem(JOIN_KEY, key)
-    updateSettings({ sync: { url: settings.value.sync.url, key } })
+    updateSettings({ sync: { url, key } })
   }
+  /** Le lien d'une autre partie, ouvert sur une page qui en a déjà une : on demande. */
+  const incoming = shallowRef<{ url: string; key: string } | null>(null)
 
   /**
    * Le serveur a une nouvelle adresse : l'application PC s'y rend, si elle répond.
@@ -361,7 +362,11 @@ export function useGame() {
     }
     ready.value = true
     const saved = settings.value.sync.key
-    if (isHome) settings.value = { ...settings.value, sync: homeSync(settings.value.sync) }
+    if (isHome) {
+      const opened = homeSync(settings.value.sync)
+      if (opened.key !== saved && state.value.creatures.length) incoming.value = opened
+      else settings.value = { ...settings.value, sync: opened }
+    }
     if (bridge.device === 'desktop') settings.value = { ...settings.value, sync: desktopSync(settings.value.sync) }
     connect(settings.value.sync.key !== saved)
     await bridge.onFloors?.((next) => {
@@ -428,7 +433,8 @@ export function useGame() {
     persist,
     apply,
     updateSettings,
-    resume,
+    join,
+    incoming,
     care: (id: number, need: Need) => act({ kind: 'care', id, need }),
     // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
     start: (name: string, shell: Shell) => {

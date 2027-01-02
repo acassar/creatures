@@ -429,3 +429,11 @@ test('[SYNC-07] un envoi où l’XP baisse est refusé, pas une créature partie
   // L'œuf offert n'est plus là : rien à redire.
   expect(await device.push(party(600, 500))).toMatchObject({ ok: true })
 })
+
+test('[CPT-07] montre une partie enregistrée à qui a son code, sans rien créer', async () => {
+  const peek = async (key: string) =>
+    (await fetch(`${URL}/partie`, { headers: { Authorization: `Bearer ${key}` } })).json()
+  expect(await peek('code-jamais-vu-'.repeat(3))).toEqual({ data: null, level: 0 })
+  expect(await peek('court')).toEqual({ data: null, level: 0 })
+  expect(typeof (await peek(KEY)).data).toBe('string')
+})

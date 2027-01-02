@@ -2116,3 +2116,68 @@ details.day[open] + .track.day {
   75% { scale: 0.92; }
   100% { scale: 1; translate: 0 0; }
 }
+
+/* Connexion et « Mon compte » : grands choix, cartes de partie, messages. */
+.panel button.big {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+}
+.panel button.big small {
+  color: #cfc8f0;
+  font-size: 12px;
+}
+.panel button.primary {
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: bold;
+}
+.panel button.primary:hover:not(:disabled) {
+  background: #ffe08a;
+}
+.panel button.primary small {
+  color: #3a3357;
+}
+.panel button.quiet {
+  border-color: #564c8f;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+.game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 2px solid #564c8f;
+  border-radius: 10px;
+  background: #1b1735;
+}
+.game-card.chosen {
+  border-color: var(--accent);
+}
+.sync {
+  color: var(--muted);
+}
+.sync.on {
+  color: #6fd68a;
+}
+.sync.off {
+  color: #ff6b6b;
+}
+.panel .msg {
+  padding: 7px 10px;
+  border-left: 4px solid #4fb4ff;
+  border-radius: 8px;
+  background: #1b1735;
+  font-size: 12px;
+}
+.panel .msg.ok {
+  border-color: #6fd68a;
+}
+.panel .msg.err {
+  border-color: #ff6b6b;
+}
