@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Friend } from '../core/friends'
-import type { Sample } from '../core/toy'
+import { pulls, type Sample } from '../core/toy'
 import { fusable } from '../core/fusion'
 import {
   isAccessory,
@@ -65,8 +65,11 @@ function down(id: ItemId, e: PointerEvent) {
   const from = { x: e.clientX, y: e.clientY, at: performance.now() }
   const move = (to: PointerEvent) => {
     if (to.pointerId !== e.pointerId) return
-    if (Math.hypot(to.clientX - e.clientX, to.clientY - e.clientY) < 8) return
+    const dx = to.clientX - e.clientX
+    const dy = to.clientY - e.clientY
+    if (Math.hypot(dx, dy) < 8) return
     stop()
+    if (!pulls(dx, dy, e.pointerType)) return
     tossed = true
     emit('toss', id, to, from)
   }
@@ -123,9 +126,9 @@ async function send(code: string, id: ItemId) {
   <p v-if="items.length" class="note">
     {{
       t(
-        'Glisse un objet hors du carton pour le lancer.',
-        'Drag an item out of the box to throw it.',
-        'Zieh einen Gegenstand aus dem Karton, um ihn zu werfen.',
+        'Tire un objet de côté, hors du carton, pour le lancer.',
+        'Drag an item sideways out of the box to throw it.',
+        'Zieh einen Gegenstand seitlich aus dem Karton, um ihn zu werfen.',
       )
     }}
   </p>

@@ -1581,7 +1581,6 @@ details.day[open] + .track.day {
 .panel .pick .thing {
   padding: 6px;
   margin: -6px;
-  touch-action: none;
 }
 
 /* Cinq onglets : sur un petit écran, ils passent à la ligne. */
