@@ -1004,6 +1004,7 @@ onUnmounted(() => {
         :url="settings.sync.url"
         :sync-key="settings.sync.key"
         @join="game.join"
+        @abandon="game.abandon"
         @start="game.start"
         @busy="choosing = $event"
         @discord="bridge.openLink(DISCORD_URL)"
@@ -1143,7 +1144,7 @@ onUnmounted(() => {
         :incoming="game.incoming.value"
         @update="game.updateSettings"
         @join="game.join"
-        @dismiss="game.incoming.value = null"
+        @dismiss="game.dismiss"
       />
       <button v-if="isGeneral(panel) && panel !== 'account'" @click="bridge.openLink(DISCORD_URL)">
         {{ t('Rejoindre le Discord', 'Join the Discord', 'Zum Discord-Server') }}

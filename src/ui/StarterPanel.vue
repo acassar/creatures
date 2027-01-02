@@ -20,6 +20,7 @@ const props = defineProps<{ starters: Variant[]; name: string; url: string; sync
 const emit = defineEmits<{
   start: [name: string, shell: Shell]
   join: [url: string, key: string]
+  abandon: [url: string, key: string]
   discord: []
   /** Une saisie est en cours : une relance la ferait perdre. */
   busy: [busy: boolean]
@@ -128,6 +129,7 @@ function start() {
     :url="url"
     :sync-key="syncKey"
     @join="(server, key) => emit('join', server, key)"
+    @abandon="(server, key) => emit('abandon', server, key)"
     @back="view = 'home'"
     @busy="signingIn = $event"
   />

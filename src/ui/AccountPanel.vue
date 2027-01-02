@@ -5,9 +5,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { accountsEnabled, accountState, readPending } from '../account'
 import { bridge } from '../bridge'
 import { newSyncKey, SERVER_URL, splitSyncLink } from '../core/link'
+import { localDate } from '../core/game'
 import type { GameState, Settings } from '../core/types'
 import { t, words } from '../i18n'
-import type { Link } from '../join'
+import { peekGame, type Link } from '../join'
 import { MIN_KEY_LENGTH, type SyncStatus } from '../sync'
 import AccountSection from './AccountSection.vue'
 import CopyField from './CopyField.vue'
@@ -32,6 +33,8 @@ type View = 'home' | 'share' | 'discord' | 'join'
 const view = ref<View>('home')
 /** La partie désignée par le compte Discord ou par les champs avancés. */
 const target = ref<Link | null>(null)
+/** Le compte vient de déposer un œuf rare dans la partie désignée. */
+const egg = ref(false)
 /** Le pseudo de la partie qu'on vient de reprendre. */
 const resumed = ref<string | null>(null)
 
@@ -108,7 +111,7 @@ const created = ref('')
 function generate() {
   key.value = created.value = newSyncKey()
 }
-function connect() {
+async function connect() {
   paste(url.value)
   paste(key.value)
   if (short.value) return
@@ -116,19 +119,22 @@ function connect() {
   if (!next.url || !next.key || next.key === sync.value.key || next.key === created.value) {
     return emit('update', { sync: next })
   }
+  if (!props.state.creatures.length) return emit('join', next.url, next.key)
+  // Un code que le serveur ne connaît pas : on s'y installe avec la partie d'ici.
+  const peek = await peekGame(next, localDate(new Date()))
+  if (peek.status === 'none') return emit('update', { sync: next })
   // Une autre partie est peut-être là : on la montre avant de la prendre.
-  if (props.state.creatures.length) {
-    target.value = next
-    view.value = 'join'
-  } else emit('join', next.url, next.key)
+  egg.value = false
+  target.value = next
+  view.value = 'join'
 }
 
-function fromAccount(found: string) {
+function fromAccount(found: string, sent: boolean) {
+  egg.value = sent
   target.value = { url: sync.value.url, key: found }
   view.value = 'join'
 }
 
-/** Un code saisi à la main et que le serveur ne connaît pas : on s'y installe. */
 function join(server: string, found: string, name: string) {
   resumed.value = name
   target.value = null
@@ -138,6 +144,7 @@ function join(server: string, found: string, name: string) {
 
 function leave() {
   target.value = null
+  egg.value = false
   view.value = 'home'
   emit('dismiss')
 }
@@ -163,6 +170,7 @@ onMounted(() => {
     :url="sync.url"
     :sync-key="sync.key"
     :incoming="incoming ?? target"
+    :incoming-egg="egg"
     @join="join"
     @back="leave"
   />

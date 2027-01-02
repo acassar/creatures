@@ -3,7 +3,7 @@
  * Se connecter à une partie, par Discord ou par son lien : on la montre avant de la
  * prendre, à côté de celle de cet appareil s'il y en a une.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { accountsEnabled, readPending } from '../account'
 import { bridge } from '../bridge'
 import { SERVER_URL } from '../core/link'
@@ -22,10 +22,14 @@ const props = defineProps<{
   syncKey: string
   /** Un lien déjà désigné (page ouverte avec, ou compte Discord). */
   incoming?: Link | null
+  /** Un œuf rare vient d'être déposé dans la partie de ce lien (compte Discord). */
+  incomingEgg?: boolean
 }>()
 const emit = defineEmits<{
   join: [url: string, key: string, name: string]
   back: []
+  /** La partie n'arrive pas : on revient à la synchro d'avant. */
+  abandon: [url: string, key: string]
   busy: [busy: boolean]
 }>()
 
@@ -38,7 +42,7 @@ const working = ref(false)
 const target = ref<Link | null>(null)
 const found = ref<GameState | null>(null)
 /** Un œuf rare vient d'être déposé dans la partie du compte. */
-const egg = ref(false)
+const egg = ref(!!props.incomingEgg)
 const discord = ref(false)
 const message = ref<keyof typeof MESSAGES | null>(null)
 const playing = computed(() => props.state.creatures.length > 0)
@@ -58,11 +62,18 @@ const MESSAGES = words({
 
 watch(step, () => emit('busy', step.value !== 'choose'), { immediate: true })
 
+/** La recherche en cours ; une réponse plus ancienne est ignorée. */
+let searches = 0
+onUnmounted(() => searches++)
 async function look(link: Link) {
   message.value = null
-  if (link.key === props.syncKey && link.url === props.url) return void (message.value = 'same')
+  // Sans partie ici, le même code reste à rejoindre : la première fois n'a pas abouti.
+  if (playing.value && link.key === props.syncKey && link.url === props.url) return void (message.value = 'same')
+  const search = ++searches
   working.value = true
   const peek = await peekGame(link, localDate(new Date()))
+  // Abandonnée entre-temps : sa réponse ne change plus rien.
+  if (search !== searches) return
   working.value = false
   if (peek.status === 'none' || peek.status === 'offline' || peek.status === 'outdated') {
     return void (message.value = peek.status)
@@ -76,6 +87,7 @@ function search() {
   if (working.value) return
   const link = parseGameLink(typed.value, server.value || fallback())
   if (typeof link === 'string') return void (message.value = link)
+  egg.value = false
   void look(link)
 }
 
@@ -87,11 +99,21 @@ function fromAccount(key: string, sent: boolean) {
 
 function confirm() {
   const link = target.value!
+  before = { url: props.url, key: props.syncKey }
   step.value = 'joining'
   emit('join', link.url, link.key, found.value?.name ?? '')
 }
 
+let before = { url: '', key: '' }
+function abandon() {
+  emit('abandon', before.url, before.key)
+  step.value = 'link'
+}
+
 function back() {
+  searches++
+  working.value = false
+  egg.value = false
   message.value = null
   if (step.value === 'choose' || props.incoming) return emit('back')
   step.value = 'choose'
@@ -181,7 +203,13 @@ onMounted(async () => {
       <button class="quiet" @click="back">{{ t('Annuler', 'Cancel', 'Abbrechen') }}</button>
     </template>
 
-    <p v-else class="msg info" role="status">{{ t('Reprise de ta partie…', 'Getting your game back…', 'Dein Spiel wird geholt…') }}</p>
+    <template v-else>
+      <p class="msg info" role="status">{{ t('Reprise de ta partie…', 'Getting your game back…', 'Dein Spiel wird geholt…') }}</p>
+      <p class="note">
+        {{ t('Rien ne vient ? Le serveur ne répond pas, ou le lien est faux.', 'Nothing happening? The server is not answering, or the link is wrong.', 'Es passiert nichts? Der Server antwortet nicht, oder der Link ist falsch.') }}
+      </p>
+      <button class="quiet" @click="abandon">{{ t('Annuler', 'Cancel', 'Abbrechen') }}</button>
+    </template>
 
     <p v-if="working" class="msg info" role="status">{{ t('Recherche de ta partie…', 'Looking for your game…', 'Dein Spiel wird gesucht…') }}</p>
     <p v-else-if="message" :class="['msg', message === 'same' ? 'info' : 'err']" role="status">{{ MESSAGES[message] }}</p>

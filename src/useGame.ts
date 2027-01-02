@@ -26,6 +26,8 @@ const RESEND_MS = 10_000
 
 /** La page ne se crée un code qu'une fois : effacé, il le reste. */
 const AUTO_KEY = 'creatures-auto-key'
+/** Le lien d'une autre partie, en attente d'une réponse. */
+const INCOMING_KEY = 'creatures-incoming'
 const SCREEN_KEY = 'creatures-screen'
 /** La version pour laquelle la page s'est déjà rechargée. */
 const RELOAD_KEY = 'creatures-reloaded'
@@ -278,12 +280,23 @@ export function useGame() {
 
   /** La partie désignée : c'est elle qu'on prend, même moins avancée que celle d'ici. */
   function join(url: string, key: string) {
-    incoming.value = null
+    dismiss()
     localStorage.setItem(JOIN_KEY, key)
     updateSettings({ sync: { url, key } })
   }
+  /** La partie désignée n'arrive pas : on revient à la synchro d'avant, sans rien rejoindre. */
+  function abandon(url: string, key: string) {
+    localStorage.removeItem(JOIN_KEY)
+    settings.value = { ...settings.value, sync: { url, key } }
+    connect()
+    void persist()
+  }
   /** Le lien d'une autre partie, ouvert sur une page qui en a déjà une : on demande. */
   const incoming = shallowRef<{ url: string; key: string } | null>(null)
+  function dismiss() {
+    incoming.value = null
+    sessionStorage.removeItem(INCOMING_KEY)
+  }
 
   /**
    * Le serveur a une nouvelle adresse : l'application PC s'y rend, si elle répond.
@@ -364,8 +377,15 @@ export function useGame() {
     const saved = settings.value.sync.key
     if (isHome) {
       const opened = homeSync(settings.value.sync)
-      if (opened.key !== saved && state.value.creatures.length) incoming.value = opened
-      else settings.value = { ...settings.value, sync: opened }
+      if (opened.key !== saved && state.value.creatures.length) {
+        // Retenu : la page peut être rechargée avant la réponse.
+        sessionStorage.setItem(INCOMING_KEY, JSON.stringify(opened))
+        incoming.value = { ...opened }
+        settings.value = { ...settings.value, sync: { url: opened.url, key: saved } }
+      } else {
+        settings.value = { ...settings.value, sync: opened }
+        incoming.value = JSON.parse(sessionStorage.getItem(INCOMING_KEY) ?? 'null')
+      }
     }
     if (bridge.device === 'desktop') settings.value = { ...settings.value, sync: desktopSync(settings.value.sync) }
     connect(settings.value.sync.key !== saved)
@@ -434,7 +454,9 @@ export function useGame() {
     apply,
     updateSettings,
     join,
+    abandon,
     incoming,
+    dismiss,
     care: (id: number, need: Need) => act({ kind: 'care', id, need }),
     // Suiveur, le tirage appartient au meneur : en tirer un ici en montrerait un autre.
     start: (name: string, shell: Shell) => {

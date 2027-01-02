@@ -54,7 +54,9 @@ const needsSync = computed(() => !props.join && !props.syncKey)
 
 async function refresh() {
   enabled.value = await accountsEnabled(props.url)
-  pending.value = enabled.value ? readPending(props.url) : null
+  // Une demande faite pour chercher une partie ne sert pas à relier, et inversement.
+  const asked = enabled.value ? readPending(props.url) : null
+  pending.value = asked && !!asked.join === !!props.join ? asked : null
   if (!enabled.value || props.join || !props.syncKey) return void (linked.value = egg.value = false)
   try {
     const state = await accountState(props.url, props.syncKey)
