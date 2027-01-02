@@ -3,7 +3,12 @@
  * créature. Rien n'est enregistré et il ne quitte jamais l'inventaire. Ni interface
  * ni réseau : chaque écran joue le sien.
  */
-import type { Mood, Stage } from './types'
+import type { ItemId } from './items'
+import { TOY_FRESH_MS, TOY_POINTS, TOY_POINTS_MIN, TOY_POINTS_STEP } from './rules'
+import type { Stage } from './types'
+
+/** Ce qui se lance : la balle du carton, que chacun a, ou une de ses trouvailles. */
+export type ToyId = ItemId | 'ball'
 
 /** Position du milieu, hauteur au-dessus du sol et vitesses, en pixels et secondes. */
 export interface Toy {
@@ -23,10 +28,27 @@ export const TOY_PLAY_MS = 20_000
 /** Sans personne pour jouer, il rentre au carton. */
 export const TOY_ALONE_MS = 4000
 
-/** Les humeurs qui laissent l'objet par terre. */
-const UNWILLING: Mood[] = ['sleep', 'sulk', 'angry']
+/** Toute créature éclose vient jouer, même endormie, boudeuse ou fâchée. */
+export const plays = (stage: Stage) => stage !== 'egg'
 
-export const plays = (stage: Stage, feeling: Mood) => stage !== 'egg' && !UNWILLING.includes(feeling)
+/** Le dernier objet lancé, et combien de fois de suite. */
+export interface Habit {
+  item: ToyId
+  count: number
+  at: number
+}
+
+/**
+ * Ce que rapporte un lancer : changer d'objet garde le plein, relancer le même
+ * rapporte de moins en moins.
+ */
+export function throwHabit(past: Habit | null, item: ToyId, now: number): { habit: Habit; points: number } {
+  const again = past?.item === item && now - past.at < TOY_FRESH_MS ? past.count : 0
+  return {
+    habit: { item, count: again + 1, at: now },
+    points: Math.max(TOY_POINTS_MIN, TOY_POINTS - again * TOY_POINTS_STEP),
+  }
+}
 
 /** Le moment de rapporter l'objet : assez joué. */
 export const playedOut = (kicks: number, thrownMs: number) =>

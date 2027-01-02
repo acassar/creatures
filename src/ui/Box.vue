@@ -10,7 +10,7 @@ const emit = defineEmits<{ open: []; move: [left: number]; drag: [dragging: bool
 
 /** Ce qui dépasse : quatre choses au plus, les friandises d'abord. */
 const peek = computed(() =>
-  [...Array<string>(Math.min(props.treats, 2)).fill(iconUrl('treat')), ...props.items.map(itemUrl)].slice(0, 4),
+  [...Array<string>(Math.min(props.treats, 2)).fill(iconUrl('treat')), ...props.items.map(itemUrl), iconUrl('ball')].slice(0, 4),
 )
 
 let drag: { dx: number; startX: number; moved: boolean } | null = null

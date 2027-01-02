@@ -31,9 +31,6 @@ const stage = computed(() => stageFor(props.creature.xp))
   </div>
   <div v-if="stage !== 'egg'" class="care">
     <button @click="emit('interact', 'eat')"><img :src="iconUrl('apple')" alt="" />{{ t('Friandise', 'Treat', 'Leckerli') }}</button>
-    <button @click="emit('interact', 'play')">
-      <img :src="iconUrl('ball')" alt="" />{{ t('Lancer la balle', 'Throw the ball', 'Ball werfen') }}
-    </button>
     <button @click="emit('interact', 'joy')"><img :src="iconUrl('heart')" alt="" />{{ t('Caresser', 'Pet', 'Streicheln') }}</button>
   </div>
   <button @click="emit('dismiss')">

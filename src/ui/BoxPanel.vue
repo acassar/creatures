@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { Friend } from '../core/friends'
-import type { Sample } from '../core/toy'
+import type { Sample, ToyId } from '../core/toy'
 import { fusable } from '../core/fusion'
 import {
   isAccessory,
@@ -21,7 +21,7 @@ import type { GiftReply } from '../sync'
 import Fusion from './Fusion.vue'
 import { giftMessage, giftWarning } from './giftReply'
 import { itemTier } from './labels'
-import { itemUrl } from './sprites'
+import { iconUrl, itemUrl } from './sprites'
 
 /** Les trouvailles des sorties, rangées dans le carton. */
 const props = defineProps<{
@@ -38,7 +38,7 @@ const emit = defineEmits<{
   wear: [id: number, accessory: AccessoryId]
   fuse: [item: ObjectId]
   /** L'objet est tiré hors de la liste : il suit le pointeur et se lance. */
-  toss: [item: ItemId, e: PointerEvent, from: Sample]
+  toss: [item: ToyId, e: PointerEvent, from: Sample]
 }>()
 
 /** Celles qui peuvent venir se servir. */
@@ -81,7 +81,7 @@ const receivers = computed(() => props.friends.filter((f) => props.state.friends
 const result = ref('')
 /** Un geste qui a lancé l'objet n'est pas un toucher. */
 let tossed = false
-function down(id: ItemId, e: PointerEvent) {
+function down(id: ToyId, e: PointerEvent) {
   tossed = false
   if (e.button !== 0) return
   const from = { x: e.clientX, y: e.clientY, at: performance.now() }
@@ -124,6 +124,21 @@ async function send(code: string, id: ItemId) {
 </script>
 
 <template>
+  <div class="row">
+    <button class="pick" @pointerdown="down('ball', $event)">
+      <img class="thing" :src="iconUrl('ball')" alt="" draggable="false" />
+      <span>{{ t('Balle', 'Ball', 'Ball') }}</span>
+    </button>
+  </div>
+  <p class="note">
+    {{
+      t(
+        'Glisse la balle ou un objet hors du carton pour le lancer : jouer les amuse, surtout si tu changes de jouet.',
+        'Drag the ball or an item out of the box to throw it: playing cheers them up, all the more if you switch toys.',
+        'Zieh den Ball oder einen Gegenstand aus dem Karton und wirf ihn: Spielen macht Spaß, erst recht mit wechselndem Spielzeug.',
+      )
+    }}
+  </p>
   <p v-if="state.treats.length" class="note">
     {{
       t(
@@ -136,18 +151,9 @@ async function send(code: string, id: ItemId) {
   <p v-else-if="!items.length" class="note">
     {{
       t(
-        'Le carton est vide. Les trouvailles des sorties et les friandises des amis arrivent ici.',
-        'The box is empty. Finds from outings and treats from friends end up here.',
-        'Der Karton ist leer. Fundstücke von Ausflügen und Leckerlis von Freunden landen hier.',
-      )
-    }}
-  </p>
-  <p v-if="items.length" class="note">
-    {{
-      t(
-        'Glisse un objet hors du carton pour le lancer.',
-        'Drag an item out of the box to throw it.',
-        'Zieh einen Gegenstand aus dem Karton, um ihn zu werfen.',
+        'Les trouvailles des sorties et les friandises des amis arrivent aussi ici.',
+        'Finds from outings and treats from friends end up here too.',
+        'Fundstücke von Ausflügen und Leckerlis von Freunden landen auch hier.',
       )
     }}
   </p>

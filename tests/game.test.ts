@@ -6,6 +6,7 @@ import {
   mergeActivity,
   mood,
   newGame,
+  playToy,
   requests,
   reward,
   cleanCode,
@@ -18,6 +19,7 @@ import {
   tick,
   update,
 } from '../src/core/game'
+import { parseAction } from '../src/core/actions'
 import {
   EGG_EVERY_XP,
   STAGE_XP,
@@ -331,5 +333,26 @@ describe('ajout d’un ami', () => {
     expect(refusal(code, friends.slice(1))).toBeNull()
     expect(refusal(code, friends)).toBe('full')
     expect(refusal(friends[3]!, friends)).toBe('duplicate')
+  })
+})
+
+describe('jouer avec un objet', () => {
+  it('[JEU-05] [SOIN-06] remonte l’amusement d’une part, réconcilie et rapporte selon le rempli', () => {
+    const base = startGame(newGame(today), zero)
+    const id = base.creatures[0]!.id
+    const s = update(base, id, (c) => ({
+      ...c,
+      xp: STAGE_XP.baby,
+      gauges: { hunger: 100, play: 40 },
+      ignoredSeconds: 4000,
+    }))
+    const after = playToy(s, id, 10, today)
+    expect(after.creatures[0]!.gauges.play).toBe(50)
+    expect(after.creatures[0]!.ignoredSeconds).toBe(0)
+    expect(after.day.xp.care).toBe(3)
+    const full = update(s, id, (c) => ({ ...c, gauges: { ...c.gauges, play: 96 } }))
+    expect(playToy(full, id, 10, today).creatures[0]!.gauges.play).toBe(100)
+    expect(parseAction({ kind: 'toy', id, points: 10 })).toEqual({ kind: 'toy', id, points: 10 })
+    expect(parseAction({ kind: 'toy', id, points: 100 })).toBeNull()
   })
 })
