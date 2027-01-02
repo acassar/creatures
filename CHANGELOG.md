@@ -2,6 +2,10 @@
 
 Ce que chaque version apporte aux joueurs.
 
+## 0.6.1 (à venir)
+
+- Les créatures en visite affichent le nom que leur maître leur a donné.
+
 ## 0.6 (2 janvier 2027)
 
 - L’accueil propose « Nouvelle partie » ou « Se connecter », par Discord ou avec le lien de ta partie.

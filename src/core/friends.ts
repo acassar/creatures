@@ -1,6 +1,6 @@
 /** Ce que les amis voient de nous, et les créatures qu'on voit d'eux. */
 import { outfitOf, worn, type AccessoryId } from './items'
-import { newCreature } from './game'
+import { cleanName, newCreature } from './game'
 import { APTITUDE_MINUTES, STAGES, STAGE_XP, stageFor, visibleAptitudes } from './rules'
 import { SPECIES, colorOf } from './species'
 import type { Aptitude, Creature, GameState, Shell, Species, Stage, Variant } from './types'
@@ -11,6 +11,8 @@ export interface Visitor {
   stage: Stage
   variant: Variant
   aptitudes: Aptitude[]
+  /** Le nom donné par son maître ; absent sans nom, ou d'un serveur pas à jour. */
+  nickname?: string
   /** Le premier porté : pour les serveurs et amis d'avant les emplacements. */
   wearing?: AccessoryId
   /** Tous les cosmétiques portés. */
@@ -49,6 +51,7 @@ export function visitorOf(c: Creature): Visitor {
     stage: stageFor(c.xp),
     variant: c.variant,
     aptitudes: visibleAptitudes(c),
+    ...(c.nickname && { nickname: c.nickname }),
     ...(clothes.length && { wearing: clothes[0], worn: clothes }),
     ...(c.shell && { shell: c.shell }),
     ...(c.egg !== 'common' && { egg: c.egg }),
@@ -66,5 +69,6 @@ export function visitorCreature(id: number, v: Visitor): Creature | null {
   }
   const shell = v.shell && [1, 2, 3].includes(v.shell) ? v.shell : 0
   const egg = v.egg && ['rare', 'epic', 'legendary'].includes(v.egg) ? v.egg : 'common'
-  return { ...creature, variant: colorOf(creature.species, v.variant), shell, egg, xp: STAGE_XP[v.stage] }
+  const nickname = typeof v.nickname === 'string' ? cleanName(v.nickname) : ''
+  return { ...creature, nickname, variant: colorOf(creature.species, v.variant), shell, egg, xp: STAGE_XP[v.stage] }
 }

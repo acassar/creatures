@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { t } from '../i18n'
 import { stageFor } from '../core/rules'
 import { SPECIES } from '../core/species'
+import { givenName, title } from '../core/title'
 import type { Creature } from '../core/types'
 import { STAGES, colorLabel } from './labels'
 import Portrait from './Portrait.vue'
@@ -21,8 +22,9 @@ const stage = computed(() => stageFor(props.creature.xp))
       <Portrait :species="creature.species" :stage="stage" :variant="creature.variant" :shell="creature.shell" :egg="creature.egg" />
     </div>
     <div>
-      <h2>{{ stage === 'egg' ? t('Un œuf mystérieux', 'A mysterious egg', 'Ein geheimnisvolles Ei') : SPECIES[creature.species].name }}</h2>
+      <h2>{{ title(creature) }}</h2>
       <p v-if="stage !== 'egg'" class="chips">
+        <span v-if="givenName(creature)" class="chip">{{ SPECIES[creature.species].name }}</span>
         <span class="chip">{{ STAGES[stage] }}</span>
         <span class="chip tint">{{ colorLabel(creature.species, creature.variant) }}</span>
       </p>
