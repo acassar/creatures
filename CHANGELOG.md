@@ -15,6 +15,8 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.5 (1er janvier 2027)
 
+- Correction : une éclosion vue sur un appareil ne laisse plus l’œuf affiché sur les autres.
+- Correction : si l’appli PC ne peut pas chercher sa mise à jour au lancement, elle réessaie vite.
 - Sur téléphone, la liste du carton défile sans lancer d’objet : tire-le de côté pour le lancer.
 - Les sorties et le carnet annoncent un lieu et une créature à venir.
 - À la première ouverture, l’accueil propose de rejoindre le Discord du jeu.

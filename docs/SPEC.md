@@ -150,11 +150,12 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **RARE-05** L'éclosion est animée selon la rareté qui se voit (la plus haute de
   l'espèce et de la couleur) : l'œuf tremble puis éclate, plus longtemps et avec plus
   d'effets d'un cran à l'autre (commune 2,8 s, rare 4 s, épique 5,6 s, légendaire
-  7,4 s). Chaque appareil la montre une fois, quand la créature y est visible : un
-  œuf éclos application fermée ou au repos éclate sous les yeux au retour. Un œuf
-  jamais vu en coquille sur l'appareil ne la rejoue pas. Elle attend aussi que le
-  joueur soit actif. Jusqu'à la fin, sauf partie sur un autre écran, elle reste un œuf sur l'appareil
-  (écran, compagnons, carnet, menus) : elle ne court pas, ne joue pas, ne se sert pas
+  7,4 s). Elle se montre une fois, quand la créature est visible : un œuf éclos
+  application fermée ou au repos éclate sous les yeux au retour. Le premier appareil
+  qui l'a montrée le note dans la partie, et tous montrent alors la créature éclose.
+  Elle attend aussi que le joueur soit actif. Tant qu'aucun ne l'a montrée, elle reste
+  partout un œuf jusqu'à la fin de l'éclosion, sauf partie sur un autre écran.
+  Encore en œuf, elle l'est partout (écran, compagnons, carnet, menus) : elle ne court pas, ne joue pas, ne se sert pas
   au carton, ne s'offre ni ne s'envoie chez un ami ; à l'écran, elle ne se touche pas
   et son menu ne s'ouvre pas non plus par la liste des compagnons. Si l'appareil demande moins d'animations, l'éclosion et les tours ne
   sont pas joués.
@@ -486,7 +487,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   l'XP automatique, de l'XP et des aptitudes de chaque créature et des compteurs du
   même jour, et reprend les créatures que l'autre avait en plus (hors œufs offerts).
   Cela vaut à la connexion, pour la copie proposée par un autre appareil et après un
-  refus (SYNC-07).
+  refus (SYNC-07). Une éclosion montrée sur l'une le reste (RARE-05).
 - **SYNC-06** Le serveur retient la version (`STATE_LEVEL`) la plus haute ayant écrit
   la sauvegarde. Un appareil plus ancien ne peut plus écrire la sauvegarde, publier
   son profil ni envoyer de cadeau ; il continue de jouer sur place, et une fois à
@@ -559,7 +560,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **MAJ-01** L'application PC n'est construite et publiée, signée, qu'à la sortie
   d'une version (correctif compris) : quand le numéro de `tauri.conf.json` change.
-  Elle la cherche au lancement puis toutes les heures et l'installe seule, jamais
+  Elle la cherche au lancement puis toutes les heures (une recherche ratée se refait
+  5 min après) et l'installe seule, jamais
   par-dessus un plein écran, un menu ouvert ou des créatures cachées. La page prend
   la version du serveur au rechargement et affiche son numéro et sa date de
   construction.

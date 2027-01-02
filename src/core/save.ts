@@ -57,6 +57,7 @@ function parseCreature(raw: any, id: number): Creature {
     outfit: outfitOf([raw?.wearing, ...Object.values(raw?.outfit ?? {})]),
     outing: parseOuting(raw?.outing),
     ...(raw?.bound === true && { bound: true as const }),
+    ...(raw?.unseen === true && { unseen: true as const }),
   }
 }
 
