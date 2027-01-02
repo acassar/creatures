@@ -327,7 +327,7 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   l'animation l'abrège. Seul l'appareil qui a demandé la fusion la montre ; si
   l'appareil demande moins d'animations, le résultat s'affiche directement.
 - **OBJ-03** Le carton est posé au sol, déplaçable ; sa place est propre à
-  l'appareil. Le toucher l'ouvre ; « Mettre » fait venir la créature se servir. Sur
+  l'appareil. Le toucher l'ouvre (sur PC, son menu s'ouvre juste au-dessus de lui) ; « Mettre » fait venir la créature se servir. Sur
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
   propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
