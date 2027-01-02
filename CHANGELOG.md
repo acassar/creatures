@@ -2,9 +2,8 @@
 
 Ce que chaque version apporte aux joueurs.
 
-## 0.6.1 (à venir)
+## 0.7 (à venir)
 
-- Les créatures en visite affichent le nom que leur maître leur a donné.
 - Sur téléphone, le pré monte jusqu’à mi-écran : tes créatures s’y promènent, plus petites au loin, et le hibou et le dragon volent dans le ciel.
 - Touche plusieurs fois au même endroit pour atteindre ce qui se cache derrière.
 
@@ -22,6 +21,7 @@ Ce que chaque version apporte aux joueurs.
 - Le jeu précise que l’œuf rare se reçoit aussi en rejoignant le Discord plus tard.
 - Le retour d’une sortie, une fois ouvert sur un appareil, ne s’annonce plus sur les autres.
 - Les lettres sont plus aérées, autour du timbre comme entre les boutons.
+- Les créatures en visite affichent le nom que leur maître leur a donné.
 
 ## 0.5 (1er janvier 2027)
 
