@@ -6,6 +6,7 @@ import {
   kick,
   playedOut,
   plays,
+  pulls,
   TOY_SIZE,
   within,
   type Toy,
@@ -26,6 +27,13 @@ describe("l'objet lancé", () => {
     expect(flick(samples, 1060)).toEqual({ vx: 1000, vy: 1000 })
     expect(flick(samples, 1500)).toEqual({ vx: 0, vy: 0 })
     expect(flick([], 0)).toEqual({ vx: 0, vy: 0 })
+  })
+
+  it('[JEU-01] au doigt, de haut en bas la liste défile ; de côté, on tire l’objet', () => {
+    expect(pulls(2, -10, 'touch')).toBe(false)
+    expect(pulls(-3, 12, 'pen')).toBe(false)
+    expect(pulls(-9, 4, 'touch')).toBe(true)
+    expect(pulls(0, -10, 'mouse')).toBe(true)
   })
 
   it('[JEU-01] il rebondit sans sortir de la fenêtre, puis se pose', () => {

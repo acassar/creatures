@@ -317,7 +317,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 
 - **JEU-01** Tout ce que contient le carton (objet ou cosmétique) se lance : on le glisse
   hors de la liste du carton ouvert, au doigt ou à la souris, et l'élan du geste
-  l'envoie. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
+  l'envoie. Au doigt, le geste part de côté ou en biais : de haut en bas, il fait
+  défiler la liste sans rien lancer. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
   relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
 - **JEU-02** Les créatures présentes, écloses et libres (les siennes et les
   visiteuses) courent après et le poussent. Celles qui dorment, boudent, sont

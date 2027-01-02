@@ -98,3 +98,11 @@ export function kick(toy: Toy, from: number, width: number, random: () => number
   if ((dir < 0 && toy.x < 160) || (dir > 0 && toy.x > width - 160)) dir = -dir
   return { ...toy, vx: dir * (220 + random() * 200), vy: 320 + random() * 220 }
 }
+
+/**
+ * Le geste parti d'un objet de la liste le tire-t-il hors du carton ? Au doigt, de
+ * haut en bas, il fait défiler la liste : seul un geste de côté ou en biais le tire.
+ */
+export function pulls(dx: number, dy: number, pointerType: string): boolean {
+  return pointerType === 'mouse' || Math.abs(dx) > Math.abs(dy)
+}
