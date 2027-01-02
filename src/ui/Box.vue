@@ -40,6 +40,7 @@ function cancel() {
 <template>
   <button
     class="box hit"
+    data-tap="box"
     :class="{ glow }"
     :style="{ left: `${left}px`, bottom: `${bottom}px` }"
     :aria-label="t('Ouvrir le carton', 'Open the box', 'Karton öffnen')"

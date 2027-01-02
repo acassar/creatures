@@ -35,7 +35,12 @@ export const sendingRun = (box: () => number, edge: () => number, carry: string)
   { to: box },
 ]
 
-export function useErrands(xs: Record<string, number>, present: (key: string) => boolean) {
+export function useErrands(
+  xs: Record<string, number>,
+  present: (key: string) => boolean,
+  /** Redescendue devant, sur téléphone. */
+  near: (key: string) => boolean = () => true,
+) {
   const errands = reactive<Record<string, Errand>>({})
   const jobs = new Map<string, Job>()
 
@@ -66,7 +71,7 @@ export function useErrands(xs: Record<string, number>, present: (key: string) =>
       }
       const step = job.steps[0]!
       aim(key, step)
-      if (job.arrived === null && Math.abs((xs[key] ?? Infinity) - step.to()) < 2) job.arrived = now
+      if (job.arrived === null && Math.abs((xs[key] ?? Infinity) - step.to()) < 2 && near(key)) job.arrived = now
       const waited = job.arrived !== null && now - job.arrived >= (step.pause ?? 0)
       if (!waited && now - job.since < STEP_MS) continue
       job.steps.shift()

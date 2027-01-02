@@ -884,8 +884,43 @@ button.toast {
   }
 }
 .home .creature,
-.home .rally {
+.home .rally,
+.home .smell,
+.home .poop {
   margin-bottom: 8dvh;
+}
+/* Le pré en profondeur : chacune rétrécit depuis ses pieds, et rien du reste ne passe
+   derrière elle. */
+.home .creature {
+  transform-origin: 50% 100%;
+}
+.home .box,
+.home .rally,
+.home .smell {
+  z-index: 9;
+}
+.home .toy,
+.home .popup,
+.home .panel,
+.home .toast,
+.home .elsewhere {
+  z-index: 11;
+}
+.home .panel.full {
+  z-index: 12;
+}
+.flying .sprite {
+  animation: hover 1.2s ease-in-out infinite alternate;
+}
+@keyframes hover {
+  to {
+    translate: 0 -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flying .sprite {
+    animation: none;
+  }
 }
 @media (max-width: 500px) {
   .home .panel {

@@ -42,6 +42,8 @@ export interface Player {
 interface Options {
   /** Abscisse (bord gauche) de chaque créature, par clé. */
   xs: Record<string, number>
+  /** Devant, à la hauteur de l'objet. */
+  near: (key: string) => boolean
   /** Celles qui peuvent jouer en ce moment. */
   players: () => Player[]
   /** Où se tenir devant le carton. */
@@ -151,7 +153,7 @@ export function useToy(options: Options) {
     return Math.max(min, Math.min(x - SIZE / 2 + (center < x ? -28 : 28), max - SIZE))
   }
   const reaches = (p: Player, t: Toy) =>
-    t.h < 70 && Math.abs((options.xs[p.key] ?? Infinity) + SIZE / 2 - t.x) < 60
+    t.h < 70 && options.near(p.key) && Math.abs((options.xs[p.key] ?? Infinity) + SIZE / 2 - t.x) < 60
   const nearest = (players: Player[], x: number) =>
     [...players].sort(
       (a, b) =>
@@ -173,7 +175,7 @@ export function useToy(options: Options) {
       if (!p || !within(p.area, options.box() + SIZE / 2) || now - since > BRING_MS) return end()
       const goal = options.box()
       chase[p.key] = { x: goal, carry: options.image(current.item) }
-      if (Math.abs((options.xs[p.key] ?? Infinity) - goal) < 4) end()
+      if (Math.abs((options.xs[p.key] ?? Infinity) - goal) < 4 && options.near(p.key)) end()
       return
     }
 

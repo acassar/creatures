@@ -32,6 +32,8 @@ interface Options {
   residents: ShallowRef<Resident[]>
   /** Abscisse (bord gauche) de chacune, par clé. */
   xs: Record<string, number>
+  /** Devant, là où se jouent les scènes. */
+  near: (key: string) => boolean
   /** Libre de jouer : ni soin en cours, ni ordre, ni pause. */
   free: (r: Resident) => boolean
   /** La partie de la fenêtre qu'elle ne doit pas quitter. */
@@ -50,7 +52,7 @@ interface Running {
   since: number | null
 }
 
-export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
+export function useScenes({ residents, xs, near, free, area, away, quiet }: Options) {
   const cues = shallowRef<Record<string, Cue>>({})
   /** La balle qu'elles se renvoient : son point de départ. */
   const ball = shallowRef<{ x: number; width: number } | null>(null)
@@ -127,7 +129,7 @@ export function useScenes({ residents, xs, free, area, away, quiet }: Options) {
     let t = scene.since === null ? 0 : now - scene.since
     if (scene.since === null) {
       const marks = cuesAt(scene.kind, 0, scene.stage)
-      const there = scene.keys.every((key, i) => Math.abs(xs[key]! - marks[i]!.x) < 4)
+      const there = scene.keys.every((key, i) => Math.abs(xs[key]! - marks[i]!.x) < 4 && near(key))
       if (there || now - scene.born > APPROACH_MS) scene.since = now
     }
     if (t >= DURATIONS[scene.kind]) return end(now)

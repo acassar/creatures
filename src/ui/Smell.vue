@@ -17,6 +17,7 @@ let key = 0
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { MAX_POOPS, POOP_SECONDS, newSmell, tickSmell } from '../core/smell'
 import { floorAt, type Floor } from '../core/world'
+import { isHome } from '../home'
 import { t } from '../i18n'
 import { iconUrl } from './sprites'
 
@@ -42,7 +43,8 @@ function drop() {
   // Derrière elle, sans sortir de l'écran.
   const behind = props.x + props.size * (props.facingLeft ? 0.75 : 0)
   const x = Math.round(Math.max(0, Math.min(behind, window.innerWidth - 36)))
-  const bottom = floorAt(props.floors, x + 18)?.lift ?? 0
+  // Sur téléphone, là où elle se tient dans le pré.
+  const bottom = isHome ? props.bottom : (floorAt(props.floors, x + 18)?.lift ?? 0)
   poops.value = [...poops.value, { key: ++key, x, bottom, left: POOP_SECONDS }].slice(-MAX_POOPS)
 }
 const clean = (k: number) => (poops.value = poops.value.filter((p) => p.key !== k))

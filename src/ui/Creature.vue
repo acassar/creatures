@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { worn } from '../core/items'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { FLAT, SKY_SCALE, fieldOf, flies, layerAt, scaleAt } from '../core/field'
+import { isHome } from '../home'
 import { HATCH_SHOW, TRICK_EVERY_MS, TRICK_MS, flairOf, showsOff } from '../core/flair'
 import { mood, requests } from '../core/game'
 import { mouthOf } from '../core/mouths'
@@ -63,10 +65,16 @@ const props = defineProps<{
   hatching?: boolean
   /** Hors de vue (cachée, plein écran) : elle se tait. */
   muted?: boolean
+  /** Son menu est ouvert : elle vient devant. */
+  front?: boolean
+  /** Ce qui la désigne quand on touche plusieurs fois au même endroit. */
+  tap?: string
 }>()
 const emit = defineEmits<{
   select: []
   move: [x: number]
+  /** Sa hauteur dans le pré ou le ciel ; 0 : devant. */
+  depth: [height: number]
   drag: [dragging: boolean]
   /** Arrivée à un bord qu'elle veut passer. */
   edge: [side: Side]
@@ -90,6 +98,46 @@ const SETTLE_MS = 45_000
 const TRAVEL_ODDS = 0.2
 
 const born = Date.now()
+const fieldNow = () => (isHome ? fieldOf(window.innerWidth, window.innerHeight) : FLAT)
+const field = ref(fieldNow())
+/** Sa place vers le fond du pré, ou sa hauteur en vol. */
+const depth = ref(0)
+let depthGoal: number | null = null
+const climbing = ref(false)
+const flyer = computed(() => flies(props.creature.species) && stage.value !== 'egg' && !!field.value.sky)
+const within = (min: number, max: number) => min + Math.random() * (max - min)
+/** Où elle va de haut en bas : devant quand on a affaire à elle. */
+function depthTarget(): number | null {
+  const { meadow, sky } = field.value
+  if (
+    props.front ||
+    props.errand ||
+    props.cue ||
+    props.action ||
+    props.letter ||
+    props.leaveTo ||
+    hatch.value ||
+    stage.value === 'egg'
+  )
+    return (depthGoal = 0)
+  if (flyer.value) {
+    // Elle se pose pour dormir, et reprend l'air d'elle-même.
+    const asleep = currentMood.value === 'sleep'
+    if (asleep && (depthGoal === null || depthGoal > meadow)) depthGoal = within(0, meadow)
+    if (!asleep && (depthGoal === null || depthGoal < sky!.min)) depthGoal = within(sky!.min, sky!.max)
+  } else if (depthGoal !== null && depthGoal > meadow) depthGoal = meadow
+  return depthGoal
+}
+function climb(dt: number) {
+  const goal = depthTarget()
+  if (goal === null) return void (climbing.value = false)
+  const hurried = goal === 0 || flyer.value
+  const move = (hurried ? RUN_SPEED * 2 : WALK_SPEED) * dt
+  const delta = goal - depth.value
+  climbing.value = Math.abs(delta) > move
+  depth.value = climbing.value ? depth.value + Math.sign(delta) * move : goal
+}
+
 /** Le bord qu'elle va passer de son propre chef. */
 let outing: Side | null = null
 /** Demande de passage envoyée : on attend la réponse sans la répéter. */
@@ -161,7 +209,7 @@ const stage = computed(() =>
 const walking = computed(
   () =>
     !hatch.value &&
-    (travelling.value || moving.value || (target.value !== null && !props.action)) &&
+    (travelling.value || moving.value || climbing.value || (target.value !== null && !props.action)) &&
     !dragging.value &&
     stage.value !== 'egg',
 )
@@ -358,6 +406,20 @@ watch(
   { immediate: true },
 )
 watch(x, (v) => emit('move', v), { immediate: true })
+watch(depth, (v) => emit('depth', v), { immediate: true })
+/** En l'air, sans qu'on la tienne. */
+const flying = computed(() => flyer.value && !dragging.value && depth.value > field.value.meadow)
+const size = computed(() =>
+  flying.value ? SKY_SCALE : scaleAt(depth.value + lift.value, field.value),
+)
+const place = computed(() => ({
+  left: `${x.value}px`,
+  bottom: `${ground.value + depth.value + lift.value}px`,
+  ...(field.value.meadow > 0 && {
+    transform: `scale(${size.value})`,
+    zIndex: dragging.value ? 8 : layerAt(depth.value, field.value),
+  }),
+}))
 /** Le bas du moniteur sous ses pieds. */
 const ground = computed(() => floorAt(props.floors, x.value + SIZE / 2)?.lift ?? 0)
 
@@ -384,8 +446,16 @@ function ask(side: Side) {
 
 onMounted(() => {
   planTrick()
+  // Chacune sa place au départ, du devant vers le fond.
+  if (flyer.value) depth.value = within(field.value.sky!.min, field.value.sky!.max)
+  // Une porteuse arrive par le bord, devant.
+  else if (stage.value !== 'egg' && !props.front && props.from === undefined)
+    depth.value = (1 - props.start) * field.value.meadow
+  depthGoal = depth.value
   const dt = 0.05
   moveTimer = window.setInterval(() => {
+    field.value = fieldNow()
+    if (!dragging.value) climb(dt)
     if (crossing) {
       const done = Math.min(1, (performance.now() - crossing.since) / CROSS_MS)
       x.value = crossing.from + (crossing.to - crossing.from) * done
@@ -472,6 +542,8 @@ onMounted(() => {
         const min = bounds ? Math.min(bounds.left, right) : 0
         const max = bounds ? Math.min(right, bounds.left + bounds.width - SIZE) : right
         target.value = min + Math.random() * Math.max(0, max - min)
+        const { meadow, sky } = field.value
+        depthGoal = flyer.value ? within(sky!.min, sky!.max) : within(0, meadow)
       }
       return
     }
@@ -507,7 +579,7 @@ function down(e: PointerEvent) {
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   drag = {
     dx: e.clientX - x.value,
-    dy: e.clientY + ground.value + lift.value,
+    dy: e.clientY + ground.value + depth.value + lift.value,
     startX: e.clientX,
     startY: e.clientY,
     moved: false,
@@ -519,6 +591,9 @@ function movePointer(e: PointerEvent) {
   if (!drag.moved) {
     drag.moved = true
     dragging.value = true
+    // Tenue, sa hauteur est celle du doigt.
+    lift.value += depth.value
+    depth.value = 0
     emit('drag', true)
   }
   x.value = Math.min(Math.max(0, e.clientX - drag.dx), window.innerWidth - SIZE)
@@ -528,7 +603,13 @@ function movePointer(e: PointerEvent) {
 function up() {
   if (drag && !drag.moved) emit('select')
   const released = dragging.value
-  if (released) emit('drag', false)
+  if (released) {
+    emit('drag', false)
+    // Lâchée dans le pré, elle y reste ; une ailée reste où on la laisse.
+    depth.value = flyer.value ? lift.value : Math.min(lift.value, field.value.meadow)
+    lift.value -= depth.value
+    depthGoal = depth.value
+  }
   drag = null
   dragging.value = false
   target.value = null
@@ -543,7 +624,7 @@ function up() {
 <template>
   <!-- Une seule racine : `v-show` doit la cacher avec ses crottes. -->
   <div>
-    <div class="creature" :style="{ left: `${x}px`, bottom: `${ground + lift}px` }">
+    <div class="creature" :class="{ flying }" :style="place">
       <div v-if="owner" class="visitor-name" :style="{ left: `${SIZE / 2}px` }">
         {{ givenName(creature) ? `${givenName(creature)} · ${owner}` : owner }}
       </div>
@@ -565,6 +646,7 @@ function up() {
       >
         <div
           class="sprite hit"
+          :data-tap="tap"
           :style="sprite"
           @pointerdown="down"
           @pointermove="movePointer"
@@ -586,9 +668,9 @@ function up() {
     <Smell
       v-if="stage !== 'egg' && !hatch && SPECIES[creature.species].smelly"
       :id="creature.id"
-      :x="x"
-      :bottom="ground + lift"
-      :size="SIZE"
+      :x="x + (SIZE * (1 - size)) / 2"
+      :bottom="ground + depth + lift"
+      :size="SIZE * size"
       :facing-left="mirrored"
       :floors="floors"
       :can-poop="!away && currentMood !== 'sleep' && !held && !travelling && !cue"

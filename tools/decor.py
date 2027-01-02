@@ -3,6 +3,8 @@
 Une image par moment : jour, soir, nuit. En portrait, un pixel du décor vaut trois
 pixels CSS, comme ceux des créatures, et seule la bande centrale se voit ; les côtés
 servent quand le téléphone est couché. L'image est ancrée en bas.
+Le pré monte à mi-écran (`MEADOW_ROW` dans src/core/field.ts) : les créatures s'y
+promènent en profondeur.
 """
 import math
 import random
@@ -11,6 +13,8 @@ from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parents[1] / 'src' / 'assets' / 'decor'
 W, H = 144, 320
+# De combien le paysage est remonté pour laisser place au pré.
+LIFT = 86
 # Marge de chaque côté de la scène centrale ; les abscisses vont de LEFT à RIGHT.
 SIDE = 168
 LEFT, RIGHT = -SIDE, W + SIDE
@@ -79,7 +83,7 @@ def scene(name):
     # Ciel : bandes fondues par tramage.
     sky = c['sky']
     for y in range(H):
-        t = min(y / 215, .999) * (len(sky) - 1)
+        t = min(y / (215 - LIFT), .999) * (len(sky) - 1)
         low, mix = int(t), t - int(t)
         # Le tramage ne couvre que la jonction entre deux bandes.
         mix = min(max((mix - .35) / .3, 0), 1)
@@ -88,7 +92,7 @@ def scene(name):
 
     if name == 'nuit':
         for _ in range(400):
-            x, y = rnd.randrange(LEFT, RIGHT), rnd.randrange(190)
+            x, y = rnd.randrange(LEFT, RIGHT), rnd.randrange(190 - LIFT)
             put(x, y, rnd.choice(['#8d93c8', '#c8ccec', '#ffffff']))
         for x, y in ((22, 58), (118, 112), (64, 34), (96, 160), (30, 138)):
             stamp(x, y, ['.a.', 'aba', '.a.'], {'a': '#8d93c8', 'b': '#ffffff'})
@@ -104,8 +108,8 @@ def scene(name):
         disc(108, 62, 13, '#ffe9a0')
         disc(108, 62, 10, '#fff6c8')
     elif name == 'soir':
-        disc(98, 178, 17, '#ffb070')
-        disc(98, 178, 13, '#ffe08a')
+        disc(98, 178 - LIFT, 17, '#ffb070')
+        disc(98, 178 - LIFT, 13, '#ffe08a')
     else:
         disc(108, 62, 12, '#f4f1dc')
         for x, y, r in ((104, 58, 3), (112, 67, 2), (102, 68, 1)):
@@ -118,8 +122,8 @@ def scene(name):
         for px, py, r in puffs:
             disc(x + px * s // 2, y + py * s // 2 - 2, max(r * s // 2 - 2, 1), c['cloud'][1])
 
-    cloud(16, 92, 2)
-    cloud(88, 126, 1)
+    cloud(16, 70, 2)
+    cloud(88, 70, 1)
     cloud(52, 48, 1)
     for x, y, s in ((-140, 150, 1), (-78, 172, 2), (178, 154, 2), (262, 176, 1)):
         cloud(x, y, s)
@@ -136,12 +140,12 @@ def scene(name):
 
     peaks = [(-168, 30), (-138, 52), (-104, 22), (-66, 48), (-30, 20), (0, 18), (26, 46), (44, 26), (78, 62), (104, 30), (126, 44), (144, 24),
              (178, 56), (212, 24), (250, 42), (282, 20), (312, 36)]
-    ridge(222, peaks, *c['far'])
+    ridge(222 - LIFT, peaks, *c['far'])
     for x, h in ((-138, 52), (-66, 48), (26, 46), (78, 62), (126, 44), (178, 56), (250, 42)):
         for dy in range(9):
             for dx in range(-dy, dy + 1):
                 if dy < 6 or (dx + dy) % 3 == 0:
-                    put(x + dx, 222 - h + dy + abs(dx) // 4, c['snow'])
+                    put(x + dx, 222 - LIFT - h + dy + abs(dx) // 4, c['snow'])
 
     def wave(base, amp, period, phase, color, light):
         for x in range(LEFT, RIGHT):
@@ -160,15 +164,15 @@ def scene(name):
                 for dx in range(-w, w + 1):
                     put(x + dx, top + j, c['leaf'][2 if dx < -w // 3 else 1 if dx <= w // 3 else 0])
 
-    wave(220, 6, 17, 1.0, *c['hill'])
+    wave(220 - LIFT, 6, 17, 1.0, *c['hill'])
     for x in (-150, -141, -96, -52, -43, -35, 6, 15, 23, 60, 69, 133, 141,
               170, 179, 222, 268, 277, 286):
-        pine(x, round(222 + 6 * math.sin(x / 17 + 1.0)), 13 + x % 4)
+        pine(x, round(222 - LIFT + 6 * math.sin(x / 17 + 1.0)), 13 + x % 4)
 
-    wave(240, 5, 23, 4.0, *c['near'])
+    wave(240 - LIFT, 5, 23, 4.0, *c['near'])
 
     # La maison sur la colline.
-    hx, hy = 96, 226
+    hx, hy = 96, 226 - LIFT
     rect(hx + 18, hy - 1, hx + 21, hy + 5, c['wall'][1])
     rect(hx, hy + 8, hx + 25, hy + 22, c['wall'][0])
     rect(hx + 18, hy + 8, hx + 25, hy + 22, c['wall'][1])
@@ -192,24 +196,24 @@ def scene(name):
         for dx, dy, r in ((-11, -22, 2), (-5, -31, 3), (6, -24, 2)):
             disc(x + dx, y + dy, r, c['leaf'][2])
 
-    tree(18, 250)
-    pine(74, 244, 16)
-    pine(140, 249, 20)
+    tree(18, 250 - LIFT)
+    pine(74, 244 - LIFT, 16)
+    pine(140, 249 - LIFT, 20)
     for x, size in ((-154, 18), (-120, 22), (-72, 16), (-18, 20), (168, 16), (236, 22), (294, 18)):
-        pine(x, 246 + x % 5, size)
-    tree(-46, 252)
-    tree(206, 250)
+        pine(x, 246 - LIFT + x % 5, size)
+    tree(-46, 252 - LIFT)
+    tree(206, 250 - LIFT)
 
     # Le pré, là où vivent les créatures.
-    wave(256, 2, 19, 2.0, c['grass'][1], c['grass'][3])
-    for y in range(262, H):
+    wave(256 - LIFT, 2, 19, 2.0, c['grass'][1], c['grass'][3])
+    for y in range(262 - LIFT, H):
         for x in range(LEFT, RIGHT):
-            if (y - 262) / (H - 262) * 16 > BAYER[y % 4][x % 4] + 5:
+            if (y - 262 + LIFT) / (H - 262 + LIFT) * 16 > BAYER[y % 4][x % 4] + 5:
                 put(x, y, c['grass'][0])
 
     # Chemin de la porte jusqu'au bas de l'écran.
-    for y in range(251, H):
-        t = (y - 251) / (H - 251)
+    for y in range(251 - LIFT, H):
+        t = (y - 251 + LIFT) / (H - 251 + LIFT)
         mid = 102 - 34 * t + 12 * math.sin(t * 5)
         half = 2 + 13 * t
         for x in range(round(mid - half), round(mid + half) + 1):
@@ -217,26 +221,26 @@ def scene(name):
             put(x, y, c['path'][0 if edge or rnd.random() < .06 else 1])
 
     # Mare.
-    for y in range(266, 279):
-        half = int(20 * math.sqrt(max(0, 1 - ((y - 272) / 6.5) ** 2)))
+    for y in range(214, 227):
+        half = int(20 * math.sqrt(max(0, 1 - ((y - 220) / 6.5) ** 2)))
         line(24 - half - 1, y, 24 + half + 1, y, c['grass'][0])
         if half:
             line(24 - half, y, 24 + half, y, c['water'][0])
-    for x, y, n in ((14, 270, 7), (28, 274, 9), (20, 268, 4)):
+    for x, y, n in ((14, 218, 7), (28, 222, 9), (20, 216, 4)):
         line(x, y, x + n, y, c['water'][1])
 
     def on_path(x, y):
         return img.getpixel((x + SIDE, y)) in (rgb(c['path'][0]), rgb(c['path'][1]))
 
     def clear(x, y):
-        return not on_path(x, y) and not (x < 48 and 262 < y < 282)
+        return not on_path(x, y) and not (x < 48 and 210 < y < 230)
 
     for _ in range(450):
-        x, y = rnd.randrange(LEFT, RIGHT - 4), rnd.randrange(261, H - 2)
+        x, y = rnd.randrange(LEFT, RIGHT - 4), rnd.randrange(261 - LIFT, H - 2)
         if clear(x, y):
-            stamp(x, y - 2, ['a.a.a', '.a.a.'], {'a': c['grass'][3 if y < 285 else 2]})
+            stamp(x, y - 2, ['a.a.a', '.a.a.'], {'a': c['grass'][3 if y < 285 - LIFT else 2]})
     for _ in range(140):
-        x, y = rnd.randrange(LEFT, RIGHT - 4), rnd.randrange(262, H - 3)
+        x, y = rnd.randrange(LEFT, RIGHT - 4), rnd.randrange(262 - LIFT, H - 3)
         if clear(x, y):
             petal = rnd.choice(c['flowers'])
             stamp(x, y, ['.a.', 'aba', '.a.', '.c.'], {'a': petal, 'b': '#ffd35c', 'c': c['grass'][0]})

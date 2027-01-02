@@ -385,6 +385,9 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **AFF-08** Le numéro de version est écrit en petit en bas de chaque menu (menu
   général, menu d'une créature, carton). L'onglet Réglages le donne sur sa ligne
   « Version » (MAJ-01).
+- **AFF-09** Quand des créatures ou le carton se superposent, toucher ou cliquer de
+  nouveau au même endroit dans la seconde passe à ce qui est derrière, puis reboucle,
+  même si le menu ouvert recouvre l'endroit.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de
   la barre des tâches ; les clics traversent hors des éléments du jeu.
 - **BUR-02** Un plein écran cache les créatures de son moniteur.
@@ -521,6 +524,14 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   mène et réveille les créatures (SYNC-01).
 - **TEL-03** La page garde l'écran allumé et son décor suit l'heure (jour, soir,
   nuit).
+- **TEL-04** Sur la page, le pré monte jusqu'à mi-écran : les créatures s'y promènent en
+  profondeur, plus petites et derrière les autres vers le fond, et on peut les y poser.
+  Elles viennent devant pour un soin, un objet lancé, une course, une scène, une
+  éclosion et tant que leur menu est ouvert. Un œuf reste devant. Sur PC, rien ne change
+  (BUR-01).
+- **TEL-05** Sur la page, le hibou et le dragon volent dans le ciel et restent où on les
+  lâche un moment ; ils se posent dans le pré pour dormir, et pour tout ce qui les fait
+  venir devant (TEL-04). Écran trop bas (couché), ils restent au pré.
 - **NOTIF-01** Page fermée, aucune notification par défaut ; entre 9 h et 21 h chez le
   joueur. Rien si l'écran est visible.
 - **NOTIF-02** On choisit par sujet, au plus par jour : aucune, 1, 3 ou un nombre libre
