@@ -7,6 +7,9 @@ export const GENERAL = ['collection', 'friends', 'settings', 'account', 'guide']
 /** Invitation permanente au serveur Discord du jeu. */
 export const DISCORD_URL = 'https://discord.gg/7CBfyQEbKS'
 
+/** Le numéro seul, en pied de menu : la page ajoute sa date de construction, gardée aux réglages. */
+export const versionTag = (version: string) => (version ? `v${version.split(' · ')[0]}` : '')
+
 export type Panel = 'status' | 'box' | (typeof GENERAL)[number]
 
 export const isGeneral = (panel: Panel | null) => (GENERAL as readonly (Panel | null)[]).includes(panel)

@@ -2,6 +2,10 @@
 
 Ce que chaque version apporte aux joueurs.
 
+## 0.7 (à venir)
+
+- Le numéro de version s’affiche en petit en bas des menus.
+
 ## 0.6 (2 janvier 2027)
 
 - L’accueil propose « Nouvelle partie » ou « Se connecter », par Discord ou avec le lien de ta partie.
