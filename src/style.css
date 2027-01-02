@@ -1292,6 +1292,11 @@ button.toast {
 .popup p {
   margin: 0 0 8px;
 }
+.popup .actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
 .popup button {
   padding: 5px 16px;
   border: 0;
@@ -1961,19 +1966,26 @@ details.day[open] + .track.day {
   image-rendering: pixelated;
 }
 .letter-paper {
-  margin: 0 0 8px;
-  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px;
   border: 2px solid #beaa8c;
   border-radius: 8px;
   background: #fff8e6;
   color: #211c38;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
   user-select: text;
 }
+.letter-paper span {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .letter-paper .stamp {
-  float: right;
-  margin: 0 0 4px 8px;
+  flex: none;
+  align-self: flex-start;
 }
 
 /* ── Le tourbillon d'une fusion (FUS-04) ───────────────────────────────── */

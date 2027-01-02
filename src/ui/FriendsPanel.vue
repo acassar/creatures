@@ -397,7 +397,9 @@ function label({ gift }: Parcel) {
       <summary>{{ t('Boîte à lettres', 'Mailbox', 'Briefkasten') }} ({{ letters.length }})</summary>
       <div v-for="l in letters" :key="l.id">
         <p class="note">{{ l.name || t('Ami', 'Friend', 'Freund') }} · {{ day(l.at) }}</p>
-        <p class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${l.stamp}`)" alt="" />{{ l.text }}</p>
+        <p class="letter-paper">
+          <span>{{ l.text }}</span><img class="stamp" :src="iconUrl(`stamp-${l.stamp}`)" alt="" />
+        </p>
         <button v-if="canReply(l.from)" @click="writing = l.from">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
       </div>
     </details>
