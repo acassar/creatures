@@ -2,7 +2,7 @@
 
 Ce que chaque version apporte aux joueurs.
 
-## 0.6 — à venir
+## 0.6 (2 janvier 2027)
 
 - L’accueil propose « Nouvelle partie » ou « Se connecter », par Discord ou avec le lien de ta partie.
 - « Mon compte », dans les réglages, réunit la sauvegarde en ligne, Discord, « Jouer ailleurs » et la reprise d’une autre partie, avec des messages plus clairs.
