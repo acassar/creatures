@@ -899,9 +899,13 @@ onUnmounted(() => {
       :style="{ left: `${Math.max(8, Math.min(boxLeft - 72, width - 248))}px`, bottom: `${(boxFloor?.lift ?? 0) + 92}px` }"
     >
       <p>{{ t(`Lettre de ${reading.name || 'un ami'}`, `Letter from ${reading.name || 'a friend'}`, `Brief von ${reading.name || 'einem Freund'}`) }}</p>
-      <div class="letter-paper"><img class="stamp" :src="iconUrl(`stamp-${reading.stamp}`)" alt="" />{{ reading.text }}</div>
-      <button v-if="canReply" @click="reply">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
-      <button @click="reading = null">{{ t('Fermer', 'Close', 'Schließen') }}</button>
+      <div class="letter-paper">
+        <span>{{ reading.text }}</span><img class="stamp" :src="iconUrl(`stamp-${reading.stamp}`)" alt="" />
+      </div>
+      <div class="actions">
+        <button v-if="canReply" @click="reply">{{ t('Répondre', 'Reply', 'Antworten') }}</button>
+        <button @click="reading = null">{{ t('Fermer', 'Close', 'Schließen') }}</button>
+      </div>
     </section>
     <img
       v-if="toy && toy.phase !== 'carried'"

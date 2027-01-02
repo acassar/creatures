@@ -8,6 +8,7 @@ Ce que chaque version apporte aux joueurs.
 - Le menu d’une créature a un bouton « Menu » pour ouvrir le menu général.
 - Des petits sons, à activer dans les réglages.
 - Le jeu précise que l’œuf rare se reçoit aussi en rejoignant le Discord plus tard.
+- Les lettres sont plus aérées, autour du timbre comme entre les boutons.
 
 ## 0.5 (1er janvier 2027)
 
