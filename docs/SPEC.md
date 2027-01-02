@@ -28,6 +28,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 | `DAILY_CAPS.outings` | 40 |
 | `DAILY_CAPS.friends` | 40 |
 | `CARE_POINTS_PER_XP` | 3 |
+| `TOY_POINTS` | 10 |
+| `TOY_POINTS_STEP` | 2 |
+| `TOY_POINTS_MIN` | 2 |
+| `TOY_FRESH_MS` | 1800000 |
 | `OUTING_XP.garden` | 10 |
 | `OUTING_XP.forest` | 20 |
 | `OUTING_XP.beach` | 30 |
@@ -195,8 +199,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
 - **SOIN-03** Sous 30, la créature réclame. Un œuf ne réclame rien.
 - **SOIN-04** Seule une créature au repos a ses jauges figées. En sortie, elles
   baissent comme à la maison ; elle ne réclame et ne boude qu'une fois rentrée.
-- **SOIN-05** Nourrir ou jouer remplit la jauge, efface la bouderie et la rend
-  joyeuse un moment. Possible seulement si elle est affichée, éclose et à la maison.
+- **SOIN-05** Nourrir remplit la jauge. Jouer, c'est lancer la balle ou un objet du
+  carton (JEU-01) : il n'y a pas de bouton, et l'amusement remonte d'une part
+  (JEU-05). L'un et l'autre effacent la bouderie et la rendent joyeuse un moment.
+  Possible seulement si elle est affichée, éclose et à la maison.
 - **SOIN-06** Tout soin rapporte selon la quantité remplie, sans seuil : 1 XP pour 3
   points de jauge, arrondi en dessous (plafond 60 par jour).
 - **SOIN-07** Caresser anime la créature sans rien changer à la partie, ni la
@@ -322,18 +328,23 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   PC, le menu général permet de le cacher et de le faire revenir ; ce choix est
   propre à l'appareil et gardé au redémarrage. Caché, son contenu reste.
 
-- **JEU-01** Tout ce que contient le carton (objet ou cosmétique) se lance : on le glisse
+- **JEU-01** Tout ce que contient le carton (objet ou cosmétique) se lance, ainsi que la
+  balle que chacun y trouve (elle ne se donne, ne se fusionne ni ne se porte) : on le glisse
   hors de la liste du carton ouvert, au doigt ou à la souris, et l'élan du geste
   l'envoie. Il tombe, rebondit au sol et sur les bords, et se rattrape pour le
   relancer. Un seul à la fois. Lâché sur le carton, il y rentre.
 - **JEU-02** Les créatures présentes, écloses et libres (les siennes et les
-  visiteuses) courent après et le poussent. Celles qui dorment, boudent, sont
-  fâchées, sont occupées (soin, course, voyage) ou en pause ne jouent pas.
+  visiteuses) courent après et le poussent, même endormies, boudeuses, fâchées ou en
+  pause. Celles qui sont occupées (soin, course, voyage) ne jouent pas.
 - **JEU-03** Après 6 touches ou 20 s, la plus proche le rapporte au carton. Sans
   personne pour jouer, il rentre seul après 4 s.
-- **JEU-04** Un objet lancé n'est jamais perdu : il reste compté dans le carton, et
-  le jeu ne change rien à la partie (ni jauge, ni XP, ni synchro). Chaque écran ne
-  montre que le sien.
+- **JEU-04** Un objet lancé n'est jamais perdu : il reste compté dans le carton.
+  Chaque écran ne montre que le sien.
+- **JEU-05** Au premier coup qu'elle lui donne à chaque lancer, une créature à soi
+  gagne 10 points d'amusement (XP selon SOIN-06). Relancer le même objet rapporte 2
+  points de moins à chaque fois, jusqu'à 2 ; en changer, ou le laisser 30 min,
+  redonne 10. Ce compte est propre à l'écran. Les visiteuses jouent sans rien y
+  gagner chez leur maître.
 
 ## 9. Affichage, écrans et animations
 

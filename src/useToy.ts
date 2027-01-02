@@ -9,13 +9,15 @@ import {
   flick,
   kick,
   playedOut,
+  throwHabit,
   TOY_PLAY_MS,
   TOY_SIZE,
   within,
   type Sample,
+  type Habit,
   type Toy,
+  type ToyId,
 } from './core/toy'
-import type { ItemId } from './core/items'
 import type { AnimationName } from './ui/sprites'
 import type { Errand } from './useErrands'
 
@@ -26,7 +28,7 @@ const TICK_MS = 50
 const BRING_MS = 15_000
 
 export interface Flying extends Toy {
-  item: ItemId
+  item: ToyId
   /** Dans la main du joueur, libre, ou sur le dos d'une créature. */
   phase: 'held' | 'loose' | 'carried'
 }
@@ -47,14 +49,16 @@ interface Options {
   /** Le bas du moniteur sous cette abscisse, au-dessus du bas de la fenêtre. */
   ground: (x: number) => number
   /** L'objet ne peut plus être à l'écran (retiré du carton, plein écran…). */
-  gone: (item: ItemId, x: number) => boolean
-  image: (item: ItemId) => string
+  gone: (item: ToyId, x: number) => boolean
+  image: (item: ToyId) => string
   /** Marge sous le sol, en pixels (page du téléphone). */
   margin: () => number
   /** Le doigt ou la souris tient l'objet. */
   drag: (active: boolean) => void
   /** Lâché sur le carton : il y rentre sans jeu. */
   overBox: (x: number, y: number) => boolean
+  /** Elle vient de toucher l'objet pour la première fois de ce lancer. */
+  played: (key: string, points: number) => void
 }
 
 export function useToy(options: Options) {
@@ -63,6 +67,10 @@ export function useToy(options: Options) {
   const chase = reactive<Record<string, Errand>>({})
   const poses = reactive<Record<string, AnimationName | null>>({})
   const ready: Record<string, number> = {}
+  /** Qui a déjà touché l'objet de ce lancer, et ce qu'il rapporte à chacune. */
+  const touched = new Set<string>()
+  let habit: Habit | null = null
+  let points: number | null = null
   let kicks = 0
   let since = 0
   let carrier: string | null = null
@@ -86,7 +94,7 @@ export function useToy(options: Options) {
    * Pris au carton ou au sol : il suit le pointeur jusqu'au lâcher. `from` : le
    * début du geste, pour qu'un coup sec garde son élan.
    */
-  function grab(item: ItemId, e: PointerEvent, from?: Sample) {
+  function grab(item: ToyId, e: PointerEvent, from?: Sample) {
     release?.()
     calm()
     const samples: Sample[] = from ? [from] : []
@@ -116,6 +124,8 @@ export function useToy(options: Options) {
       release?.()
       if (p.type === 'pointerup' && options.overBox(p.clientX, p.clientY)) return end()
       kicks = 0
+      touched.clear()
+      points = null
       since = Date.now()
       toy.value = { ...toy.value, phase: 'loose', ...flick(samples, performance.now()) }
     }
@@ -200,6 +210,12 @@ export function useToy(options: Options) {
         ready[p.key] = now + 900
         poses[p.key] = 'joy'
         kicks++
+        if (!touched.has(p.key)) {
+          // Un lancer que personne ne touche n'use pas l'objet.
+          if (points === null) ({ habit, points } = throwHabit(habit, current.item, now))
+          touched.add(p.key)
+          options.played(p.key, points)
+        }
         break
       }
     }

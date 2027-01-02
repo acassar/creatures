@@ -17,8 +17,7 @@ import {
 } from './core/menu'
 import { friendOf, friendTarget } from './core/world'
 import { visitorCreature, visitorOf } from './core/friends'
-import { mood } from './core/game'
-import { plays, TOY_SIZE, type Sample } from './core/toy'
+import { plays, TOY_SIZE, type Sample, type ToyId } from './core/toy'
 import { sealed } from './core/flair'
 import type { Parcel } from './core/gifts'
 import type { Stamp } from './core/letters'
@@ -556,33 +555,36 @@ function onLift(key: string, active: boolean) {
   lifted.value = active ? key : null
   onDrag(active)
 }
+const toyUrl = (id: ToyId) => (id === 'ball' ? iconUrl('ball') : itemUrl(id))
+const toyName = (id: ToyId) => (id === 'ball' ? t('Balle', 'Ball', 'Ball') : itemName(id))
 const { toy, chase, poses, grab } = useToy({
   xs: lefts,
   players: () =>
     residents.value
-      .filter((r) => {
-        const mine = !r.owner
-        const feeling = mood(r.creature, mine && state.value.away, mine ? Date.now() : undefined)
-        return (
+      .filter(
+        (r) =>
           !r.exit &&
-          plays(stageFor(r.creature.xp), feeling) &&
+          plays(stageFor(r.creature.xp)) &&
           lifted.value !== r.key &&
           !actions[r.key]?.name &&
           !busy(r.key) &&
           !unhatched(r) &&
           !travel.leaveTo(r) &&
-          !travel.covered(places[r.key]) &&
-          (!mine || !settings.value.paused)
-        )
-      })
+          !travel.covered(places[r.key]),
+      )
       .map((r) => ({ key: r.key, area: playArea(r) })),
   box: atBox,
   ground: (x) => travel.floor(x)?.lift ?? 0,
   margin: homeMargin,
   gone: (item, x) =>
-    !state.value.items[item] || hidden.value || fullscreen.value || !!travel.covered(x),
-  image: itemUrl,
+    (item !== 'ball' && !state.value.items[item]) || hidden.value || fullscreen.value || !!travel.covered(x),
+  image: toyUrl,
   drag: onDrag,
+  // Les visiteuses jouent aussi, sans rien changer à la partie de leur maître.
+  played: (key, points) => {
+    const r = residents.value.find((x) => x.key === key)
+    if (r && !r.owner) game.act({ kind: 'toy', id: r.creature.id, points })
+  },
   overBox: (x, y) => !!document.elementsFromPoint(x, y).some((el) => el.closest('.box')),
 })
 /** Sorti du menu, le geste le laisse là, invisible, puis le ferme au lâcher. */
@@ -593,7 +595,7 @@ watch(throwing, (now, was) => {
   fromList.value = false
   panel.value = null
 })
-function onToss(item: ItemId, e: PointerEvent, from: Sample) {
+function onToss(item: ToyId, e: PointerEvent, from: Sample) {
   fromList.value = true
   grab(item, e, from)
 }
@@ -910,8 +912,8 @@ onUnmounted(() => {
     <img
       v-if="toy && toy.phase !== 'carried'"
       :class="['toy', 'hit', toy.phase]"
-      :src="itemUrl(toy.item)"
-      :alt="itemName(toy.item)"
+      :src="toyUrl(toy.item)"
+      :alt="toyName(toy.item)"
       draggable="false"
       :style="{
         left: `${toy.x - TOY_SIZE / 2}px`,
