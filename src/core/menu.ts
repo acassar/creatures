@@ -28,6 +28,12 @@ export const showsBrought = ({ id, list }: Brought, panel: Panel | null, current
 export const MENU_WIDTH = 340
 const MENU_MIN_HEIGHT = 320
 
+/** Le menu du carton, centré sur lui et gardé dans son moniteur : son bord gauche. */
+export function boxMenuLeft(box: number, boxWidth: number, area: { left: number; width: number }) {
+  const centered = box + boxWidth / 2 - MENU_WIDTH / 2
+  return Math.max(area.left + 8, Math.min(centered, area.left + area.width - MENU_WIDTH - 8))
+}
+
 /** La place choisie pour le menu général : part de la largeur et hauteur au-dessus du sol. */
 export interface MenuSpot {
   x: number
