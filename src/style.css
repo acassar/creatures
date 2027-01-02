@@ -518,6 +518,12 @@ main {
 .panel small {
   font-weight: normal;
 }
+.panel .version {
+  align-self: flex-end;
+  margin-top: -4px;
+  color: var(--muted);
+  font-size: 11px;
+}
 .panel label {
   display: flex;
   flex-direction: column;

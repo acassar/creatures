@@ -382,7 +382,10 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   (plus riche avec la rareté ; la créature mystère a le sien), retour de sortie,
   cadeau ou lettre qui arrive. Rien pour des créatures cachées, sous un plein écran ou
   page masquée. Le navigateur n'ouvre le son qu'après un premier toucher ou clic.
-- **AFF-08** Quand des créatures ou le carton se superposent, toucher ou cliquer de
+- **AFF-08** Le numéro de version est écrit en petit en bas de chaque menu (menu
+  général, menu d'une créature, carton). L'onglet Réglages le donne sur sa ligne
+  « Version » (MAJ-01).
+- **AFF-09** Quand des créatures ou le carton se superposent, toucher ou cliquer de
   nouveau au même endroit dans la seconde passe à ce qui est derrière, puis reboucle,
   même si le menu ouvert recouvre l'endroit.
 - **BUR-01** Bureau : bande transparente au bas des écrans côte à côte, au-dessus de

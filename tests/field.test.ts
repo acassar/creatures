@@ -29,7 +29,7 @@ describe('le pré du téléphone', () => {
 describe('toucher plusieurs fois', () => {
   const pile: Pile = { keys: ['a', 'b', 'c'], index: 0, x: 100, y: 100, at: 0 }
 
-  it('[AFF-08] passe à ce qui est derrière, puis reboucle', () => {
+  it('[AFF-09] passe à ce qui est derrière, puis reboucle', () => {
     const second = behind(pile, 105, 98, 400)!
     expect(second.index).toBe(1)
     const third = behind(second, 100, 100, 900)!
@@ -37,7 +37,7 @@ describe('toucher plusieurs fois', () => {
     expect(behind(third, 100, 100, 1500)!.index).toBe(0)
   })
 
-  it('[AFF-08] reste un toucher ordinaire ailleurs, plus tard, ou sans rien derrière', () => {
+  it('[AFF-09] reste un toucher ordinaire ailleurs, plus tard, ou sans rien derrière', () => {
     expect(behind(pile, 200, 100, 100)).toBeNull()
     expect(behind(pile, 100, 100, TAP_AGAIN_MS + 1)).toBeNull()
     expect(behind({ ...pile, keys: ['a'] }, 100, 100, 100)).toBeNull()
