@@ -4,6 +4,7 @@ Ce que chaque version apporte aux joueurs.
 
 ## 0.6 — à venir
 
+- Envoie une créature chez un ami même absent : elle l’attend chez lui.
 - Lancer un objet du carton amuse tes créatures, et changer de jouet rapporte plus. Une balle y attend tout le monde ; elle remplace le bouton « Lancer la balle ».
 - La fusion d’objets a son animation, plus festive quand la trouvaille est rare.
 - Le menu d’une créature a un bouton « Menu » pour ouvrir le menu général.

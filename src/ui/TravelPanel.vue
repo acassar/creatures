@@ -12,11 +12,10 @@ const to = computed(() => {
   const all = props.travel.targets.value
   return (all.find((d) => d.to === chosen.value) ?? all.find((d) => !d.absent) ?? all[0])?.to ?? ''
 })
-/** Chez un ami absent, rien ne part. */
+/** Chez un ami absent, elle part quand même et l'attend. */
 const absent = computed(() => !!props.travel.targets.value.find((d) => d.to === to.value)?.absent)
 const minutes = ref<number | ''>('')
 function send() {
-  if (absent.value) return
   const duration = typeof minutes.value === 'number' && minutes.value > 0 ? minutes.value : null
   props.travel.send(props.id, to.value, duration)
 }
@@ -39,19 +38,21 @@ function send() {
     <fieldset v-if="travel.targets.value.length" class="destinations">
       <legend>{{ t('Envoyer vers', 'Send to', 'Ziel') }}</legend>
       <div>
-        <label v-for="d in travel.targets.value" :key="d.to" :class="{ absent: d.absent }">
+        <label v-for="d in travel.targets.value" :key="d.to">
           <input
             type="radio"
             :name="`destination-${id}`"
             :value="d.to"
             :checked="d.to === to"
-            :disabled="d.absent"
             @change="chosen = d.to"
           />
           {{ d.label }}
         </label>
       </div>
     </fieldset>
+    <p v-if="absent" class="note">
+      {{ t('Absent : elle l’attendra chez lui.', 'Offline: your creature will wait there.', 'Offline: Deine Kreatur wartet dort.') }}
+    </p>
     <label v-if="travel.targets.value.length">
       {{
         t(
@@ -63,7 +64,7 @@ function send() {
       <input v-model.number="minutes" type="number" min="1" max="43200" placeholder="∞" />
     </label>
     <div class="row">
-      <button v-if="travel.targets.value.length" :disabled="absent" @click="send">{{ t('Envoyer', 'Send', 'Losschicken') }}</button>
+      <button v-if="travel.targets.value.length" @click="send">{{ t('Envoyer', 'Send', 'Losschicken') }}</button>
       <button v-if="status.order || status.away" @click="travel.recall(id)">
         {{ t('Rappeler ici', 'Call back here', 'Hierher rufen') }}
       </button>
