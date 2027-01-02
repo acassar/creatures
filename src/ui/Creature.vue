@@ -448,7 +448,9 @@ onMounted(() => {
   planTrick()
   // Chacune sa place au départ, du devant vers le fond.
   if (flyer.value) depth.value = within(field.value.sky!.min, field.value.sky!.max)
-  else if (stage.value !== 'egg' && !props.front) depth.value = (1 - props.start) * field.value.meadow
+  // Une porteuse arrive par le bord, devant.
+  else if (stage.value !== 'egg' && !props.front && props.from === undefined)
+    depth.value = (1 - props.start) * field.value.meadow
   depthGoal = depth.value
   const dt = 0.05
   moveTimer = window.setInterval(() => {

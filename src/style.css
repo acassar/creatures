@@ -878,7 +878,9 @@ button.toast {
   }
 }
 .home .creature,
-.home .rally {
+.home .rally,
+.home .smell,
+.home .poop {
   margin-bottom: 8dvh;
 }
 /* Le pré en profondeur : chacune rétrécit depuis ses pieds, et rien du reste ne passe
