@@ -106,6 +106,13 @@ export function recall(state: GameState, id: number): GameState {
   return update(state, id, (c) => ({ ...c, outing: null }))
 }
 
+/** L'annonce de retour datée `at` a été ouverte : plus aucun appareil ne la montre. */
+export function seeFound(state: GameState, at: number): GameState {
+  const { found } = state
+  if (!found || found.at !== at || found.seen) return state
+  return { ...state, found: { ...found, seen: true } }
+}
+
 /** Ce qu'elle rapporte. Un accessoire déjà eu laisse la place à un souvenir. */
 function find(state: GameState, place: Place, random: () => number): ItemId {
   const { odds, accessories, souvenirs } = PLACES[place]

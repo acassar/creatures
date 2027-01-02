@@ -263,7 +263,8 @@ tests, le [README](../README.md) et le guide intégré s'y conforment.
   friandise. Ses jauges baissent (SOIN-04).
 - **SORT-04** Rappelée avant l'heure, elle rentre les mains vides et sans XP.
 - **SORT-05** Au retour : un objet (et le cosmétique du trio, OBJ-05), l'XP, une fête, une annonce, et la trouvaille
-  posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée, ouvre le menu de
+  posée au carton. Peut-être un œuf (OEUF-05). L'annonce, touchée sur un appareil, ne
+  se montre plus sur aucun autre. Touchée, elle ouvre le menu de
   la créature (la liste des compagnons si elle se repose), qui redit ce qu'elle a
   rapporté jusqu'à sa fermeture.
 - **SORT-06** Après les trois lieux, une case « ? » marquée « Bientôt » annonce que

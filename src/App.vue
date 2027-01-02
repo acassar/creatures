@@ -154,12 +154,13 @@ const allAway = computed(
 /** Toutes parties en sortie : il ne reste personne à toucher. */
 const allOut = computed(() => shown.value.length > 0 && shown.value.every((c) => c.outing))
 
-// Le retour d'une sortie s'annonce une fois par appareil, même page rouverte.
+// Le retour d'une sortie s'annonce jusqu'à ce qu'on l'ouvre, sur un appareil ou un
+// autre. Noté aussi ici : celui qui suit n'attend pas la réponse du meneur.
 const FOUND_KEY = 'creatures-found'
 const seenFound = ref(Number(localStorage.getItem(FOUND_KEY)) || 0)
 const news = computed(() => {
   const found = state.value.found
-  if (!found || found.at === seenFound.value) return null
+  if (!found || found.seen || found.at === seenFound.value) return null
   const creature = state.value.creatures.find((c) => c.id === found.id)
   if (!creature) return null
   const { item, at, egg, also } = found
@@ -188,6 +189,7 @@ function openNews() {
   brought.value = { id: creature.id, item, egg, names, list: !creature.shown }
   seenFound.value = at
   localStorage.setItem(FOUND_KEY, String(at))
+  game.act({ kind: 'found', at })
   guest.value = null
   // Mise au repos depuis : pas de menu à elle, la liste.
   if (!creature.shown) return void (panel.value = 'collection')

@@ -106,7 +106,7 @@ export interface GameState {
   /** Lettres lues, les plus anciennes d'abord. */
   letters: Letter[]
   /** La dernière trouvaille rapportée d'une sortie, pour l'annoncer. */
-  found: { id: number; item: ItemId; at: number; egg?: true; also?: ItemId } | null
+  found: { id: number; item: ItemId; at: number; egg?: true; also?: ItemId; seen?: true } | null
   /** La dernière trouvaille d'une fusion, pour la montrer à qui l'a demandée. */
   fused: { item: ItemId; at: number } | null
   /** Les objets et cosmétiques déjà eus : les carnets. */
